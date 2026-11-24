@@ -57,8 +57,8 @@ impl RenderContext<'_> {
     /// scaling if a specific font height is provided.
     ///
     /// The dimensions are determined using the character's bounding rectangle
-    /// in the texture atlas, the configured letter spacing, and the
-    /// selected `ScalingMode`. Additionally, if
+    /// in the texture atlas and the selected `ScalingMode`; letter spacing
+    /// only affects the character's advance. Additionally, if
     /// `RenderConfig::apply_scaling` is `true`, width scaling is
     /// applied before rounding or truncation, ensuring consistent proportions
     /// in certain scaling modes.
@@ -76,8 +76,7 @@ impl RenderContext<'_> {
     )]
     pub(crate) fn character_dimensions(&self, character: char) -> (f32, f32) {
         let rect = self.glyph_rect(character);
-        let letter_spacing = self.render_config().letter_spacing;
-        let width = rect.width() as f32 + letter_spacing;
+        let width = rect.width() as f32;
         let height = rect.height() as f32;
         let max_height = self.max_height() as f32;
 

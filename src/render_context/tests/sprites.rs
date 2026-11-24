@@ -185,6 +185,63 @@ fn character_dimensions() {
     reason = "the magnitude of the numbers we're working on here are too small to lose \
         anything"
 )]
+fn character_dimensions_exclude_letter_spacing() {
+    let (app, handle) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
+    let render_context_tester = tester(&app, handle);
+
+    render_context_tester.modify_and_then_test_with(
+        |tester| tester.render_config.letter_spacing = 4.0,
+        |render_context| {
+            let (width, _) = render_context.unwrap().character_dimensions('A');
+            assert_float_eq!(
+                width,
+                MONOSPACE_FONT_WIDTH as f32,
+                abs <= COMPARISON_TOLERANCE
+            );
+        },
+    );
+}
+
+#[test]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "the magnitude of the numbers we're working on here are too small to lose \
+        anything"
+)]
+fn letter_spacing_does_not_shift_glyphs_from_their_pen_position() {
+    let (app, handle) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
+    let render_context_tester = tester(&app, handle);
+    let glyph_width = MONOSPACE_FONT_WIDTH as f32;
+
+    render_context_tester.modify_and_then_test_with(
+        |tester| {
+            tester.image_font_text.text = String::from("AAA");
+            tester.render_config.text_anchor = bevy_sprite::Anchor::TOP_LEFT;
+            tester.render_config.letter_spacing = 4.0;
+        },
+        |render_context| {
+            let render_context = render_context.unwrap();
+
+            let mut x_pos = 0.0;
+            for _ in 0..3 {
+                let pen_position = x_pos;
+                let transform = render_context.transform(0, &mut x_pos, 'A', Some('A'));
+                assert_float_eq!(
+                    transform.translation.x - glyph_width / 2.0,
+                    pen_position,
+                    abs <= COMPARISON_TOLERANCE
+                );
+            }
+        },
+    );
+}
+
+#[test]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "the magnitude of the numbers we're working on here are too small to lose \
+        anything"
+)]
 fn test_mixed_character_widths() {
     let (app, handle) = initialize_app_with_loaded_example_font(ExampleFont::VariableWidth);
     let render_context_tester = tester(&app, handle);

@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pre-rendered text made only of characters with no width and no advance now renders as a transparent image at least 1 pixel wide, instead of an empty image the GPU rejects.
 - `ImageFontSet` renamed to `ImageFontSystems` to match Bevy's convention ([#34])
 - Removing `ImageFontSpriteText` from an entity now removes its character sprites. The text used to stay on screen after the component was removed.
+- `ImageFontSpriteText` with `letter_spacing` now draws each character where its spacing places it, so the text lines up with its anchor and matches pre-rendered text with the same spacing. Each character used to be shifted right by half the letter spacing. With the `gizmos` feature, the character bounding boxes no longer include the letter spacing.
 
 ### Removed
 
