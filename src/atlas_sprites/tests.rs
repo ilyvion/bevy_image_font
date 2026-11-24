@@ -408,6 +408,29 @@ mod gizmos {
     }
 
     #[test]
+    fn a_replaced_glyph_sprite_keeps_its_glyph_box() {
+        // `#` is 19×23 and `'` is 4×8 in this font.
+        let (mut app, entity) = spawn_text("bmf.txt.fnt", "#'", ImageFontSpriteText::default());
+        let despawned_sprite = app
+            .world()
+            .get::<ImageFontTextData>(entity)
+            .unwrap()
+            .sprites[0];
+        app.world_mut().despawn(despawned_sprite);
+
+        app.world_mut()
+            .get_mut::<ImageFontText>(entity)
+            .unwrap()
+            .text = String::from("'#");
+        app.update();
+
+        assert_eq!(
+            glyph_box_sizes(&mut app, entity),
+            [Vec2::new(4., 8.), Vec2::new(19., 23.)]
+        );
+    }
+
+    #[test]
     fn outline_sprites_get_no_glyph_boxes() {
         let (mut app, entity) = spawn_text(
             "tests/channels_outline.txt.fnt",
@@ -698,6 +721,38 @@ fn a_despawned_glyph_sprite_does_not_stop_the_other_sprites_from_updating() {
             .index,
         character_index
     );
+}
+
+#[test]
+fn a_despawned_glyph_sprite_is_replaced_on_the_next_setup() {
+    let (mut app, entity) = spawn_text("bmf.txt.fnt", "AV", ImageFontSpriteText::default());
+    let despawned_sprite = app
+        .world()
+        .get::<ImageFontTextData>(entity)
+        .unwrap()
+        .sprites[0];
+    app.world_mut().despawn(despawned_sprite);
+
+    app.world_mut()
+        .get_mut::<ImageFontText>(entity)
+        .unwrap()
+        .text = String::from("VA");
+    app.update();
+
+    let world = app.world();
+    let data = world.get::<ImageFontTextData>(entity).unwrap();
+    assert_eq!(data.sprites.len(), 2);
+    assert!(!data.sprites.contains(&despawned_sprite));
+    let children = world.get::<Children>(entity).unwrap();
+    for (&sprite_entity, character) in data.sprites.iter().zip(['V', 'A']) {
+        assert!(children.contains(&sprite_entity), "{character}");
+        let sprite = world.get::<Sprite>(sprite_entity).unwrap();
+        assert_eq!(
+            sprite.texture_atlas.as_ref().unwrap().index,
+            font(&app, entity).atlas_character_map[&character].character_index,
+            "{character}"
+        );
+    }
 }
 
 #[test]

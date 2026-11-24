@@ -28,6 +28,7 @@ use bevy_camera::visibility::Visibility;
 use bevy_color::Color;
 use bevy_ecs::component::Component;
 use bevy_ecs::entity::Entity;
+use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::lifecycle::Remove;
 use bevy_ecs::observer::On;
 use bevy_ecs::query::{Changed, Or};
@@ -443,26 +444,30 @@ struct SpriteSync<'borrow, 'world, 'state, 'query_world, 'query_state> {
 impl SpriteSync<'_, '_, '_, '_, '_> {
     /// Makes `entities` draw `sprites`: existing entities are updated in
     /// order, missing ones are spawned as children of the text entity, and
-    /// excess ones are queued in [`ExcessSprites`] for despawning.
+    /// excess ones are queued in [`ExcessSprites`] for despawning. An entity
+    /// that is no longer a sprite, such as one that was despawned, is replaced
+    /// in place by a newly spawned child sprite and queued for despawning.
     fn sync(&mut self, entities: &mut Vec<Entity>, sprites: Vec<(Sprite, Transform)>) {
         self.excess_sprites
             .extend(entities.drain(sprites.len().min(entities.len())..));
 
         let mut sprites = sprites.into_iter();
-        for (&entity, (new_sprite, new_transform)) in entities.iter().zip(sprites.by_ref()) {
-            match self.child_query.get_mut(entity) {
-                Ok((mut sprite, mut transform)) => {
-                    sprite.image = new_sprite.image;
-                    sprite.texture_atlas = new_sprite.texture_atlas;
-                    sprite.color = new_sprite.color;
-                    *transform = new_transform;
-                }
-                Err(error) => {
-                    bevy_log::error!(
-                        "An ImageFontSpriteText unexpectedly failed: {error}. This will likely \
-                        cause rendering bugs."
-                    );
-                }
+        for (entity, (new_sprite, new_transform)) in entities.iter_mut().zip(sprites.by_ref()) {
+            if let Ok((mut sprite, mut transform)) = self.child_query.get_mut(*entity) {
+                sprite.image = new_sprite.image;
+                sprite.texture_atlas = new_sprite.texture_atlas;
+                sprite.color = new_sprite.color;
+                *transform = new_transform;
+            } else {
+                bevy_log::debug!(
+                    "Replacing missing sprite {entity} of ImageFontSpriteText {}",
+                    self.parent
+                );
+                self.excess_sprites.push(*entity);
+                *entity = self
+                    .commands
+                    .spawn((new_sprite, new_transform, ChildOf(self.parent)))
+                    .id();
             }
         }
 
