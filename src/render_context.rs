@@ -1,5 +1,3 @@
-#![allow(clippy::unwrap_used, reason = "test code panics to indicate errors")]
-
 //! This module provides the `RenderContext` type, which encapsulates
 //! rendering-related computations and state for text sprites.
 //!

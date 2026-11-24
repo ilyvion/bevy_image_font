@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, reason = "test code panics to indicate errors")]
+
 use bevy::asset::Handle;
 use bevy_app::App;
 
