@@ -27,7 +27,7 @@ pub use bmf::*;
 pub enum ImageFontLayout {
     /// Interprets the string as a "grid" and slices up the input image
     /// accordingly. Leading and trailing newlines are stripped, but spaces
-    /// are not (since your font might use them as padding).
+    /// are not, since a space is a valid character in the font.
     ///
     /// ```rust
     /// # use bevy_image_font::loader::*;
