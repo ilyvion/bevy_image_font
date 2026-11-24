@@ -1,0 +1,19 @@
+(
+    layout: Automatic(r##"
+ !"#$%&'()*+,-./0123
+456789:;<=>?@ABCDEFG
+HIJKLMNOPQRSTUVWXYZ[
+\]^_`abcdefghijklmno
+pqrstuvwxyz{|}~
+"##),
+    image: "../example_font.png",
+    line_height: 13,
+    x_advance: 6,
+    characters: {
+        'i': (x_advance: 3),
+        'g': (offsets: (0, -2)),
+    },
+    kernings: {
+        ('A', 'V'): -1,
+    },
+)

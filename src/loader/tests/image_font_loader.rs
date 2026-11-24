@@ -1,7 +1,7 @@
 use bevy::asset::io::VecReader;
 
 use super::*;
-use crate::tests::utils::{initialize_app_with_font, wait_until_failed};
+use crate::tests::utils::{initialize_app_with_font, wait_until_failed, wait_until_loaded};
 
 #[test]
 fn test_image_font_loader_extensions() {
@@ -95,4 +95,170 @@ fn font_with_missing_image_fails_to_load() {
         matches!(*load_error, ImageFontLoadError::LoadDirect(_)),
         "{load_error:?}"
     );
+}
+
+/// Reads a descriptor from RON the way the loader does.
+async fn read_descriptor(ron: &str) -> Result<ImageFontDescriptor, ImageFontLoadError> {
+    let mut reader = VecReader::new(Vec::from(ron));
+    read_and_validate_font_descriptor(&mut reader).await
+}
+
+#[tokio::test]
+async fn read_font_descriptor_reads_metrics_without_some() {
+    let descriptor = read_descriptor(
+        r#"(
+            image: "font.png",
+            layout: Automatic("AVgi"),
+            line_height: 13,
+            x_advance: 6,
+            characters: {
+                'i': (x_advance: 3),
+                'g': (offsets: (1, -2)),
+            },
+            kernings: {
+                ('A', 'V'): -1,
+            },
+        )"#,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(descriptor.line_height(), Some(13));
+    assert_eq!(descriptor.x_advance(), Some(6.0));
+    assert_eq!(descriptor.characters()[&'i'].x_advance, Some(3.0));
+    assert_eq!(descriptor.characters()[&'i'].offsets, Vec2::ZERO);
+    assert_eq!(descriptor.characters()[&'g'].x_advance, None);
+    assert_eq!(descriptor.characters()[&'g'].offsets, Vec2::new(1.0, -2.0));
+    assert_eq!(descriptor.kernings()[&('A', 'V')], -1.0);
+}
+
+#[tokio::test]
+async fn read_font_descriptor_reads_metrics_with_some() {
+    let descriptor = read_descriptor(
+        r#"(
+            image: "font.png",
+            layout: Automatic("AV"),
+            line_height: Some(13),
+            x_advance: Some(6),
+            characters: { 'A': (x_advance: Some(3)) },
+        )"#,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(descriptor.line_height(), Some(13));
+    assert_eq!(descriptor.x_advance(), Some(6.0));
+    assert_eq!(descriptor.characters()[&'A'].x_advance, Some(3.0));
+}
+
+#[tokio::test]
+async fn read_font_descriptor_defaults_missing_metrics() {
+    let descriptor = read_descriptor(r#"(image: "font.png", layout: Automatic("AV"))"#)
+        .await
+        .unwrap();
+
+    assert_eq!(descriptor.line_height(), None);
+    assert_eq!(descriptor.x_advance(), None);
+    assert!(descriptor.characters().is_empty());
+    assert!(descriptor.kernings().is_empty());
+}
+
+/// Converts the descriptor in `ron` for a 40x10 image.
+async fn character_map(ron: &str) -> Result<HashMap<char, ImageFontCharacter>, ImageFontLoadError> {
+    let descriptor = read_descriptor(ron).await?;
+    descriptor_to_character_map_and_layout(descriptor, UVec2::new(40, 10))
+        .map(|(character_map, _)| character_map)
+}
+
+#[tokio::test]
+async fn descriptor_metrics_are_applied_to_characters() {
+    let character_map = character_map(
+        r#"(
+            image: "font.png",
+            layout: Automatic("AVgi"),
+            x_advance: 6,
+            characters: {
+                'i': (x_advance: 3),
+                'g': (offsets: (1, -2)),
+            },
+            kernings: {
+                ('A', 'V'): -1.5,
+                ('A', 'g'): 2,
+            },
+        )"#,
+    )
+    .await
+    .unwrap();
+
+    let char_a = &character_map[&'A'];
+    assert_eq!(char_a.x_advance, Some(6.0));
+    assert_eq!(char_a.offsets, Vec2::ZERO);
+    assert_eq!(char_a.kernings.len(), 2);
+    assert_eq!(char_a.kernings[&'V'], -1.5);
+    assert_eq!(char_a.kernings[&'g'], 2.0);
+
+    let char_v = &character_map[&'V'];
+    assert_eq!(char_v.x_advance, Some(6.0));
+    assert!(char_v.kernings.is_empty());
+
+    let char_g = &character_map[&'g'];
+    assert_eq!(char_g.x_advance, Some(6.0));
+    assert_eq!(char_g.offsets, Vec2::new(1.0, -2.0));
+
+    let char_i = &character_map[&'i'];
+    assert_eq!(char_i.x_advance, Some(3.0));
+    assert_eq!(char_i.offsets, Vec2::ZERO);
+}
+
+#[tokio::test]
+async fn characters_without_any_advance_use_their_glyph_width() {
+    let character_map = character_map(
+        r#"(
+            image: "font.png",
+            layout: Automatic("AV"),
+            characters: { 'A': (offsets: (0, 1)) },
+        )"#,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(character_map[&'A'].x_advance, None);
+    assert_eq!(character_map[&'V'].x_advance, None);
+}
+
+#[tokio::test]
+async fn descriptor_metrics_reject_characters_not_in_the_layout() {
+    for ron in [
+        r#"(image: "font.png", layout: Automatic("AV"), characters: { 'X': (x_advance: 1) })"#,
+        r#"(image: "font.png", layout: Automatic("AV"), kernings: { ('X', 'V'): 1 })"#,
+        r#"(image: "font.png", layout: Automatic("AV"), kernings: { ('A', 'X'): 1 })"#,
+    ] {
+        let result = character_map(ron).await;
+
+        assert!(
+            matches!(
+                result,
+                Err(ImageFontLoadError::DescriptorValidationError(
+                    ImageFontDescriptorValidationError::UnknownCharacter { character: 'X' }
+                ))
+            ),
+            "{ron}: {result:?}"
+        );
+    }
+}
+
+#[test]
+fn font_metrics_are_loaded_from_ron() {
+    let (mut app, handle): (bevy_app::App, bevy_asset::Handle<ImageFont>) =
+        initialize_app_with_font("tests/metrics.image_font.ron");
+
+    wait_until_loaded(&mut app, &handle);
+
+    let fonts = app.world().resource::<bevy_asset::Assets<ImageFont>>();
+    let font = fonts.get(&handle).expect("the font is loaded");
+    assert_eq!(font.line_height, Some(13));
+    assert_eq!(font.atlas_character_map[&'A'].x_advance, Some(6.0));
+    assert_eq!(font.atlas_character_map[&'A'].kernings[&'V'], -1.0);
+    assert_eq!(font.atlas_character_map[&'i'].x_advance, Some(3.0));
+    assert_eq!(font.atlas_character_map[&'g'].offsets, Vec2::new(0.0, -2.0));
 }

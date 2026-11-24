@@ -6,7 +6,7 @@ use std::io::Error as IoError;
 
 use bevy_asset::{AssetLoader, LoadContext, LoadDirectError, ParseAssetPathError, io::Reader};
 use bevy_image::{Image, ImageSampler, ImageSamplerDescriptor, TextureAtlasLayout};
-use bevy_math::{URect, UVec2};
+use bevy_math::{URect, UVec2, Vec2};
 use bevy_platform::collections::HashMap;
 use bevy_reflect::TypePath;
 use camino::{Utf8Path, Utf8PathBuf};
@@ -287,6 +287,33 @@ impl ImageFontLayout {
 /// humans to write these. See the docs for [`ImageFontLayout`]'s variants for
 /// information on how to write the syntax, or [the example font's RON asset].
 ///
+/// Only `image` and `layout` are required. The other fields set the font's
+/// line height and how characters are placed and spaced:
+///
+/// ```rust
+/// # use bevy_image_font::loader::*;
+/// let s = r#"
+/// (
+///     image: "font.png",
+///     layout: Automatic("ABgi"),
+///     line_height: 10,
+///     x_advance: 6,
+///     characters: {
+///         'i': (x_advance: 3),
+///         'g': (offsets: (0, -2)),
+///     },
+///     kernings: {
+///         ('A', 'B'): -1,
+///     },
+/// )
+/// "#;
+/// let options = ron::Options::default()
+///     .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME);
+/// options.from_str::<ImageFontDescriptor>(s).unwrap();
+/// ```
+///
+/// Optional values can be written without `Some(...)`, as above.
+///
 /// [the example font's RON asset](https://github.com/ilyvion/bevy_image_font/blob/main/assets/example_font.image_font.ron)
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ImageFontDescriptor {
@@ -299,6 +326,41 @@ pub struct ImageFontDescriptor {
     /// regions within the image. This can use any of the variants provided
     /// by [`ImageFontLayout`], allowing flexible configuration.
     layout: ImageFontLayout,
+
+    /// The font's [`ImageFont::line_height`].
+    #[serde(default)]
+    line_height: Option<u32>,
+
+    /// How far the pen moves after each character that has no `x_advance` of
+    /// its own in `characters`. When `None`, the pen moves by the width of
+    /// the character's glyph.
+    #[serde(default)]
+    x_advance: Option<f32>,
+
+    /// Placement and spacing of individual characters.
+    #[serde(default)]
+    characters: HashMap<char, ImageFontCharacterMetrics>,
+
+    /// Spacing adjustments, in pixels, between pairs of characters, keyed by
+    /// the character and the character following it. Negative values move
+    /// the characters closer together.
+    #[serde(default)]
+    kernings: HashMap<(char, char), f32>,
+}
+
+/// The placement and spacing of one character of an [`ImageFontDescriptor`].
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+#[serde(default)]
+#[non_exhaustive]
+pub struct ImageFontCharacterMetrics {
+    /// The character's [`ImageFontCharacter::offsets`]: where its glyph's
+    /// top-left corner is drawn relative to the pen position at the top of
+    /// the line, with y pointing up.
+    pub offsets: Vec2,
+
+    /// How far the pen moves after the character. Overrides the descriptor's
+    /// `x_advance`.
+    pub x_advance: Option<f32>,
 }
 
 /// Errors that can show up during validation.
@@ -314,6 +376,13 @@ pub enum ImageFontDescriptorValidationError {
     /// string.
     #[error("Automatic layout string is empty.")]
     EmptyLayoutString,
+
+    /// A character in `characters` or `kernings` is not in the layout.
+    #[error("The character '{character}' has metrics or kerning but is not in the layout.")]
+    UnknownCharacter {
+        /// The character that is not in the layout.
+        character: char,
+    },
 }
 
 impl ImageFontDescriptor {
@@ -339,7 +408,14 @@ impl ImageFontDescriptor {
         image: Utf8PathBuf,
         layout: ImageFontLayout,
     ) -> Result<Self, ImageFontDescriptorValidationError> {
-        let value = Self { image, layout };
+        let value = Self {
+            image,
+            layout,
+            line_height: None,
+            x_advance: None,
+            characters: HashMap::default(),
+            kernings: HashMap::default(),
+        };
         value.validate()?;
         Ok(value)
     }
@@ -387,6 +463,33 @@ impl ImageFontDescriptor {
     #[must_use]
     pub fn layout(&self) -> &ImageFontLayout {
         &self.layout
+    }
+
+    /// Gets the font's line height, the value of the `line_height` field.
+    #[must_use]
+    pub fn line_height(&self) -> Option<u32> {
+        self.line_height
+    }
+
+    /// Gets the pen advance of characters without one of their own, the value
+    /// of the `x_advance` field.
+    #[must_use]
+    pub fn x_advance(&self) -> Option<f32> {
+        self.x_advance
+    }
+
+    /// Gets the placement and spacing of individual characters, the value of
+    /// the `characters` field.
+    #[must_use]
+    pub fn characters(&self) -> &HashMap<char, ImageFontCharacterMetrics> {
+        &self.characters
+    }
+
+    /// Gets the spacing adjustments between pairs of characters, the value of
+    /// the `kernings` field.
+    #[must_use]
+    pub fn kernings(&self) -> &HashMap<(char, char), f32> {
+        &self.kernings
     }
 }
 
@@ -522,18 +625,20 @@ impl AssetLoader for ImageFontLoader {
         image.sampler = settings.image_sampler.clone();
         let size = image.size();
 
+        let line_height = font_descriptor.line_height;
         let (atlas_character_map, layout) =
             descriptor_to_character_map_and_layout(font_descriptor, size)?;
 
         let image_handle = load_context.add_labeled_asset(String::from("texture"), image);
         let layout_handle = load_context.add_labeled_asset(String::from("layout"), layout);
 
-        let image_font = ImageFont::new(
+        let mut image_font = ImageFont::new(
             vec![image_handle],
             atlas_character_map,
             vec![layout_handle],
             settings.image_sampler.clone(),
         );
+        image_font.line_height = line_height;
         Ok(image_font)
     }
 
@@ -569,7 +674,9 @@ async fn read_and_validate_font_descriptor(
     reader.read_to_end(&mut data).await?;
 
     // Deserialize into ImageFontDescriptor and validate
-    let font_descriptor: ImageFontDescriptor = ron::de::from_bytes(&data)?;
+    let font_descriptor: ImageFontDescriptor = ron::Options::default()
+        .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
+        .from_bytes(&data)?;
     font_descriptor.validate()?;
 
     Ok(font_descriptor)
@@ -592,7 +699,8 @@ async fn read_and_validate_font_descriptor(
 /// A tuple where
 /// - the first element is a `HashMap<char, ImageFontCharacter>` mapping
 ///   characters to their [`ImageFontCharacter`] entries, which hold each
-///   glyph's index in the texture atlas.
+///   glyph's index in the texture atlas and the descriptor's offsets,
+///   advances and kernings.
 /// - the second element is a [`TextureAtlasLayout`] describing the texture
 ///   atlas layout.
 ///
@@ -600,13 +708,48 @@ async fn read_and_validate_font_descriptor(
 /// This function will return an [`ImageFontLoadError`] in the following cases:
 /// - If there are any validation errors in the layout. See
 ///   [`ImageFontLayoutValidationError`] for details.
+/// - If `characters` or `kernings` name a character that is not in the layout
+///   ([`ImageFontDescriptorValidationError::UnknownCharacter`]).
 fn descriptor_to_character_map_and_layout(
     font_descriptor: ImageFontDescriptor,
     image_size: UVec2,
 ) -> Result<(HashMap<char, ImageFontCharacter>, TextureAtlasLayout), ImageFontLoadError> {
-    let rect_character_map = font_descriptor.layout.into_character_rect_map(image_size)?;
-    let (atlas_character_map, layout) =
+    let ImageFontDescriptor {
+        layout,
+        x_advance,
+        characters,
+        kernings,
+        ..
+    } = font_descriptor;
+
+    let rect_character_map = layout.into_character_rect_map(image_size)?;
+    let (mut atlas_character_map, layout) =
         ImageFont::mapped_atlas_layout_from_char_map(0, image_size, rect_character_map.into_iter());
+
+    for character in atlas_character_map.values_mut() {
+        character.x_advance = x_advance;
+    }
+    for (character, metrics) in characters {
+        let entry = atlas_character_map
+            .get_mut(&character)
+            .ok_or(ImageFontDescriptorValidationError::UnknownCharacter { character })?;
+        entry.offsets = metrics.offsets;
+        entry.x_advance = metrics.x_advance.or(x_advance);
+    }
+    for ((character, next_character), kerning) in kernings {
+        if !atlas_character_map.contains_key(&next_character) {
+            return Err(ImageFontDescriptorValidationError::UnknownCharacter {
+                character: next_character,
+            }
+            .into());
+        }
+        atlas_character_map
+            .get_mut(&character)
+            .ok_or(ImageFontDescriptorValidationError::UnknownCharacter { character })?
+            .kernings
+            .insert(next_character, kerning);
+    }
+
     Ok((atlas_character_map, layout))
 }
 

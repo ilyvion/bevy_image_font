@@ -18,6 +18,7 @@
 - Unicode (single codepoints)
 - Defining character coordinates via strings (see example asset)
 - Manual specification of rectangles (including non-uniform sizes)
+- Line height, character advances, glyph offsets and kerning pairs (see `ImageFontDescriptor`)
 - Inline newlines in strings (`\n` or `\r\n`), with each line starting at the left edge
 
 ### Planned Enhancements

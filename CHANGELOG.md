@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `ImageFont::line_height`, the font's native line height. BMFont fonts set it from the font file's `lineHeight`.
+- `.image_font.ron` fonts can set the font's line height, how far the pen moves after each character, where individual glyphs are drawn and kerning between pairs of characters, with the new optional `line_height`, `x_advance`, `characters` and `kernings` fields. See `ImageFontDescriptor`'s documentation for the syntax. Optional values can be written without `Some(...)`, e.g. `line_height: 12`. A `characters` or `kernings` entry for a character that isn't in the layout fails to load with the new `ImageFontDescriptorValidationError::UnknownCharacter` error.
 - BMFont fonts with packed channels (`packed=1`, each glyph stored in one color channel of the texture) can now be loaded. See the `bmf_packed` example. ([#16])
 - Two-colour outlines for BMFont fonts exported with an outline ([#16]):
   - `ImageFontSpriteText::outline_color` draws the outline in its own color, with the inside of the glyphs in `color`. Outlines are drawn behind all glyphs, so they don't cover neighboring characters.
@@ -20,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `SYMBOL` fonts put their glyphs at `U+F000` plus the character code, as Windows does, so the symbol at code `0x41` is drawn with `'\u{F041}'`.
   - `JOHAB` fonts are not supported. Fonts that can't be loaded fail with the new `BmFontLoadError::UnknownCharset` or `BmFontLoadError::CodePageUnsupported` errors.
 - `ImageFontPreRenderedText` and `ImageFontPreRenderedUiText` have a new `letter_spacing` field, like `ImageFontSpriteText`. The spacing is given at the font's native size and scales with the text when `font_height` is set.
-- Multi-line text: each `\n` (or `\r\n`) in an `ImageFontText` starts a new line at the left edge, one line height below the previous one. This works for sprite text and pre-rendered text, and the text's anchor positions all its lines as one block. BMFont fonts space lines by the font's `lineHeight`; other fonts by their tallest glyph in the text. See the `newlines` example. ([#16])
+- Multi-line text: each `\n` (or `\r\n`) in an `ImageFontText` starts a new line at the left edge, one line height below the previous one. This works for sprite text and pre-rendered text, and the text's anchor positions all its lines as one block. BMFont fonts space lines by the font's `lineHeight`, and `.image_font.ron` fonts by their `line_height`; fonts without one space lines by their tallest glyph in the text. See the `newlines` example. ([#16])
 
 ### Fixed
 
