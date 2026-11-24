@@ -75,7 +75,6 @@ bevy_platform = "0.20"
 bevy_reflect = "0.20"
 bevy_render = { version = "0.20", optional = true }
 bevy_sprite = { version = "0.20", optional = true }
-bevy_time = "0.20"
 bevy_transform = { version = "0.20", optional = true }
 bevy_ui = { version = "0.20", optional = true }
 bmfont_rs = { version = "0.4", features = ["xml"], optional = true }

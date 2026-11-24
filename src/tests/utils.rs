@@ -6,6 +6,7 @@
 use std::any::type_name;
 use std::sync::LazyLock;
 
+use bevy::time::TimePlugin;
 use bevy_asset::{AssetLoadError, AssetPlugin, AssetServer, LoadState};
 use bevy_ecs::schedule::ScheduleLabel;
 use bevy_ecs::system::IntoSystem;
@@ -85,7 +86,7 @@ pub(crate) fn initialize_app_with_font(
 
     app.add_plugins((
         bevy_app::TaskPoolPlugin::default(),
-        bevy_time::TimePlugin,
+        TimePlugin,
         bevy_app::ScheduleRunnerPlugin::default(),
         AssetPlugin::default(),
         LogPlugin::default(),
