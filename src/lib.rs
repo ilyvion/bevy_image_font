@@ -13,13 +13,14 @@ use bevy_ecs::{
     change_detection::DetectChangesMut as _,
     component::Component,
     message::MessageReader,
+    reflect::ReflectComponent,
     schedule::{IntoScheduleConfigs as _, SystemSet},
     system::{Local, Query},
 };
 use bevy_image::{Image, ImageSampler, TextureAtlasLayout};
 use bevy_math::{URect, UVec2, Vec2};
 use bevy_platform::collections::{HashMap, HashSet};
-use bevy_reflect::Reflect;
+use bevy_reflect::{Reflect, prelude::ReflectDefault};
 use derive_setters::Setters;
 
 mod letter_spacing;
@@ -319,6 +320,7 @@ pub struct ImageFontCharacter {
 
 /// Text rendered using an [`ImageFont`].
 #[derive(Debug, Clone, Reflect, Default, Component, Setters)]
+#[reflect(Component, Default, Debug)]
 #[setters(into)]
 #[non_exhaustive]
 pub struct ImageFontText {

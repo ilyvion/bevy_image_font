@@ -52,6 +52,7 @@ use crate::{ImageFontSystems, ImageFontText};
 ///   the update schedule, enabling debug visualization.
 pub fn build(app: &mut App) {
     app.init_gizmo_group::<AtlasSpritesGizmoConfigGroup>()
+        .register_type::<ShowAtlasSpritesGizmos>()
         .add_systems(
             Update,
             (render_all_sprite_gizmos, render_sprite_gizmos).in_set(ImageFontSystems),

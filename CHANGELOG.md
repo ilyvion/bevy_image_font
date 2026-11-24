@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `JOHAB` fonts are not supported. Fonts that can't be loaded fail with the new `BmFontLoadError::UnknownCharset` or `BmFontLoadError::CodePageUnsupported` errors.
 - `ImageFontPreRenderedText` and `ImageFontPreRenderedUiText` have a new `letter_spacing` field, like `ImageFontSpriteText`. The spacing is given at the font's native size and scales with the text when `font_height` is set.
 - Multi-line text: each `\n` (or `\r\n`) in an `ImageFontText` starts a new line at the left edge, one line height below the previous one. This works for sprite text and pre-rendered text, and the text's anchor positions all its lines as one block. BMFont fonts space lines by the font's `lineHeight`, and `.image_font.ron` fonts by their `line_height`; fonts without one space lines by their tallest glyph in the text. See the `newlines` example. ([#16])
+- `ImageFontText`, `ImageFontSpriteText`, `ImageFontPreRenderedText`, `ImageFontPreRenderedUiText` and `ShowAtlasSpritesGizmos` are now reflected as components with defaults, so they can be used in scenes and edited in reflection-based inspectors.
 
 ### Fixed
 

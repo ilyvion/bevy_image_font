@@ -1,11 +1,12 @@
 #![allow(clippy::unwrap_used, reason = "test code panics to indicate errors")]
 #![allow(clippy::expect_used, reason = "test code panics to indicate errors")]
 
-use std::any::TypeId;
+use std::any::{TypeId, type_name};
 
 use bevy_asset::AssetServer;
-use bevy_ecs::reflect::AppTypeRegistry;
+use bevy_ecs::reflect::{AppTypeRegistry, ReflectComponent};
 use bevy_math::{URect, UVec2};
+use bevy_reflect::prelude::ReflectDefault;
 
 use super::*;
 use crate::tests::utils::{
@@ -73,6 +74,39 @@ fn image_font_plugin_initialization() {
     // Verify that the app updates without errors (systems from the plugin are
     // functional)
     app.update();
+}
+
+/// Asserts that `T` is registered with `ReflectComponent` and `ReflectDefault`
+/// type data, so scenes and inspectors can create and insert it.
+fn assert_reflects_component_and_default<T: Component>(app: &App) {
+    let name = type_name::<T>();
+    let type_registry = app.world().resource::<AppTypeRegistry>().read();
+    let registration = type_registry
+        .get(TypeId::of::<T>())
+        .unwrap_or_else(|| panic!("`{name}` should be registered with the reflection system."));
+    assert!(
+        registration.data::<ReflectComponent>().is_some(),
+        "`{name}` should be registered with `ReflectComponent`."
+    );
+    assert!(
+        registration.data::<ReflectDefault>().is_some(),
+        "`{name}` should be registered with `ReflectDefault`."
+    );
+}
+
+#[test]
+fn public_components_are_reflected_as_components() {
+    let (app, _) = initialize_app_with_example_font(ExampleFont::Monospace);
+
+    assert_reflects_component_and_default::<ImageFontText>(&app);
+    #[cfg(feature = "rendered")]
+    assert_reflects_component_and_default::<rendered::ImageFontPreRenderedText>(&app);
+    #[cfg(all(feature = "rendered", feature = "ui"))]
+    assert_reflects_component_and_default::<rendered::ImageFontPreRenderedUiText>(&app);
+    #[cfg(feature = "atlas_sprites")]
+    assert_reflects_component_and_default::<atlas_sprites::ImageFontSpriteText>(&app);
+    #[cfg(feature = "gizmos")]
+    assert_reflects_component_and_default::<atlas_sprites::gizmos::ShowAtlasSpritesGizmos>(&app);
 }
 
 #[test]

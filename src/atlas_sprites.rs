@@ -32,11 +32,12 @@ use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::lifecycle::Remove;
 use bevy_ecs::observer::On;
 use bevy_ecs::query::{Changed, Or};
+use bevy_ecs::reflect::ReflectComponent;
 use bevy_ecs::resource::Resource;
 use bevy_ecs::schedule::IntoScheduleConfigs as _;
 use bevy_ecs::system::{Commands, Query, Res, ResMut};
 use bevy_image::TextureAtlasLayout;
-use bevy_reflect::Reflect;
+use bevy_reflect::{Reflect, prelude::ReflectDefault};
 use bevy_sprite::{Anchor, Sprite};
 use bevy_transform::TransformSystems;
 use bevy_transform::components::Transform;
@@ -58,6 +59,7 @@ pub(crate) struct AtlasSpritesPlugin;
 impl Plugin for AtlasSpritesPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ExcessSprites>()
+            .register_type::<ImageFontSpriteText>()
             .add_systems(
                 PostUpdate,
                 set_up_sprites
@@ -85,6 +87,7 @@ impl Plugin for AtlasSpritesPlugin {
 /// - `color`: Uniform tint applied to all glyphs.
 /// - `scaling_mode`: Controls how scaling is applied to glyph dimensions.
 #[derive(Debug, Clone, Reflect, Default, Component, Setters)]
+#[reflect(Component, Default, Debug)]
 #[setters(into)]
 #[require(ImageFontText, Visibility)]
 #[non_exhaustive]

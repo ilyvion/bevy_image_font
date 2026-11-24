@@ -16,6 +16,7 @@ use bevy_color::{Color, ColorToPacked as _, LinearRgba, Srgba};
 use bevy_ecs::{
     component::Component,
     query::{Changed, Or},
+    reflect::ReflectComponent,
     resource::Resource,
     schedule::IntoScheduleConfigs as _,
     system::{Query, Res, ResMut},
@@ -24,7 +25,7 @@ use bevy_image::{
     Image, ImageFilterMode, ImagePlugin, ImageSampler, ImageSamplerDescriptor, TextureAtlasLayout,
 };
 use bevy_math::{I64Vec2, UVec2};
-use bevy_reflect::Reflect;
+use bevy_reflect::{Reflect, prelude::ReflectDefault};
 use bevy_render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy_sprite::Sprite;
 #[cfg(feature = "ui")]
@@ -52,7 +53,8 @@ impl Plugin for RenderedPlugin {
             || ImagePlugin::default().default_sampler,
             |image_plugin| image_plugin.default_sampler.clone(),
         );
-        app.insert_resource(DefaultSampler(default_sampler));
+        app.insert_resource(DefaultSampler(default_sampler))
+            .register_type::<ImageFontPreRenderedText>();
 
         app.add_systems(
             PostUpdate,
@@ -64,13 +66,14 @@ impl Plugin for RenderedPlugin {
         #[cfg(feature = "ui")]
         {
             use bevy_ui::widget::update_image_content_size_system;
-            app.add_systems(
-                PostUpdate,
-                render_text_to_image_node
-                    .in_set(ImageFontSystems)
-                    .before(update_image_content_size_system)
-                    .after(sync_texts_with_font_changes),
-            );
+            app.register_type::<ImageFontPreRenderedUiText>()
+                .add_systems(
+                    PostUpdate,
+                    render_text_to_image_node
+                        .in_set(ImageFontSystems)
+                        .before(update_image_content_size_system)
+                        .after(sync_texts_with_font_changes),
+                );
         }
     }
 }
@@ -89,6 +92,7 @@ pub(crate) struct DefaultSampler(ImageSamplerDescriptor);
 /// on its `Sprite` component. The `Sprite`'s color tints the whole image,
 /// including any outline drawn in `outline_color`.
 #[derive(Component, Debug, Clone, Reflect, Setters)]
+#[reflect(Component, Default, Debug)]
 #[setters(into)]
 #[require(ImageFontText, Sprite)]
 #[non_exhaustive]
@@ -137,6 +141,7 @@ impl Default for ImageFontPreRenderedText {
 /// on its `ImageNode` component. The `ImageNode`'s color tints the whole image,
 /// including any outline drawn in `outline_color`.
 #[derive(Component, Debug, Clone, Reflect, Setters)]
+#[reflect(Component, Default, Debug)]
 #[setters(into)]
 #[cfg(feature = "ui")]
 #[require(ImageFontText, ImageNode)]
