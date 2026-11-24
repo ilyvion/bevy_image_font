@@ -199,10 +199,6 @@ impl ImageFontTextData {
 /// scaling mode, and anchor alignment. This system only runs when the
 /// `ImageFontText` or [`ImageFontSpriteText`] changes.
 #[expect(
-    clippy::missing_panics_doc,
-    reason = "expect() is only used on a newly created Some() value"
-)]
-#[expect(
     private_interfaces,
     reason = "Systems are only `pub` for the sake of allowing dependent crates to use them for ordering"
 )]
@@ -228,11 +224,7 @@ pub fn set_up_sprites(
         {
             &mut *image_font_text_data
         } else {
-            maybe_new_image_font_text_data = Some(ImageFontTextData::new(entity));
-            #[expect(clippy::expect_used, reason = "newly created Some() value")]
-            maybe_new_image_font_text_data
-                .as_mut()
-                .expect("newly created Some() value")
+            maybe_new_image_font_text_data.insert(ImageFontTextData::new(entity))
         };
 
         let render_config = RenderConfig {
