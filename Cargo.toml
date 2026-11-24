@@ -142,6 +142,11 @@ required-features = ["atlas_sprites"]
 doc-scrape-examples = true
 
 [[example]]
+name = "samplers"
+required-features = ["atlas_sprites", "rendered"]
+doc-scrape-examples = true
+
+[[example]]
 name = "bmf"
 required-features = ["atlas_sprites"]
 doc-scrape-examples = true

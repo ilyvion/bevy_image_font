@@ -118,9 +118,14 @@ pub struct ImageFont {
     /// The information required to render the character `c` in
     /// `atlas_character_map[c]` is stored here.
     pub atlas_character_map: HashMap<char, ImageFontCharacter>,
-    /// The [`ImageSampler`] to use during font image rendering. The default is
+    /// The [`ImageSampler`] the font's text is scaled with. The default is
     /// `nearest`, which scales an image without blurring, keeping the text
     /// crisp and pixellated.
+    ///
+    /// Pre-rendered text images get this sampler, and text scaled by
+    /// [`ImageFontText::font_height`] is resized with its filters. Sprite
+    /// glyphs are sampled from the font's textures, which the loaders give
+    /// this sampler.
     pub image_sampler: ImageSampler,
     /// The height of a line of text at the font's native size, in pixels, and
     /// the distance between the lines of multi-line text. Glyph vertical

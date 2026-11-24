@@ -16,10 +16,13 @@ use bevy_color::{Color, ColorToPacked as _, LinearRgba, Srgba};
 use bevy_ecs::{
     component::Component,
     query::{Changed, Or},
+    resource::Resource,
     schedule::IntoScheduleConfigs as _,
     system::{Query, Res, ResMut},
 };
-use bevy_image::{Image, ImageSampler, TextureAtlasLayout};
+use bevy_image::{
+    Image, ImageFilterMode, ImagePlugin, ImageSampler, ImageSamplerDescriptor, TextureAtlasLayout,
+};
 use bevy_math::{I64Vec2, UVec2};
 use bevy_reflect::Reflect;
 use bevy_render::render_resource::{Extent3d, TextureDimension, TextureFormat};
@@ -45,6 +48,12 @@ pub(crate) struct RenderedPlugin;
 
 impl Plugin for RenderedPlugin {
     fn build(&self, app: &mut App) {
+        let default_sampler = app.get_added_plugins::<ImagePlugin>().first().map_or_else(
+            || ImagePlugin::default().default_sampler,
+            |image_plugin| image_plugin.default_sampler.clone(),
+        );
+        app.insert_resource(DefaultSampler(default_sampler));
+
         app.add_systems(
             PostUpdate,
             render_text_to_sprite
@@ -65,6 +74,12 @@ impl Plugin for RenderedPlugin {
         }
     }
 }
+
+/// The sampler that [`ImageSampler::Default`] stands for: the
+/// [`ImagePlugin::default_sampler`] of the app, or Bevy's default when the
+/// app has no `ImagePlugin` when [`RenderedPlugin`] is built.
+#[derive(Resource, Debug, Clone)]
+pub(crate) struct DefaultSampler(ImageSamplerDescriptor);
 
 /// A component for displaying in-world text that has been pre-rendered using an
 /// image font.
@@ -198,6 +213,10 @@ impl From<&ImageFontPreRenderedUiText> for TextStyle {
 /// System that renders each [`ImageFontText`] into its [`Sprite`], with the
 /// settings of its [`ImageFontPreRenderedText`]. This system only runs when the
 /// `ImageFontText` or the `ImageFontPreRenderedText` changes.
+#[expect(
+    private_interfaces,
+    reason = "Systems are only `pub` for the sake of allowing dependent crates to use them for ordering"
+)]
 pub fn render_text_to_sprite(
     mut query: Query<
         (
@@ -210,6 +229,7 @@ pub fn render_text_to_sprite(
     image_fonts: Res<Assets<ImageFont>>,
     mut images: ResMut<Assets<Image>>,
     layouts: Res<Assets<TextureAtlasLayout>>,
+    default_sampler: Res<DefaultSampler>,
 ) {
     render_text_to_image_holder(
         query
@@ -224,6 +244,7 @@ pub fn render_text_to_sprite(
         &image_fonts,
         &mut images,
         &layouts,
+        &default_sampler.0,
     );
 }
 
@@ -231,6 +252,10 @@ pub fn render_text_to_sprite(
 /// System that renders each [`ImageFontText`] into its [`ImageNode`], with the
 /// settings of its [`ImageFontPreRenderedUiText`]. This system only runs when
 /// the `ImageFontText` or the `ImageFontPreRenderedUiText` changes.
+#[expect(
+    private_interfaces,
+    reason = "Systems are only `pub` for the sake of allowing dependent crates to use them for ordering"
+)]
 pub fn render_text_to_image_node(
     mut query: Query<
         (
@@ -243,6 +268,7 @@ pub fn render_text_to_image_node(
     image_fonts: Res<Assets<ImageFont>>,
     mut images: ResMut<Assets<Image>>,
     layouts: Res<Assets<TextureAtlasLayout>>,
+    default_sampler: Res<DefaultSampler>,
 ) {
     render_text_to_image_holder(
         query
@@ -257,6 +283,7 @@ pub fn render_text_to_image_node(
         &image_fonts,
         &mut images,
         &layouts,
+        &default_sampler.0,
     );
 }
 
@@ -275,6 +302,7 @@ pub fn render_text_to_image_node(
 /// - `images`: A mutable reference to the collection of image assets. This is
 ///   used to store the newly rendered images.
 /// - `layouts`: A reference to the collection of texture atlas assets.
+/// - `default_sampler`: The sampler that [`ImageSampler::Default`] stands for.
 ///
 /// The function iterates over the provided items, renders the text for each
 /// [`ImageFontText`], and updates the corresponding [`ImageHandleHolder`] with
@@ -295,10 +323,18 @@ fn render_text_to_image_holder<'borrow>(
     image_fonts: &Assets<ImageFont>,
     images: &mut Assets<Image>,
     layouts: &Assets<TextureAtlasLayout>,
+    default_sampler: &ImageSamplerDescriptor,
 ) {
     for (image_font_text, style, image_handle_holder) in font_text_to_image_iter {
         bevy_log::debug!("Rendering [{}]", image_font_text.text);
-        match render_text_to_image(image_font_text, style, image_fonts, images, layouts) {
+        match render_text_to_image(
+            image_font_text,
+            style,
+            image_fonts,
+            images,
+            layouts,
+            default_sampler,
+        ) {
             Ok(image) => {
                 image_handle_holder.set_image_handle(images.add(image));
             }
@@ -326,6 +362,7 @@ fn render_text_to_image_holder<'borrow>(
 /// - `image_fonts`: The collection of available font assets.
 /// - `images`: The collection of image assets used to retrieve font textures.
 /// - `layouts`: The texture atlas layouts defining character positioning.
+/// - `default_sampler`: The sampler that [`ImageSampler::Default`] stands for.
 ///
 /// # Returns
 /// A [`Result<Image, ImageFontRenderError>`] containing the generated image if
@@ -340,6 +377,10 @@ fn render_text_to_image_holder<'borrow>(
 ///   tall.
 /// - Text whose glyphs take up no space gives an image at least 1 pixel wide
 ///   and tall.
+/// - Text scaled by its font height is resized with the filter of the font's
+///   [`ImageFont::image_sampler`]: its magnification filter when the text
+///   grows, and its minification filter when it shrinks.
+/// - The image gets the font's [`ImageFont::image_sampler`].
 /// - The function leverages [`RenderContext`] to compute character positions
 ///   and generate the image.
 fn render_text_to_image(
@@ -348,6 +389,7 @@ fn render_text_to_image(
     image_fonts: &Assets<ImageFont>,
     images: &Assets<Image>,
     layouts: &Assets<TextureAtlasLayout>,
+    default_sampler: &ImageSamplerDescriptor,
 ) -> Result<Image, ImageFontRenderError> {
     if let Some(font_height) = image_font_text.font_height
         && !(font_height.is_finite() && font_height > 0.0)
@@ -427,15 +469,15 @@ fn render_text_to_image(
     )]
     if let Some(font_height) = image_font_text.font_height {
         let line_height = render_context.max_height() as f32;
+        let scale = font_height / line_height;
         // A texture must be at least 1×1.
-        let scale_dimension =
-            |dimension: u32| ((dimension as f32 * font_height / line_height) as u32).max(1);
+        let scale_dimension = |dimension: u32| ((dimension as f32 * scale) as u32).max(1);
 
         output_image = imageops::resize(
             &output_image,
             scale_dimension(size.x),
             scale_dimension(size.y),
-            FilterType::Nearest,
+            resize_filter(&image_font.image_sampler, default_sampler, scale),
         );
     }
 
@@ -450,9 +492,33 @@ fn render_text_to_image(
         TextureFormat::Rgba8UnormSrgb,
         RenderAssetUsages::RENDER_WORLD,
     );
-    bevy_image.sampler = ImageSampler::nearest();
+    bevy_image.sampler = image_font.image_sampler.clone();
 
     Ok(bevy_image)
+}
+
+/// The filter that resizes text by `scale` the way `sampler` scales a
+/// texture: with its magnification filter when `scale` is above 1, and its
+/// minification filter otherwise. [`ImageSampler::Default`] stands for
+/// `default_sampler`.
+fn resize_filter(
+    sampler: &ImageSampler,
+    default_sampler: &ImageSamplerDescriptor,
+    scale: f32,
+) -> FilterType {
+    let descriptor = match *sampler {
+        ImageSampler::Default => default_sampler,
+        ImageSampler::Descriptor(ref descriptor) => descriptor,
+    };
+    let filter = if scale > 1.0 {
+        descriptor.mag_filter
+    } else {
+        descriptor.min_filter
+    };
+    match filter {
+        ImageFilterMode::Nearest => FilterType::Nearest,
+        ImageFilterMode::Linear => FilterType::Triangle,
+    }
 }
 
 /// The position of a glyph's top-left corner in the rendered text image, at
@@ -795,20 +861,174 @@ mod tests {
         font_height: Option<f32>,
         style: TextStyle,
     ) -> Result<RgbaImage, ImageFontRenderError> {
-        let world = app.world();
         let image_font_text = ImageFontText {
             text: String::from(text),
             font: font.clone(),
             font_height,
         };
-        let image = render_text_to_image(
-            &image_font_text,
+        let image = render_bevy_image(app, &image_font_text, style)?;
+        Ok(RgbaImage::from_raw(image.width(), image.height(), image.data.unwrap()).unwrap())
+    }
+
+    fn render_bevy_image(
+        app: &App,
+        image_font_text: &ImageFontText,
+        style: TextStyle,
+    ) -> Result<Image, ImageFontRenderError> {
+        let world = app.world();
+        render_text_to_image(
+            image_font_text,
             style,
             world.resource::<Assets<ImageFont>>(),
             world.resource::<Assets<Image>>(),
             world.resource::<Assets<TextureAtlasLayout>>(),
-        )?;
-        Ok(RgbaImage::from_raw(image.width(), image.height(), image.data.unwrap()).unwrap())
+            &world.resource::<DefaultSampler>().0,
+        )
+    }
+
+    fn set_font_sampler(app: &mut App, font: &Handle<ImageFont>, sampler: ImageSampler) {
+        app.world_mut()
+            .resource_mut::<Assets<ImageFont>>()
+            .get_mut(font)
+            .unwrap()
+            .image_sampler = sampler;
+    }
+
+    /// Renders `text` with the font's sampler set to `sampler`.
+    fn render_with_sampler(
+        app: &mut App,
+        font: &Handle<ImageFont>,
+        text: &str,
+        font_height: Option<f32>,
+        sampler: ImageSampler,
+    ) -> Image {
+        set_font_sampler(app, font, sampler);
+        let image_font_text = ImageFontText {
+            text: String::from(text),
+            font: font.clone(),
+            font_height,
+        };
+        render_bevy_image(app, &image_font_text, TextStyle::default()).unwrap()
+    }
+
+    /// Whether `image` has a pixel whose alpha is neither fully transparent
+    /// nor fully opaque, which a linear filter produces at glyph edges and a
+    /// nearest filter never does from a font without such pixels.
+    fn has_blended_pixels(image: &Image) -> bool {
+        image
+            .data
+            .as_ref()
+            .unwrap()
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|&[_, _, _, alpha]| alpha != 0 && alpha != u8::MAX)
+    }
+
+    /// A sampler whose magnification and minification filters are `mag` and
+    /// `min`.
+    fn sampler_with(mag: ImageFilterMode, min: ImageFilterMode) -> ImageSampler {
+        ImageSampler::Descriptor(ImageSamplerDescriptor {
+            mag_filter: mag,
+            min_filter: min,
+            ..ImageSamplerDescriptor::default()
+        })
+    }
+
+    #[test]
+    fn rendered_image_gets_the_font_sampler() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
+
+        for sampler in [
+            ImageSampler::linear(),
+            ImageSampler::nearest(),
+            ImageSampler::Default,
+        ] {
+            let image = render_with_sampler(&mut app, &font, "ABC", None, sampler.clone());
+            assert_eq!(image.sampler, sampler);
+            let image = render_with_sampler(&mut app, &font, "ABC", Some(30.0), sampler.clone());
+            assert_eq!(image.sampler, sampler);
+        }
+    }
+
+    #[test]
+    fn font_height_resizes_with_the_font_sampler_filters() {
+        use ImageFilterMode::{Linear, Nearest};
+
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
+        let native = render_with_sampler(&mut app, &font, "ABC", None, ImageSampler::nearest());
+        assert!(!has_blended_pixels(&native), "the font has blended pixels");
+        let line_height = f32::from(u16::try_from(native.height()).unwrap());
+        let grown = Some(line_height * 2.5);
+        let shrunk = Some(line_height * 0.7);
+
+        // Growing uses the magnification filter, shrinking the minification one.
+        for (font_height, sampler, blended) in [
+            (grown, sampler_with(Linear, Nearest), true),
+            (grown, sampler_with(Nearest, Linear), false),
+            (shrunk, sampler_with(Nearest, Linear), true),
+            (shrunk, sampler_with(Linear, Nearest), false),
+        ] {
+            let image = render_with_sampler(&mut app, &font, "ABC", font_height, sampler.clone());
+            assert_eq!(
+                has_blended_pixels(&image),
+                blended,
+                "{font_height:?} {sampler:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn default_sampler_resizes_with_the_image_plugin_default_sampler() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
+        let native = render(&app, &font, "ABC", None).unwrap();
+        let line_height = f32::from(u16::try_from(native.height()).unwrap());
+        let font_height = Some(line_height * 2.5);
+
+        // Without an `ImagePlugin`, Bevy's default sampler is linear.
+        let image = render_with_sampler(&mut app, &font, "ABC", font_height, ImageSampler::Default);
+        assert!(has_blended_pixels(&image));
+
+        app.insert_resource(DefaultSampler(ImageSamplerDescriptor::nearest()));
+        let image = render_with_sampler(&mut app, &font, "ABC", font_height, ImageSampler::Default);
+        assert!(!has_blended_pixels(&image));
+    }
+
+    #[test]
+    fn default_sampler_comes_from_the_image_plugin() {
+        let mut app = App::new();
+        app.add_plugins((
+            bevy_app::TaskPoolPlugin::default(),
+            bevy_asset::AssetPlugin::default(),
+            ImagePlugin::default_nearest(),
+            crate::ImageFontPlugin,
+        ));
+
+        assert_eq!(
+            app.world().resource::<DefaultSampler>().0,
+            ImageSamplerDescriptor::nearest()
+        );
+    }
+
+    #[test]
+    fn changing_the_font_sampler_renders_the_text_again() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
+        let entity = app
+            .world_mut()
+            .spawn((
+                ImageFontPreRenderedText::default(),
+                ImageFontText::default().text("ABC").font(font.clone()),
+            ))
+            .id();
+        app.update();
+
+        set_font_sampler(&mut app, &font, ImageSampler::linear());
+        app.update();
+
+        let world = app.world();
+        let image = &world.get::<Sprite>(entity).unwrap().image;
+        let image = world.resource::<Assets<Image>>().get(image).unwrap();
+        assert_eq!(image.sampler, ImageSampler::linear());
     }
 
     fn glyph(app: &App, font: &Handle<ImageFont>, character: char) -> RgbaImage {

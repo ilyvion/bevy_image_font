@@ -98,6 +98,10 @@ pub(crate) struct DemoAssets {
     /// The handle to the image font asset loaded from the specified RON file.
     #[asset(path = "example_font.image_font.ron")]
     pub(crate) example: Handle<ImageFont>,
+    /// The handle to the example font, loaded with a linear sampler by the
+    /// settings in its `.meta` file.
+    #[asset(path = "example_font_linear.image_font.ron")]
+    pub(crate) example_linear: Handle<ImageFont>,
     /// The handle to the image font asset loaded from the specified FNT file.
     #[asset(path = "bmf.txt.fnt")]
     pub(crate) bmf_txt: Handle<ImageFont>,

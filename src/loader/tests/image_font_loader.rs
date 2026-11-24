@@ -262,3 +262,23 @@ fn font_metrics_are_loaded_from_ron() {
     assert_eq!(font.atlas_character_map[&'i'].x_advance, Some(3.0));
     assert_eq!(font.atlas_character_map[&'g'].offsets, Vec2::new(0.0, -2.0));
 }
+
+#[test]
+fn image_sampler_from_meta_file_is_given_to_the_font_and_its_texture() {
+    let (mut app, handle): (bevy_app::App, bevy_asset::Handle<ImageFont>) =
+        initialize_app_with_font("example_font_linear.image_font.ron");
+
+    wait_until_loaded(&mut app, &handle);
+
+    let world = app.world();
+    let font = world
+        .resource::<bevy_asset::Assets<ImageFont>>()
+        .get(&handle)
+        .expect("the font is loaded");
+    assert_eq!(font.image_sampler, ImageSampler::linear());
+    let texture = world
+        .resource::<bevy_asset::Assets<Image>>()
+        .get(&font.textures[0])
+        .expect("the texture is loaded");
+    assert_eq!(texture.sampler, ImageSampler::linear());
+}

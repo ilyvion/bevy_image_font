@@ -1,0 +1,22 @@
+(
+    meta_format_version: "1.0",
+    asset: Load(
+        loader: "bevy_image_font::loader::ImageFontLoader",
+        settings: (
+            image_sampler: Descriptor((
+                label: None,
+                address_mode_u: ClampToEdge,
+                address_mode_v: ClampToEdge,
+                address_mode_w: ClampToEdge,
+                mag_filter: Linear,
+                min_filter: Linear,
+                mipmap_filter: Linear,
+                lod_min_clamp: 0.0,
+                lod_max_clamp: 32.0,
+                compare: None,
+                anisotropy_clamp: 1,
+                border_color: None,
+            )),
+        ),
+    ),
+)
