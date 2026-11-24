@@ -54,10 +54,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ImageFontSet` renamed to `ImageFontSystems` to match Bevy's convention ([#34])
 - Removing `ImageFontSpriteText` from an entity now removes its character sprites. The text used to stay on screen after the component was removed.
 - `ImageFontSpriteText` with `letter_spacing` now draws each character where its spacing places it, so the text lines up with its anchor and matches pre-rendered text with the same spacing. Each character used to be shifted right by half the letter spacing. With the `gizmos` feature, the character bounding boxes no longer include the letter spacing.
+- Pre-rendering text with a font texture that has no pixel data in `Assets<Image>`, such as one loaded with only `RenderAssetUsages::RENDER_WORLD`, or less data than its size needs, now reports the new `ImageFontRenderError::MissingTextureData` error instead of `ImageFontRenderError::UnknownError`.
 
 ### Removed
 
 - `BmFontLoadError::PackedUnsupported`, since packed BMFont fonts are now supported.
+- `ImageFontRenderError::ImageConversion`, which was never returned.
+- `ImageFontRenderError::CopyFailure`, which pre-rendering no longer returns, since drawing a glyph can no longer fail.
+- `ImageFontRenderError::UnknownError`. The only error it was returned for is now reported as `ImageFontRenderError::MissingTextureData`.
 
 [#16]: https://github.com/ilyvion/bevy_image_font/issues/16
 [#29]: https://github.com/ilyvion/bevy_image_font/issues/29

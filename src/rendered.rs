@@ -28,7 +28,7 @@ use bevy_sprite::Sprite;
 use bevy_ui::widget::ImageNode;
 use derive_setters::Setters;
 use image::{
-    GenericImageView as _, ImageBuffer, ImageError, Rgba,
+    GenericImageView as _, ImageBuffer, Rgba,
     imageops::{self, FilterType},
 };
 use thiserror::Error;
@@ -531,8 +531,8 @@ type ImageBufferRef<'image> = ImageBuffer<Rgba<u8>, &'image [u8]>;
 ///
 /// # Errors
 /// Returns [`ImageFontRenderError::UnsupportedTextureFormat`] if the image is
-/// not 8-bit RGBA, and [`ImageFontRenderError::UnknownError`] if it has no
-/// data or too little of it.
+/// not 8-bit RGBA, and [`ImageFontRenderError::MissingTextureData`] if it has
+/// no data or too little of it.
 fn image_buffer(image: &Image) -> Result<ImageBufferRef<'_>, ImageFontRenderError> {
     let format = image.texture_descriptor.format;
     if !matches!(
@@ -544,9 +544,9 @@ fn image_buffer(image: &Image) -> Result<ImageBufferRef<'_>, ImageFontRenderErro
     let data = image
         .data
         .as_ref()
-        .ok_or(ImageFontRenderError::UnknownError)?;
+        .ok_or(ImageFontRenderError::MissingTextureData)?;
     ImageBuffer::from_raw(image.width(), image.height(), data.as_slice())
-        .ok_or(ImageFontRenderError::UnknownError)
+        .ok_or(ImageFontRenderError::MissingTextureData)
 }
 
 /// The images glyphs on one font texture are drawn from.
@@ -706,11 +706,6 @@ fn prepare_context<'assets, 'image>(
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum ImageFontRenderError {
-    /// The image could not be converted to a `DynamicImage`. This typically
-    /// indicates an issue with the underlying image data or its format.
-    #[error("failed to convert image to DynamicImage: {0}")]
-    ImageConversion(String),
-
     /// The `ImageFont` asset required for rendering was not loaded. Ensure
     /// that the font asset is correctly loaded into the Bevy app. This should
     /// happend automatically when using the `AssetLoader` to load the font
@@ -725,16 +720,11 @@ pub enum ImageFontRenderError {
     #[error("Font texture asset not loaded")]
     MissingTextureAsset,
 
-    /// An unspecified internal error occurred during rendering. This may
-    /// indicate a bug or unexpected state in the rendering system.
-    #[error("internal error")]
-    UnknownError,
-
-    /// Failed to copy a character from the source font image texture to the
-    /// target rendered text sprite image texture. This error typically occurs
-    /// when there is an issue with the image data or the copying process.
-    #[error("failed to copy from atlas: {0}")]
-    CopyFailure(#[from] ImageError),
+    /// A font texture has no CPU-side pixel data, or less than its size
+    /// requires, such as a texture loaded with only
+    /// [`RenderAssetUsages::RENDER_WORLD`](bevy_asset::RenderAssetUsages::RENDER_WORLD).
+    #[error("font texture has no pixel data, or too little for its size")]
+    MissingTextureData,
 
     /// The text's [`ImageFontText::font_height`] is not a finite number
     /// greater than zero.
@@ -1309,6 +1299,57 @@ mod tests {
                     TextureFormat::Rgba16Unorm
                 ))
             ),
+            "{result:?}"
+        );
+    }
+
+    #[test]
+    fn font_texture_without_data_fails_to_render() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let texture = app
+            .world()
+            .resource::<Assets<ImageFont>>()
+            .get(&font)
+            .unwrap()
+            .textures[0]
+            .clone();
+        app.world_mut()
+            .resource_mut::<Assets<Image>>()
+            .get_mut(&texture)
+            .unwrap()
+            .data = None;
+
+        let result = render(&app, &font, "Hello", None);
+
+        assert!(
+            matches!(result, Err(ImageFontRenderError::MissingTextureData)),
+            "{result:?}"
+        );
+    }
+
+    #[test]
+    fn font_texture_with_too_little_data_fails_to_render() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let texture = app
+            .world()
+            .resource::<Assets<ImageFont>>()
+            .get(&font)
+            .unwrap()
+            .textures[0]
+            .clone();
+        app.world_mut()
+            .resource_mut::<Assets<Image>>()
+            .get_mut(&texture)
+            .unwrap()
+            .data
+            .as_mut()
+            .unwrap()
+            .truncate(4);
+
+        let result = render(&app, &font, "Hello", None);
+
+        assert!(
+            matches!(result, Err(ImageFontRenderError::MissingTextureData)),
             "{result:?}"
         );
     }
