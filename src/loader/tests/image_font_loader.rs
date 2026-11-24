@@ -264,6 +264,34 @@ fn font_metrics_are_loaded_from_ron() {
 }
 
 #[test]
+fn loader_settings_without_fields_use_the_defaults() {
+    let settings: ImageFontLoaderSettings = ron::from_str("()").unwrap();
+
+    assert_eq!(
+        settings.image_sampler,
+        ImageSampler::Descriptor(ImageSamplerDescriptor::nearest())
+    );
+    #[cfg(feature = "bmf_charsets")]
+    {
+        assert_eq!(settings.bmf_ansi_code_page, 1252);
+        assert_eq!(settings.bmf_oem_code_page, 437);
+    }
+}
+
+#[cfg(feature = "bmf_charsets")]
+#[test]
+fn loader_settings_with_only_a_code_page_use_the_default_image_sampler() {
+    let settings: ImageFontLoaderSettings = ron::from_str("(bmf_ansi_code_page: 1251)").unwrap();
+
+    assert_eq!(
+        settings.image_sampler,
+        ImageSampler::Descriptor(ImageSamplerDescriptor::nearest())
+    );
+    assert_eq!(settings.bmf_ansi_code_page, 1251);
+    assert_eq!(settings.bmf_oem_code_page, 437);
+}
+
+#[test]
 fn image_sampler_from_meta_file_is_given_to_the_font_and_its_texture() {
     let (mut app, handle): (bevy_app::App, bevy_asset::Handle<ImageFont>) =
         initialize_app_with_font("example_font_linear.image_font.ron");

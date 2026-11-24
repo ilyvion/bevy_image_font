@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ImageFontPreRenderedText` and `ImageFontPreRenderedUiText` have a new `letter_spacing` field, like `ImageFontSpriteText`. The spacing is given at the font's native size and scales with the text when `font_height` is set.
 - Multi-line text: each `\n` (or `\r\n`) in an `ImageFontText` starts a new line at the left edge, one line height below the previous one. This works for sprite text and pre-rendered text, and the text's anchor positions all its lines as one block. BMFont fonts space lines by the font's `lineHeight`, and `.image_font.ron` fonts by their `line_height`; fonts without one space lines by their tallest glyph in the text. See the `newlines` example. ([#16])
 - `ImageFontText`, `ImageFontSpriteText`, `ImageFontPreRenderedText`, `ImageFontPreRenderedUiText` and `ShowAtlasSpritesGizmos` are now reflected as components with defaults, so they can be used in scenes and edited in reflection-based inspectors.
+- Font `.meta` files can leave out `image_sampler` in the loader settings; it then defaults to `nearest`, the same as without a `.meta` file.
 
 ### Fixed
 

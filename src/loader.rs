@@ -540,7 +540,11 @@ impl From<LoadDirectError> for ImageFontLoadError {
 }
 
 /// Configuration settings for the `ImageFontLoader`.
+///
+/// Every field is optional in a `.meta` file; a field that is left out gets
+/// its default.
 #[derive(Debug, serde::Deserialize, serde::Serialize)]
+#[serde(default)]
 #[non_exhaustive]
 pub struct ImageFontLoaderSettings {
     /// The [`ImageSampler`] to use during font image rendering. Determines
@@ -557,7 +561,6 @@ pub struct ImageFontLoaderSettings {
     ///
     /// The default is 1252 (Western European).
     #[cfg(feature = "bmf_charsets")]
-    #[serde(default = "default_bmf_ansi_code_page")]
     pub bmf_ansi_code_page: u16,
 
     /// The Windows code page that the character ids of non-Unicode `BMFont`
@@ -566,20 +569,7 @@ pub struct ImageFontLoaderSettings {
     ///
     /// The default is 437 (US).
     #[cfg(feature = "bmf_charsets")]
-    #[serde(default = "default_bmf_oem_code_page")]
     pub bmf_oem_code_page: u16,
-}
-
-/// The default of [`ImageFontLoaderSettings::bmf_ansi_code_page`].
-#[cfg(feature = "bmf_charsets")]
-fn default_bmf_ansi_code_page() -> u16 {
-    1252
-}
-
-/// The default of [`ImageFontLoaderSettings::bmf_oem_code_page`].
-#[cfg(feature = "bmf_charsets")]
-fn default_bmf_oem_code_page() -> u16 {
-    437
 }
 
 impl Default for ImageFontLoaderSettings {
@@ -587,9 +577,9 @@ impl Default for ImageFontLoaderSettings {
         Self {
             image_sampler: ImageSampler::Descriptor(ImageSamplerDescriptor::nearest()),
             #[cfg(feature = "bmf_charsets")]
-            bmf_ansi_code_page: default_bmf_ansi_code_page(),
+            bmf_ansi_code_page: 1252,
             #[cfg(feature = "bmf_charsets")]
-            bmf_oem_code_page: default_bmf_oem_code_page(),
+            bmf_oem_code_page: 437,
         }
     }
 }
