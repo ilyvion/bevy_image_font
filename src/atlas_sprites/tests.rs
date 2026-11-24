@@ -284,6 +284,64 @@ fn glyph_global_transforms_are_up_to_date_in_the_frame_they_are_set_up() {
 }
 
 #[test]
+fn removing_the_sprite_text_despawns_its_sprites() {
+    let (mut app, entity) = spawn_text(
+        "tests/channels_outline.txt.fnt",
+        "AB",
+        ImageFontSpriteText::default().outline_color(Color::from(css::RED)),
+    );
+    let children = app.world().get::<Children>(entity).unwrap().to_vec();
+    assert_eq!(children.len(), 4);
+
+    app.world_mut()
+        .entity_mut(entity)
+        .remove::<ImageFontSpriteText>();
+    app.update();
+
+    for child in children {
+        assert!(app.world().get_entity(child).is_err());
+    }
+    assert!(app.world().get::<ImageFontTextData>(entity).is_none());
+    assert!(app.world().get::<ImageFontText>(entity).is_some());
+}
+
+#[test]
+fn sprite_text_added_back_after_removal_is_drawn_again() {
+    let (mut app, entity) = spawn_text("bmf.txt.fnt", "AV", ImageFontSpriteText::default());
+
+    app.world_mut()
+        .entity_mut(entity)
+        .remove::<ImageFontSpriteText>();
+    app.update();
+    app.world_mut()
+        .entity_mut(entity)
+        .insert(ImageFontSpriteText::default());
+    app.update();
+
+    let (glyph_sprites, _) = sprites(&app, entity);
+    assert_eq!(glyph_sprites.len(), 2);
+    assert_eq!(app.world().get::<Children>(entity).unwrap().len(), 2);
+}
+
+#[test]
+fn despawning_sprite_text_despawns_its_sprites() {
+    let (mut app, entity) = spawn_text("bmf.txt.fnt", "AV", ImageFontSpriteText::default());
+    let sprites = app
+        .world()
+        .get::<ImageFontTextData>(entity)
+        .unwrap()
+        .sprites
+        .clone();
+
+    app.world_mut().despawn(entity);
+    app.update();
+
+    for sprite in sprites {
+        assert!(app.world().get_entity(sprite).is_err());
+    }
+}
+
+#[test]
 fn atlas_sprites_systems_are_in_image_font_set() {
     let (mut app, _) = initialize_app_with_font("bmf.txt.fnt");
 

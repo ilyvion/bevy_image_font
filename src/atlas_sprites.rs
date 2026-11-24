@@ -28,6 +28,8 @@ use bevy_camera::visibility::Visibility;
 use bevy_color::Color;
 use bevy_ecs::component::Component;
 use bevy_ecs::entity::Entity;
+use bevy_ecs::lifecycle::Remove;
+use bevy_ecs::observer::On;
 use bevy_ecs::query::{Changed, Or};
 use bevy_ecs::resource::Resource;
 use bevy_ecs::schedule::IntoScheduleConfigs as _;
@@ -62,7 +64,8 @@ impl Plugin for AtlasSpritesPlugin {
                     .before(TransformSystems::Propagate)
                     .in_set(ImageFontSystems),
             )
-            .add_systems(Last, despawn_excess_sprites.in_set(ImageFontSystems));
+            .add_systems(Last, despawn_excess_sprites.in_set(ImageFontSystems))
+            .add_observer(remove_sprites_of_removed_text);
 
         #[cfg(feature = "gizmos")]
         {
@@ -398,6 +401,30 @@ fn despawn_excess_sprites(mut commands: Commands, mut excess_sprites: ResMut<Exc
         // The text entity may have been despawned along with its sprites.
         commands.entity(entity).try_despawn();
     }
+}
+
+/// Queues the sprites of a text whose [`ImageFontSpriteText`] is removed in
+/// [`ExcessSprites`], and removes its [`ImageFontTextData`], so the text is no
+/// longer drawn.
+fn remove_sprites_of_removed_text(
+    remove: On<Remove<ImageFontSpriteText>>,
+    mut commands: Commands,
+    mut texts: Query<&mut ImageFontTextData>,
+    mut excess_sprites: ResMut<ExcessSprites>,
+) {
+    let entity = remove.entity;
+    let Ok(mut image_font_text_data) = texts.get_mut(entity) else {
+        return;
+    };
+    let image_font_text_data = &mut *image_font_text_data;
+    excess_sprites.0.extend(
+        image_font_text_data
+            .sprites
+            .drain(..)
+            .chain(image_font_text_data.outline_sprites.drain(..)),
+    );
+    // The text entity may be being despawned.
+    commands.entity(entity).try_remove::<ImageFontTextData>();
 }
 
 /// Keeps a text entity's child sprites in sync with the sprites its text
