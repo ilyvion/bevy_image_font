@@ -35,7 +35,7 @@ use thiserror::Error;
 
 use crate::render_context::{RenderConfig, RenderContext};
 use crate::{
-    ImageFont, ImageFontScalingMode, ImageFontSystems, ImageFontText, sync_texts_with_font_changes,
+    ImageFont, ImageFontSystems, ImageFontText, LetterSpacing, sync_texts_with_font_changes,
 };
 
 /// Internal plugin for conveniently organizing the code related to this
@@ -95,6 +95,13 @@ pub struct ImageFontPreRenderedText {
     ///
     /// The default value is `None`.
     pub outline_color: Option<Color>,
+
+    /// Determines a constant kerning between characters. The spacing is given
+    /// at the font's native height and is scaled along with the rest of the
+    /// text when [`ImageFontText::font_height`] is set.
+    ///
+    /// The default value is `LetterSpacing::Pixel(0)`.
+    pub letter_spacing: LetterSpacing,
 }
 
 impl Default for ImageFontPreRenderedText {
@@ -102,6 +109,7 @@ impl Default for ImageFontPreRenderedText {
         Self {
             color: Color::WHITE,
             outline_color: None,
+            letter_spacing: LetterSpacing::default(),
         }
     }
 }
@@ -126,6 +134,10 @@ pub struct ImageFontPreRenderedUiText {
     /// The color of the outline of fonts that have one. See
     /// [`ImageFontPreRenderedText::outline_color`].
     pub outline_color: Option<Color>,
+
+    /// The spacing between characters. See
+    /// [`ImageFontPreRenderedText::letter_spacing`].
+    pub letter_spacing: LetterSpacing,
 }
 
 #[cfg(feature = "ui")]
@@ -134,50 +146,57 @@ impl Default for ImageFontPreRenderedUiText {
         Self {
             color: Color::WHITE,
             outline_color: None,
+            letter_spacing: LetterSpacing::default(),
         }
     }
 }
 
-/// The colors pre-rendered text is drawn in.
+/// The settings pre-rendered text is drawn with.
 #[derive(Debug, Clone, Copy, PartialEq)]
-struct TextColors {
+struct TextStyle {
     /// The color the glyphs are tinted with.
     color: Color,
     /// The color of the outline of fonts that have one, if it is drawn in its
     /// own color.
     outline_color: Option<Color>,
+    /// The spacing added to every character's advance, at the font's native
+    /// size.
+    letter_spacing: LetterSpacing,
 }
 
-impl Default for TextColors {
+impl Default for TextStyle {
     fn default() -> Self {
         Self {
             color: Color::WHITE,
             outline_color: None,
+            letter_spacing: LetterSpacing::default(),
         }
     }
 }
 
-impl From<&ImageFontPreRenderedText> for TextColors {
+impl From<&ImageFontPreRenderedText> for TextStyle {
     fn from(text: &ImageFontPreRenderedText) -> Self {
         Self {
             color: text.color,
             outline_color: text.outline_color,
+            letter_spacing: text.letter_spacing,
         }
     }
 }
 
 #[cfg(feature = "ui")]
-impl From<&ImageFontPreRenderedUiText> for TextColors {
+impl From<&ImageFontPreRenderedUiText> for TextStyle {
     fn from(text: &ImageFontPreRenderedUiText) -> Self {
         Self {
             color: text.color,
             outline_color: text.outline_color,
+            letter_spacing: text.letter_spacing,
         }
     }
 }
 
-/// System that renders each [`ImageFontText`] into its [`Sprite`], in the
-/// colors of its [`ImageFontPreRenderedText`]. This system only runs when the
+/// System that renders each [`ImageFontText`] into its [`Sprite`], with the
+/// settings of its [`ImageFontPreRenderedText`]. This system only runs when the
 /// `ImageFontText` or the `ImageFontPreRenderedText` changes.
 pub fn render_text_to_sprite(
     mut query: Query<
@@ -198,7 +217,7 @@ pub fn render_text_to_sprite(
             .map(|(image_font_text, pre_rendered, sprite)| {
                 (
                     image_font_text,
-                    pre_rendered.map_or_else(TextColors::default, TextColors::from),
+                    pre_rendered.map_or_else(TextStyle::default, TextStyle::from),
                     sprite.into_inner(),
                 )
             }),
@@ -209,8 +228,8 @@ pub fn render_text_to_sprite(
 }
 
 #[cfg(feature = "ui")]
-/// System that renders each [`ImageFontText`] into its [`ImageNode`], in the
-/// colors of its [`ImageFontPreRenderedUiText`]. This system only runs when
+/// System that renders each [`ImageFontText`] into its [`ImageNode`], with the
+/// settings of its [`ImageFontPreRenderedUiText`]. This system only runs when
 /// the `ImageFontText` or the `ImageFontPreRenderedUiText` changes.
 pub fn render_text_to_image_node(
     mut query: Query<
@@ -231,7 +250,7 @@ pub fn render_text_to_image_node(
             .map(|(image_font_text, pre_rendered, image_node)| {
                 (
                     image_font_text,
-                    pre_rendered.map_or_else(TextColors::default, TextColors::from),
+                    pre_rendered.map_or_else(TextStyle::default, TextStyle::from),
                     image_node.into_inner(),
                 )
             }),
@@ -250,7 +269,7 @@ pub fn render_text_to_image_node(
 ///
 /// # Parameters
 /// - `font_text_to_image_iter`: An iterator over each [`ImageFontText`], the
-///   colors to draw it in, and a mutable reference to the object implementing
+///   style to draw it with, and a mutable reference to the object implementing
 ///   [`ImageHandleHolder`] that receives the rendered image.
 /// - `image_fonts`: A reference to the font assets used for rendering.
 /// - `images`: A mutable reference to the collection of image assets. This is
@@ -269,7 +288,7 @@ fn render_text_to_image_holder<'borrow>(
     font_text_to_image_iter: impl Iterator<
         Item = (
             &'borrow ImageFontText,
-            TextColors,
+            TextStyle,
             &'borrow mut (impl ImageHandleHolder + 'borrow),
         ),
     >,
@@ -277,9 +296,9 @@ fn render_text_to_image_holder<'borrow>(
     images: &mut Assets<Image>,
     layouts: &Assets<TextureAtlasLayout>,
 ) {
-    for (image_font_text, colors, image_handle_holder) in font_text_to_image_iter {
+    for (image_font_text, style, image_handle_holder) in font_text_to_image_iter {
         bevy_log::debug!("Rendering [{}]", image_font_text.text);
-        match render_text_to_image(image_font_text, colors, image_fonts, images, layouts) {
+        match render_text_to_image(image_font_text, style, image_fonts, images, layouts) {
             Ok(image) => {
                 image_handle_holder.set_image_handle(images.add(image));
             }
@@ -303,7 +322,7 @@ fn render_text_to_image_holder<'borrow>(
 ///
 /// # Parameters
 /// - `image_font_text`: The text to render, along with its associated font.
-/// - `colors`: The colors to draw the text in.
+/// - `style`: The colors and letter spacing to draw the text with.
 /// - `image_fonts`: The collection of available font assets.
 /// - `images`: The collection of image assets used to retrieve font textures.
 /// - `layouts`: The texture atlas layouts defining character positioning.
@@ -325,7 +344,7 @@ fn render_text_to_image_holder<'borrow>(
 ///   and generate the image.
 fn render_text_to_image(
     image_font_text: &ImageFontText,
-    colors: TextColors,
+    style: TextStyle,
     image_fonts: &Assets<ImageFont>,
     images: &Assets<Image>,
     layouts: &Assets<TextureAtlasLayout>,
@@ -336,8 +355,13 @@ fn render_text_to_image(
         return Err(ImageFontRenderError::InvalidFontHeight(font_height));
     }
 
-    let (image_font, textures, render_context) =
-        prepare_context(image_font_text, image_fonts, images, layouts)?;
+    let (image_font, textures, render_context) = prepare_context(
+        image_font_text,
+        style.letter_spacing,
+        image_fonts,
+        images,
+        layouts,
+    )?;
 
     if render_context.is_empty() {
         // Can't make a 0x0 image, so make a 1x1 transparent black pixel
@@ -363,7 +387,7 @@ fn render_text_to_image(
         .enumerate()
         .map(|(page_index, texture)| {
             let texture = image_buffer(texture)?;
-            let outline_layers = colors
+            let outline_layers = style
                 .outline_color
                 .and_then(|_| image_font.page_outline_layers(page_index))
                 .map(|layers| {
@@ -392,7 +416,7 @@ fn render_text_to_image(
         &placements,
         &mut output_image,
         &pages,
-        colors,
+        style,
     );
 
     #[expect(
@@ -546,7 +570,7 @@ struct OutlineLayerBuffers<'image> {
 /// Draws each placed glyph into the output image buffer, blending it over the
 /// glyphs drawn before it.
 ///
-/// Glyphs are tinted with `colors.color`. When the text has an outline color,
+/// Glyphs are tinted with `style.color`. When the text has an outline color,
 /// every outline is drawn first in that color, from the outline layers, and
 /// then the inside of every glyph on top, from the glyph layers.
 ///
@@ -556,16 +580,16 @@ struct OutlineLayerBuffers<'image> {
 /// - `placements`: Where to draw each glyph, from [`layout_glyphs`].
 /// - `output_image`: The image buffer to which glyphs are rendered.
 /// - `pages`: The images to draw from, one per font texture.
-/// - `colors`: The colors to draw the text in.
+/// - `style`: The colors to draw the text in.
 fn render_glyphs_to_image(
     image_font: &ImageFont,
     render_context: &RenderContext<'_>,
     placements: &[GlyphPlacement],
     output_image: &mut ImageBuffer<Rgba<u8>, Vec<u8>>,
     pages: &[PageBuffers<'_>],
-    colors: TextColors,
+    style: TextStyle,
 ) {
-    if let Some(outline_color) = colors.outline_color {
+    if let Some(outline_color) = style.outline_color {
         for placement in placements {
             let page_index = image_font.atlas_character_map[&placement.character].page_index;
             if let Some(ref layers) = pages[page_index].outline_layers {
@@ -587,13 +611,7 @@ fn render_glyphs_to_image(
             .outline_layers
             .as_ref()
             .map_or(&page.texture, |layers| &layers.glyph);
-        draw_glyph(
-            output_image,
-            source,
-            render_context,
-            placement,
-            colors.color,
-        );
+        draw_glyph(output_image, source, render_context, placement, style.color);
     }
 }
 
@@ -644,6 +662,7 @@ fn tint_pixel(pixel: Rgba<u8>, tint: LinearRgba) -> Rgba<u8> {
 ///
 /// # Parameters
 /// - `image_font_text`: The text and font information to render.
+/// - `letter_spacing`: The spacing added to every character's advance.
 /// - `image_fonts`: The collection of available font assets.
 /// - `images`: The collection of image assets used to retrieve font textures.
 /// - `layouts`: The texture atlas layouts defining character positioning.
@@ -658,6 +677,7 @@ fn tint_pixel(pixel: Rgba<u8>, tint: LinearRgba) -> Rgba<u8> {
 /// Returns an error if the font asset or required texture assets are missing.
 fn prepare_context<'assets, 'image>(
     image_font_text: &'assets ImageFontText,
+    letter_spacing: LetterSpacing,
     image_fonts: &'assets Assets<ImageFont>,
     images: &'image Assets<Image>,
     layouts: &'assets Assets<TextureAtlasLayout>,
@@ -674,7 +694,7 @@ fn prepare_context<'assets, 'image>(
         .ok_or(ImageFontRenderError::MissingImageFontAsset)?;
     let textures = image_font.textures(images)?;
     let render_config = RenderConfig {
-        scaling_mode: ImageFontScalingMode::Truncated,
+        letter_spacing: letter_spacing.to_f32(),
         ..RenderConfig::default()
     };
     let render_context = RenderContext::new(image_font, image_font_text, render_config, layouts)
@@ -775,15 +795,15 @@ mod tests {
         text: &str,
         font_height: Option<f32>,
     ) -> Result<RgbaImage, ImageFontRenderError> {
-        render_with_colors(app, font, text, font_height, TextColors::default())
+        render_with_style(app, font, text, font_height, TextStyle::default())
     }
 
-    fn render_with_colors(
+    fn render_with_style(
         app: &App,
         font: &Handle<ImageFont>,
         text: &str,
         font_height: Option<f32>,
-        colors: TextColors,
+        style: TextStyle,
     ) -> Result<RgbaImage, ImageFontRenderError> {
         let world = app.world();
         let image_font_text = ImageFontText {
@@ -793,7 +813,7 @@ mod tests {
         };
         let image = render_text_to_image(
             &image_font_text,
-            colors,
+            style,
             world.resource::<Assets<ImageFont>>(),
             world.resource::<Assets<Image>>(),
             world.resource::<Assets<TextureAtlasLayout>>(),
@@ -841,6 +861,127 @@ mod tests {
         assert_eq!(image.dimensions(), (71, 36));
     }
 
+    fn render_with_spacing(
+        app: &App,
+        font: &Handle<ImageFont>,
+        text: &str,
+        font_height: Option<f32>,
+        letter_spacing: LetterSpacing,
+    ) -> RgbaImage {
+        render_with_style(
+            app,
+            font,
+            text,
+            font_height,
+            TextStyle {
+                letter_spacing,
+                ..TextStyle::default()
+            },
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn letter_spacing_is_added_to_every_advance() {
+        let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let glyph = glyph(&app, &font, '.');
+
+        let image = render_with_spacing(&app, &font, "..", None, LetterSpacing::Pixel(4));
+
+        // "." advances 9 plus the spacing of 4, and is offset by (2, 26).
+        assert_eq!(image.dimensions(), (26, 36));
+        for (x, y, &pixel) in image.enumerate_pixels() {
+            let glyph_left = [2, 15]
+                .into_iter()
+                .find(|left| (*left..left + glyph.width()).contains(&x));
+            let expected = match glyph_left {
+                Some(left) if (26..26 + glyph.height()).contains(&y) => {
+                    *glyph.get_pixel(x - left, y - 26)
+                }
+                _ => Rgba([0, 0, 0, 0]),
+            };
+            assert_eq!(pixel, expected, "pixel ({x}, {y})");
+        }
+    }
+
+    #[test]
+    fn floating_letter_spacing_is_added_to_every_advance() {
+        let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+
+        let image = render_with_spacing(&app, &font, "Hello", None, LetterSpacing::Floating(1.5));
+
+        // The advances of "Hello" add up to 71, plus 5 × 1.5, rounded.
+        assert_eq!(image.dimensions(), (79, 36));
+    }
+
+    #[test]
+    fn negative_letter_spacing_narrows_the_text() {
+        let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+
+        let glyph = glyph(&app, &font, '.');
+
+        let image = render_with_spacing(&app, &font, "..", None, LetterSpacing::Pixel(-2));
+
+        // "." advances 9 minus 2, and the second "." is offset by 2 from 7.
+        assert!(2 + 7 + glyph.width() <= 14, "{}", glyph.width());
+        assert_eq!(image.dimensions(), (14, 36));
+        for (x, y, &pixel) in glyph.enumerate_pixels() {
+            assert_eq!(*image.get_pixel(9 + x, 26 + y), pixel, "({x}, {y})");
+        }
+    }
+
+    #[test]
+    fn letter_spacing_is_scaled_with_font_height() {
+        let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+
+        let image = render_with_spacing(&app, &font, "..", Some(72.0), LetterSpacing::Pixel(4));
+
+        assert_eq!(image.dimensions(), (52, 72));
+    }
+
+    #[test]
+    fn changing_the_letter_spacing_renders_the_text_again() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let entity = app
+            .world_mut()
+            .spawn((
+                ImageFontPreRenderedText::default(),
+                ImageFontText::default().text("..").font(font),
+            ))
+            .id();
+        app.update();
+
+        app.world_mut()
+            .get_mut::<ImageFontPreRenderedText>(entity)
+            .unwrap()
+            .letter_spacing = LetterSpacing::Pixel(4);
+        app.update();
+
+        let world = app.world();
+        let image = &world.get::<Sprite>(entity).unwrap().image;
+        let image = world.resource::<Assets<Image>>().get(image).unwrap();
+        assert_eq!(image.size(), UVec2::new(26, 36));
+    }
+
+    #[cfg(feature = "ui")]
+    #[test]
+    fn ui_text_is_rendered_with_its_letter_spacing() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let entity = app
+            .world_mut()
+            .spawn((
+                ImageFontPreRenderedUiText::default().letter_spacing(LetterSpacing::Pixel(4)),
+                ImageFontText::default().text("..").font(font),
+            ))
+            .id();
+        app.update();
+
+        let world = app.world();
+        let image = &world.get::<ImageNode>(entity).unwrap().image;
+        let image = world.resource::<Assets<Image>>().get(image).unwrap();
+        assert_eq!(image.size(), UVec2::new(26, 36));
+    }
+
     #[test]
     fn glyphs_are_drawn_at_their_offsets() {
         let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
@@ -875,14 +1016,15 @@ mod tests {
     fn outline_color_draws_outline_and_glyph_in_their_own_colors() {
         let (app, font) = outline_font();
 
-        let image = render_with_colors(
+        let image = render_with_style(
             &app,
             &font,
             "A",
             None,
-            TextColors {
+            TextStyle {
                 color: css::BLUE.into(),
                 outline_color: Some(css::RED.into()),
+                ..TextStyle::default()
             },
         )
         .unwrap();
@@ -902,14 +1044,15 @@ mod tests {
     fn color_tints_glyph_and_keeps_outline_without_outline_color() {
         let (app, font) = outline_font();
 
-        let image = render_with_colors(
+        let image = render_with_style(
             &app,
             &font,
             "A",
             None,
-            TextColors {
+            TextStyle {
                 color: css::BLUE.into(),
                 outline_color: None,
+                ..TextStyle::default()
             },
         )
         .unwrap();
@@ -1147,14 +1290,15 @@ mod tests {
             .clone();
         convert_to_16_bit(&mut app, &outline);
 
-        let result = render_with_colors(
+        let result = render_with_style(
             &app,
             &font,
             "A",
             None,
-            TextColors {
+            TextStyle {
                 color: css::BLUE.into(),
                 outline_color: Some(css::RED.into()),
+                ..TextStyle::default()
             },
         );
 

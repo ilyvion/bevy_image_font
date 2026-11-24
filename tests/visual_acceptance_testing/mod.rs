@@ -320,6 +320,32 @@ pub(crate) fn setup_sprites_sizes(mut commands: Commands, assets: Res<TestAssets
     reason = "the magnitude of the numbers we're working on here are too small to lose \
         anything"
 )]
+pub(crate) fn setup_rendered_spacing(mut commands: Commands, assets: Res<TestAssets>) {
+    let mut y = 0.;
+    for spacing in 0..16 {
+        let size = CHARACTER_HEIGHT * 4;
+        let text = format!("This text has spacing {spacing}");
+
+        commands.spawn((
+            ImageFontPreRenderedText::default().letter_spacing(LetterSpacing::Pixel(spacing)),
+            ImageFontText::default()
+                .text(text)
+                .font(assets.image_font.clone())
+                .font_height(size as f32),
+            Anchor::TOP_LEFT,
+            Sprite::default(),
+            Transform::from_translation((TOP_LEFT_ORIGIN + Vec2::new(0., -y)).extend(0.)),
+        ));
+
+        y += size as f32 + 20.;
+    }
+}
+
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "the magnitude of the numbers we're working on here are too small to lose \
+        anything"
+)]
 #[cfg(feature = "atlas_sprites")]
 pub(crate) fn setup_sprites_spacing(mut commands: Commands, assets: Res<TestAssets>) {
     let mut y = 0.;

@@ -12,6 +12,7 @@ test_case!(rendered, quarters_alignment:custom_alignment:4);
 test_case!(rendered, fifths_alignment:custom_alignment:5);
 test_case!(rendered, manual_positioning);
 test_case!(rendered, sizes);
+test_case!(rendered, spacing);
 
 #[cfg(feature = "atlas_sprites")]
 mod sprites {
