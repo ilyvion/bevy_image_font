@@ -26,7 +26,7 @@ use bevy_ecs::system::Query;
 use bevy_gizmos::AppGizmoBuilder as _;
 use bevy_gizmos::config::GizmoConfigGroup;
 use bevy_gizmos::gizmos::Gizmos;
-use bevy_math::Vec2;
+use bevy_math::{Isometry2d, Rot2, Vec2};
 use bevy_reflect::Reflect;
 use bevy_transform::components::GlobalTransform;
 
@@ -202,17 +202,27 @@ pub(crate) fn record_character_dimensions(
     gizmo_data.glyph_sizes.push(Vec2::new(width, height));
 }
 
-/// The position and bounding box size of each glyph sprite of a text.
+/// The world position and rotation, and the world-space bounding box size, of
+/// each glyph sprite of the text whose global transform is `text_transform`.
+///
+/// The rotation and scale come from the text entity, because the recorded glyph
+/// sizes already include the scale of the glyph sprites' own transforms.
 pub(super) fn glyph_boxes<'data>(
+    text_transform: &GlobalTransform,
     data: &'data ImageFontTextData,
     child_query: &'data Query<&GlobalTransform, Without<ImageFontText>>,
-) -> impl Iterator<Item = (Vec2, Vec2)> + 'data {
+) -> impl Iterator<Item = (Isometry2d, Vec2)> + 'data {
+    let matrix = text_transform.affine().matrix3;
+    let x_axis = matrix.x_axis.truncate();
+    let scale = Vec2::new(x_axis.length(), matrix.y_axis.truncate().length());
+    let rotation = Rot2::radians(x_axis.to_angle());
+
     data.sprites
         .iter()
         .zip(&data.gizmo_data.glyph_sizes)
-        .filter_map(|(&sprite, &size)| {
-            let transform = child_query.get(sprite).ok()?;
-            Some((transform.translation().truncate(), size))
+        .filter_map(move |(&sprite, &size)| {
+            let position = child_query.get(sprite).ok()?.translation().truncate();
+            Some((Isometry2d::new(position, rotation), size * scale))
         })
 }
 
@@ -312,26 +322,26 @@ fn render_gizmos(
     global_transform: &GlobalTransform,
     data: &ImageFontTextData,
 ) {
-    for (position, size) in glyph_boxes(data, child_query) {
+    for (isometry, size) in glyph_boxes(global_transform, data, child_query) {
         if gizmo_config_value!(gizmos, sprite_gizmos, render_character_box) {
             let color = gizmo_config_value!(gizmos, sprite_gizmos, character_box_color);
-            gizmos.rect_2d(
-                bevy_math::Isometry2d::from_translation(position),
-                size,
-                color,
-            );
+            gizmos.rect_2d(isometry, size, color);
         }
 
         if gizmo_config_value!(gizmos, sprite_gizmos, render_character_anchor_point) {
             let color = gizmo_config_value!(gizmos, sprite_gizmos, character_anchor_point_color);
-            gizmos.cross_2d(bevy_math::Isometry2d::from_translation(position), 5., color);
+            gizmos.cross_2d(
+                Isometry2d::from_translation(isometry.translation),
+                5.,
+                color,
+            );
         }
     }
 
     if gizmo_config_value!(gizmos, sprite_gizmos, render_text_anchor_point) {
         let color = gizmo_config_value!(gizmos, sprite_gizmos, text_anchor_point_color);
         gizmos.cross_2d(
-            bevy_math::Isometry2d::from_translation(global_transform.translation().truncate()),
+            Isometry2d::from_translation(global_transform.translation().truncate()),
             10.,
             color,
         );

@@ -359,7 +359,7 @@ mod gizmos {
     use bevy_ecs::system::RunSystemOnce as _;
     use bevy_gizmos::config::GizmoConfigStore;
     use bevy_gizmos::{GizmoAsset, GizmoHandles};
-    use bevy_math::Vec2;
+    use bevy_math::{Isometry2d, Quat, Rot2, Vec2};
     use bevy_transform::components::GlobalTransform;
 
     use super::*;
@@ -367,14 +367,17 @@ mod gizmos {
         AtlasSpritesGizmoConfigGroup, ShowAtlasSpritesGizmos, glyph_boxes,
     };
 
-    /// The position and size of each glyph box the gizmos draw for the text
-    /// entity.
-    fn glyph_boxes_of(app: &mut App, entity: Entity) -> Vec<(Vec2, Vec2)> {
+    /// The position and rotation, and the size, of each glyph box the gizmos
+    /// draw for the text entity, which is at the origin if it has no global
+    /// transform.
+    fn glyph_boxes_of(app: &mut App, entity: Entity) -> Vec<(Isometry2d, Vec2)> {
         app.world_mut()
             .run_system_once(
-                move |texts: Query<&ImageFontTextData>,
+                move |texts: Query<(Option<&GlobalTransform>, &ImageFontTextData)>,
                       child_query: Query<&GlobalTransform, Without<ImageFontText>>| {
-                    glyph_boxes(texts.get(entity).unwrap(), &child_query).collect::<Vec<_>>()
+                    let (text_transform, data) = texts.get(entity).unwrap();
+                    let text_transform = text_transform.copied().unwrap_or_default();
+                    glyph_boxes(&text_transform, data, &child_query).collect::<Vec<_>>()
                 },
             )
             .unwrap()
@@ -517,14 +520,78 @@ mod gizmos {
     }
 
     /// The corners of a rectangle gizmo.
-    fn rect_corners(center: Vec2, size: Vec2) -> [Vec2; 4] {
+    fn rect_corners(isometry: Isometry2d, size: Vec2) -> [Vec2; 4] {
         let half = size / 2.;
         [
-            center + Vec2::new(-half.x, half.y),
-            center + Vec2::new(half.x, half.y),
-            center + Vec2::new(half.x, -half.y),
-            center + Vec2::new(-half.x, -half.y),
+            Vec2::new(-half.x, half.y),
+            Vec2::new(half.x, half.y),
+            Vec2::new(half.x, -half.y),
+            Vec2::new(-half.x, -half.y),
         ]
+        .map(|corner| isometry * corner)
+    }
+
+    /// Asserts that `actual` and `expected` hold the same points, up to
+    /// floating-point error.
+    fn assert_same_points(actual: &[Vec2], expected: &[Vec2]) {
+        assert_eq!(actual.len(), expected.len(), "{actual:?} != {expected:?}");
+        for expected_point in expected {
+            assert!(
+                actual
+                    .iter()
+                    .any(|actual_point| actual_point.distance(*expected_point) < 1e-3),
+                "{expected_point} is missing from {actual:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn glyph_boxes_follow_the_rotation_and_scale_of_the_text() {
+        let (mut app, font) = initialize_app_with_transforms("bmf.txt.fnt");
+        let reference = app
+            .world_mut()
+            .spawn((
+                ImageFontText::default().text("#'").font(font.clone()),
+                ImageFontSpriteText::default(),
+                Transform::default(),
+            ))
+            .id();
+        let translation = Vec2::new(100., 50.);
+        let rotation = Rot2::degrees(90.);
+        let scale = Vec2::new(2., 3.);
+        let transformed = app
+            .world_mut()
+            .spawn((
+                ImageFontText::default().text("#'").font(font),
+                ImageFontSpriteText::default(),
+                Transform::from_translation(translation.extend(0.))
+                    .with_rotation(Quat::from_rotation_z(rotation.as_radians()))
+                    .with_scale(scale.extend(1.)),
+                ShowAtlasSpritesGizmos {
+                    render_character_box: Some(true),
+                    ..Default::default()
+                },
+            ))
+            .id();
+        app.update();
+        app.update();
+
+        // Each corner of a glyph box of the untransformed text, transformed
+        // like the text.
+        let reference_boxes = glyph_boxes_of(&mut app, reference);
+        assert_eq!(reference_boxes.len(), 2);
+        let expected_corners = point_set(reference_boxes.iter().flat_map(|&(isometry, size)| {
+            rect_corners(isometry, size).map(|corner| translation + rotation * (corner * scale))
+        }));
+
+        assert_same_points(
+            &glyph_box_sizes(&mut app, transformed),
+            &reference_boxes
+                .iter()
+                .map(|&(_, size)| size * scale)
+                .collect::<Vec<_>>(),
+        );
+        assert_same_points(&points_drawn_in(&app, css::PURPLE), &expected_corners);
     }
 
     #[test]
@@ -554,7 +621,7 @@ mod gizmos {
             point_set(
                 boxes
                     .iter()
-                    .flat_map(|&(position, size)| rect_corners(position, size))
+                    .flat_map(|&(isometry, size)| rect_corners(isometry, size))
             )
         );
         assert_eq!(
@@ -562,7 +629,7 @@ mod gizmos {
             point_set(
                 boxes
                     .iter()
-                    .flat_map(|&(position, _)| cross_points(position, 5.))
+                    .flat_map(|&(isometry, _)| cross_points(isometry.translation, 5.))
             )
         );
         assert_eq!(
@@ -616,7 +683,7 @@ mod gizmos {
             point_set(
                 overridden_boxes
                     .iter()
-                    .flat_map(|&(position, _)| cross_points(position, 5.))
+                    .flat_map(|&(isometry, _)| cross_points(isometry.translation, 5.))
             )
         );
         assert_eq!(points_drawn_in(&app, css::GREEN), []);
@@ -626,7 +693,7 @@ mod gizmos {
                 overridden_boxes
                     .iter()
                     .chain(&configured_boxes)
-                    .flat_map(|&(position, size)| rect_corners(position, size))
+                    .flat_map(|&(isometry, size)| rect_corners(isometry, size))
             )
         );
     }
