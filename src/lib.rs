@@ -52,8 +52,15 @@ pub mod atlas_sprites;
 /// The plugin conditionally includes additional functionality based on enabled
 /// features:
 /// - `rendered`: Enables support for rendering image fonts.
+/// - `ui`: Enables rendering text onto UI `ImageNode`s with
+///   `ImageFontPreRenderedUiText`. It enables `rendered`.
 /// - `atlas_sprites`: Enables support for more advanced atlas-based sprite
 ///   functionality.
+/// - `gizmos`: Draws debug gizmos for `ImageFontSpriteText`. It enables
+///   `atlas_sprites`.
+/// - `bmf`: Registers the loader for `BMFont` fonts.
+/// - `bmf_charsets`: Lets the `BMFont` loader load fonts whose character ids
+///   are in a Windows code page instead of Unicode. It enables `bmf`.
 ///
 /// ### Usage
 /// To use this plugin, add it to your Bevy app:

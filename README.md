@@ -20,6 +20,7 @@
 - Manual specification of rectangles (including non-uniform sizes)
 - Line height, character advances, glyph offsets and kerning pairs (see `ImageFontDescriptor`)
 - Inline newlines in strings (`\n` or `\r\n`), with each line starting at the left edge
+- [`BMFont`](https://www.angelcode.com/products/bmfont/) fonts in text, XML or binary format (`.txt.fnt`, `.xml.fnt` or `.bin.fnt`), including kerning pairs, multiple texture pages, glyphs packed into a texture's color channels, and baked outlines that can be drawn in their own color with `outline_color`
 
 ### Planned Enhancements
 
@@ -27,7 +28,7 @@
 
 ### Out of Scope
 
-- Rendering from traditional bitmap fonts
+- Rendering from operating-system bitmap font files, such as the `.fon` files of early Windows versions.
 - Automatic line wrapping
 
 ### Known Limitations
@@ -107,6 +108,8 @@ Bevy anchors sprites at the center by default, which may cause odd-dimensioned s
 - You can disable the default `atlas_sprites` feature if you don't use `ImageFontSpriteText`.
 - You can disable the default `rendered` feature if you don't use `ImageFontPreRenderedText` or `ImageFontPreRenderedUiText`. This removes the dependency on the `image` crate.
 - You can disable the default `ui` feature if you don't use `ImageFontPreRenderedUiText` to remove a dependency on the `bevy/bevy_ui` feature.
+- You can disable the default `bmf` feature if you don't load `BMFont` fonts. This removes the `BMFont` loader and its dependencies.
+- Enable the `gizmos` feature to draw debug gizmos for `ImageFontSpriteText`, showing the text's and each glyph's anchor and each glyph's bounding box. It enables `atlas_sprites`.
 - Enable the `bmf_charsets` feature to load non-Unicode `BMFont` fonts, whose character ids are in a Windows code page such as Shift JIS or Windows-1251. The `ANSI` and `OEM` charsets depend on the system the font was exported on; set `bmf_ansi_code_page` and `bmf_oem_code_page` in the loader settings if yours weren't 1252 and 437.
 - If your project depends on this crate and you need support for non-PNG formats, add your own dependency on the same version of `image` and enable the relevant features.
 
