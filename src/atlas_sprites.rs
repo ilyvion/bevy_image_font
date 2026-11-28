@@ -24,6 +24,7 @@ use bevy_app::{App, Last, Plugin, PostUpdate};
 use bevy_asset::Assets;
 use bevy_camera::visibility::Visibility;
 use bevy_color::Color;
+use bevy_ecs::change_detection::DetectChangesMut as _;
 use bevy_ecs::component::Component;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::hierarchy::ChildOf;
@@ -35,6 +36,7 @@ use bevy_ecs::resource::Resource;
 use bevy_ecs::schedule::IntoScheduleConfigs as _;
 use bevy_ecs::system::{Commands, Query, Res, ResMut};
 use bevy_image::TextureAtlasLayout;
+use bevy_math::Vec3;
 use bevy_reflect::{Reflect, prelude::ReflectDefault};
 use bevy_sprite::{Anchor, Sprite};
 use bevy_transform::TransformSystems;
@@ -59,6 +61,8 @@ impl Plugin for AtlasSpritesPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ExcessSprites>()
             .register_type::<ImageFontSpriteText>()
+            .register_type::<ImageFontGlyph>()
+            .register_type::<ImageFontGlyphOutline>()
             .add_systems(
                 PostUpdate,
                 set_up_sprites
@@ -128,6 +132,56 @@ pub struct ImageFontSpriteText {
     /// current font height.
     pub letter_spacing: LetterSpacing,
 }
+
+/// The glyph a child sprite of an [`ImageFontSpriteText`] draws, for effects
+/// that style or move glyphs one at a time, such as typewriters, waves or
+/// per-character colors.
+///
+/// Every glyph sprite of the text has one, and so does every outline sprite,
+/// which also has [`ImageFontGlyphOutline`]; a glyph's outline sprite has the
+/// same `index` as its glyph sprite.
+///
+/// The text sets each sprite's [`Sprite`], [`Transform`] and
+/// `ImageFontGlyph` when its [`ImageFontText`] or [`ImageFontSpriteText`]
+/// changes, and leaves them alone otherwise. It never changes a sprite's
+/// [`Visibility`]. An effect that changes the sprites should run after
+/// [`set_up_sprites`] in [`PostUpdate`], e.g. `.after(ImageFontSystems)`,
+/// so the text's changes don't overwrite it for a frame; to move a glyph, set
+/// its translation to [`Self::translation`] plus an offset.
+///
+/// [`ImageFontSystems`]: crate::ImageFontSystems
+#[derive(Debug, Clone, Copy, PartialEq, Reflect, Component)]
+#[reflect(Component, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct ImageFontGlyph {
+    /// The glyph's position among the glyphs of the text, counted from 0 in
+    /// text order across all lines. Characters that aren't drawn, such as
+    /// newlines, characters the font has no glyph for and no fallback
+    /// character, or the whitespace a line wraps at, aren't counted.
+    pub index: usize,
+
+    /// The character the glyph draws. This is the fallback character for a
+    /// character the font has no glyph for.
+    pub character: char,
+
+    /// The line the glyph is on, counted from 0, after splitting the text at
+    /// newlines and wrapping it at [`ImageFontText::max_width`].
+    pub line: usize,
+
+    /// The glyph's position among the glyphs of its line, counted from 0.
+    pub column: usize,
+
+    /// The translation the text gives the sprite, relative to the text
+    /// entity.
+    pub translation: Vec3,
+}
+
+/// Marks the child sprites of an [`ImageFontSpriteText`] that draw a glyph's
+/// outline in [`ImageFontSpriteText::outline_color`]. They also have the
+/// [`ImageFontGlyph`] of the glyph they outline.
+#[derive(Debug, Clone, Copy, Default, Reflect, Component)]
+#[reflect(Component, Default, Debug)]
+pub struct ImageFontGlyphOutline;
 
 /// Stores a mapping between characters and their corresponding sprite entities.
 /// This is used to manage text rendering at the entity level.
@@ -232,8 +286,12 @@ pub fn set_up_sprites(
             child_query: &mut child_query,
             excess_sprites: &mut excess_sprites.0,
         };
-        sprite_sync.sync(&mut image_font_text_data.sprites, glyph_sprites);
-        sprite_sync.sync(&mut image_font_text_data.outline_sprites, outline_sprites);
+        sprite_sync.sync(&mut image_font_text_data.sprites, glyph_sprites, false);
+        sprite_sync.sync(
+            &mut image_font_text_data.outline_sprites,
+            outline_sprites,
+            true,
+        );
 
         maybe_insert_new_image_font_text_data(
             &mut commands,
@@ -288,8 +346,7 @@ const GLYPH_DEPTH: f32 = 0.000_01;
 /// [`OUTLINE_DEPTH`] behind the first glyph sprite.
 ///
 /// # Returns
-/// The glyph sprites and the outline sprites, each with its transform, in
-/// text order.
+/// The glyph sprites and the outline sprites, in text order.
 fn text_sprites(
     render_context: &RenderContext,
     #[cfg_attr(
@@ -297,33 +354,50 @@ fn text_sprites(
         expect(unused_variables, reason = "gizmos only")
     )]
     image_font_text_data: &mut ImageFontTextData,
-) -> (Vec<(Sprite, Transform)>, Vec<(Sprite, Transform)>) {
+) -> (Vec<GlyphSprite>, Vec<GlyphSprite>) {
     let mut glyph_sprites = Vec::new();
     let mut outline_sprites = Vec::new();
     #[cfg(feature = "gizmos")]
     image_font_text_data.gizmo_data.clear();
 
     let mut glyph_depth = 0.0;
+    let mut index = 0;
     for (line_index, line) in render_context.lines().iter().enumerate() {
         let mut x_pos = render_context.line_start(line_index);
-        let mut characters = line.filtered_chars().peekable();
-        while let Some(character) = characters.next() {
+        let mut characters = line.filtered_chars().enumerate().peekable();
+        while let Some((column, character)) = characters.next() {
             let transform = render_context.sprite_transform(
                 line_index,
                 &mut x_pos,
                 character,
-                characters.peek().copied(),
+                characters.peek().map(|&(_, next_character)| next_character),
             );
+            let glyph = |transform: Transform| ImageFontGlyph {
+                index,
+                character,
+                line: line_index,
+                column,
+                translation: transform.translation,
+            };
 
             if let Some(outline_sprite) = render_context.outline_sprite(character) {
                 let mut outline_transform = transform;
                 outline_transform.translation.z -= OUTLINE_DEPTH;
-                outline_sprites.push((outline_sprite, outline_transform));
+                outline_sprites.push(GlyphSprite {
+                    sprite: outline_sprite,
+                    transform: outline_transform,
+                    glyph: glyph(outline_transform),
+                });
             }
             let mut glyph_transform = transform;
             glyph_transform.translation.z += glyph_depth;
             glyph_depth += GLYPH_DEPTH;
-            glyph_sprites.push((render_context.glyph_sprite(character), glyph_transform));
+            glyph_sprites.push(GlyphSprite {
+                sprite: render_context.glyph_sprite(character),
+                transform: glyph_transform,
+                glyph: glyph(glyph_transform),
+            });
+            index += 1;
 
             #[cfg(feature = "gizmos")]
             gizmos::record_character_dimensions(
@@ -337,9 +411,24 @@ fn text_sprites(
     (glyph_sprites, outline_sprites)
 }
 
+/// A sprite that draws a glyph or a glyph's outline, as laid out by the text.
+#[derive(Debug)]
+struct GlyphSprite {
+    /// The sprite drawing the glyph or outline.
+    sprite: Sprite,
+    /// Where the sprite is placed, relative to the text entity.
+    transform: Transform,
+    /// The glyph the sprite draws.
+    glyph: ImageFontGlyph,
+}
+
 /// The components of a text entity's child sprite that are kept in sync with
 /// its text.
-type ChildSprite = (&'static mut Sprite, &'static mut Transform);
+type ChildSprite = (
+    &'static mut Sprite,
+    &'static mut Transform,
+    Option<&'static mut ImageFontGlyph>,
+);
 
 /// Sprites no longer used by their text, despawned by
 /// [`despawn_excess_sprites`].
@@ -401,35 +490,54 @@ impl SpriteSync<'_, '_, '_, '_, '_> {
     /// excess ones are queued in [`ExcessSprites`] for despawning. An entity
     /// that is no longer a sprite, such as one that was despawned, is replaced
     /// in place by a newly spawned child sprite and queued for despawning.
-    fn sync(&mut self, entities: &mut Vec<Entity>, sprites: Vec<(Sprite, Transform)>) {
+    /// Spawned sprites get [`ImageFontGlyphOutline`] when `outline` is set.
+    fn sync(&mut self, entities: &mut Vec<Entity>, sprites: Vec<GlyphSprite>, outline: bool) {
         self.excess_sprites
             .extend(entities.drain(sprites.len().min(entities.len())..));
 
         let mut sprites = sprites.into_iter();
-        for (entity, (new_sprite, new_transform)) in entities.iter_mut().zip(sprites.by_ref()) {
-            if let Ok((mut sprite, mut transform)) = self.child_query.get_mut(*entity) {
-                sprite.image = new_sprite.image;
-                sprite.texture_atlas = new_sprite.texture_atlas;
-                sprite.color = new_sprite.color;
-                *transform = new_transform;
+        for (entity, new_sprite) in entities.iter_mut().zip(sprites.by_ref()) {
+            if let Ok((mut sprite, mut transform, glyph)) = self.child_query.get_mut(*entity) {
+                sprite.image = new_sprite.sprite.image;
+                sprite.texture_atlas = new_sprite.sprite.texture_atlas;
+                sprite.color = new_sprite.sprite.color;
+                *transform = new_sprite.transform;
+                if let Some(mut glyph) = glyph {
+                    glyph.set_if_neq(new_sprite.glyph);
+                } else {
+                    self.commands.entity(*entity).insert(new_sprite.glyph);
+                }
             } else {
                 bevy_log::debug!(
                     "Replacing missing sprite {entity} of ImageFontSpriteText {}",
                     self.parent
                 );
                 self.excess_sprites.push(*entity);
-                *entity = self
-                    .commands
-                    .spawn((new_sprite, new_transform, ChildOf(self.parent)))
-                    .id();
+                *entity = self.spawn(new_sprite, outline);
             }
         }
 
-        self.commands.entity(self.parent).with_children(|parent| {
-            for sprite in sprites {
-                entities.push(parent.spawn(sprite).id());
-            }
-        });
+        for sprite in sprites {
+            entities.push(self.spawn(sprite, outline));
+        }
+    }
+
+    /// Spawns a child sprite of the text entity drawing `sprite`, marked with
+    /// [`ImageFontGlyphOutline`] when `outline` is set.
+    fn spawn(&mut self, sprite: GlyphSprite, outline: bool) -> Entity {
+        let components = (
+            sprite.sprite,
+            sprite.transform,
+            sprite.glyph,
+            ChildOf(self.parent),
+        );
+        if outline {
+            self.commands
+                .spawn((components, ImageFontGlyphOutline))
+                .id()
+        } else {
+            self.commands.spawn(components).id()
+        }
     }
 }
 

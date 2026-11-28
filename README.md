@@ -101,6 +101,7 @@ See examples for more details:
 - [Newlines example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/newlines.rs): Draws multi-line text as atlased sprites, as a pre-rendered sprite, and with a `BMFont` font.
 - [Wrapping example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/wrapping.rs): Wraps a paragraph at a maximum width as atlased sprites that break a long word, as a pre-rendered sprite that lets it overflow, and with a `BMFont` font.
 - [Justify example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/justify.rs): Draws multi-line text left-justified, centered and right-justified, as atlased sprites, as a pre-rendered sprite, and as a paragraph wrapped with a `BMFont` font.
+- [Glyph effects example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/glyph_effects.rs): Animates atlased sprite text glyph by glyph through each glyph sprite's `ImageFontGlyph`: a typewriter, a wave with a rainbow on outlined text, and a rippling flag.
 - [Packed BMFont example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/bmf_packed.rs): Loads `BMFont` fonts whose glyphs are packed into the texture's four color channels, including one with a baked outline, drawn both in the font's black and in an outline color of your choice.
 - [Non-Unicode BMFont example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/bmf_charsets.rs): Loads a code page 437 `BMFont` font with the `bmf_charsets` feature and draws box-drawing, shading and Greek characters with it from ordinary Unicode text.
 

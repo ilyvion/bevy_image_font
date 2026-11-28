@@ -1163,3 +1163,243 @@ fn a_text_fallback_character_the_font_has_no_glyph_for_is_warned_about() {
 
     assert_eq!(warnings(&levels_logged_setting_up_sprites(&mut app)), 1);
 }
+
+/// The [`ImageFontGlyph`] of each of `sprites`, and whether it is marked as an
+/// outline.
+fn glyph_components(app: &App, sprites: &[Entity]) -> Vec<(ImageFontGlyph, bool)> {
+    let world = app.world();
+    sprites
+        .iter()
+        .map(|&sprite| {
+            (
+                *world.get::<ImageFontGlyph>(sprite).unwrap(),
+                world.get::<ImageFontGlyphOutline>(sprite).is_some(),
+            )
+        })
+        .collect()
+}
+
+/// The glyph sprites and the outline sprites of the text entity.
+fn sprite_entities(app: &App, entity: Entity) -> (Vec<Entity>, Vec<Entity>) {
+    let data = app.world().get::<ImageFontTextData>(entity).unwrap();
+    (data.sprites.clone(), data.outline_sprites.clone())
+}
+
+/// The index, character, line and column of each glyph sprite of the text
+/// entity.
+fn glyph_positions(app: &App, entity: Entity) -> Vec<(usize, char, usize, usize)> {
+    glyph_components(app, &sprite_entities(app, entity).0)
+        .into_iter()
+        .map(|(glyph, _)| (glyph.index, glyph.character, glyph.line, glyph.column))
+        .collect()
+}
+
+#[test]
+fn each_glyph_sprite_has_the_glyph_it_draws() {
+    let (mut app, font): (App, Handle<ImageFont>) =
+        initialize_app_with_font("example_font.image_font.ron");
+    wait_until_loaded(&mut app, &font);
+    let entity = app
+        .world_mut()
+        .spawn((
+            ImageFontText::default()
+                .text(format!("aa bb\nc{MISSING}d"))
+                .font(font)
+                .font_height(24.0)
+                .max_width(25.0),
+            ImageFontSpriteText::default(),
+        ))
+        .id();
+    app.update();
+
+    // "aa bb" wraps at the space, which isn't drawn, and the missing character
+    // is left out.
+    assert_eq!(
+        glyph_positions(&app, entity),
+        [
+            (0, 'a', 0, 0),
+            (1, 'a', 0, 1),
+            (2, 'b', 1, 0),
+            (3, 'b', 1, 1),
+            (4, 'c', 2, 0),
+            (5, 'd', 2, 1),
+        ]
+    );
+    let (glyph_sprites, _) = sprite_entities(&app, entity);
+    for (sprite, (glyph, outline)) in glyph_sprites
+        .iter()
+        .zip(glyph_components(&app, &glyph_sprites))
+    {
+        assert!(!outline);
+        assert_eq!(
+            glyph.translation,
+            app.world().get::<Transform>(*sprite).unwrap().translation
+        );
+    }
+}
+
+#[test]
+fn outline_sprites_have_the_glyph_they_outline() {
+    let (app, entity) = spawn_text(
+        "tests/channels_outline.txt.fnt",
+        "AB",
+        ImageFontSpriteText::default().outline_color(Color::from(css::RED)),
+    );
+
+    let (glyph_sprites, outline_sprites) = sprite_entities(&app, entity);
+    let glyphs = glyph_components(&app, &glyph_sprites);
+    let outlines = glyph_components(&app, &outline_sprites);
+
+    assert_eq!(outlines.len(), 2);
+    for ((sprite, (outline, is_outline)), (glyph, _)) in
+        outline_sprites.iter().zip(outlines).zip(glyphs)
+    {
+        assert!(is_outline);
+        assert_eq!(
+            (
+                outline.index,
+                outline.character,
+                outline.line,
+                outline.column
+            ),
+            (glyph.index, glyph.character, glyph.line, glyph.column)
+        );
+        assert_eq!(
+            outline.translation,
+            app.world().get::<Transform>(*sprite).unwrap().translation
+        );
+        assert!(outline.translation.z < glyph.translation.z);
+    }
+}
+
+#[test]
+fn glyphs_follow_changes_to_the_text() {
+    let (mut app, entity) = spawn_text("bmf.txt.fnt", "AV", ImageFontSpriteText::default());
+
+    app.world_mut()
+        .get_mut::<ImageFontText>(entity)
+        .unwrap()
+        .text = String::from("V\nAV");
+    app.update();
+
+    assert_eq!(
+        glyph_positions(&app, entity),
+        [(0, 'V', 0, 0), (1, 'A', 1, 0), (2, 'V', 1, 1)]
+    );
+    let (glyph_sprites, _) = sprite_entities(&app, entity);
+    for (sprite, (glyph, _)) in glyph_sprites
+        .iter()
+        .zip(glyph_components(&app, &glyph_sprites))
+    {
+        assert_eq!(
+            glyph.translation,
+            app.world().get::<Transform>(*sprite).unwrap().translation
+        );
+    }
+}
+
+#[test]
+fn a_removed_glyph_is_inserted_again_on_the_next_setup() {
+    let (mut app, entity) = spawn_text("bmf.txt.fnt", "AV", ImageFontSpriteText::default());
+    let sprite = sprite_entities(&app, entity).0[0];
+    app.world_mut()
+        .entity_mut(sprite)
+        .remove::<ImageFontGlyph>();
+
+    app.world_mut()
+        .get_mut::<ImageFontText>(entity)
+        .unwrap()
+        .text = String::from("VA");
+    app.update();
+
+    assert_eq!(sprite_entities(&app, entity).0[0], sprite);
+    assert_eq!(
+        glyph_positions(&app, entity),
+        [(0, 'V', 0, 0), (1, 'A', 0, 1)]
+    );
+}
+
+#[test]
+fn a_replaced_despawned_sprite_has_its_glyph() {
+    let (mut app, entity) = spawn_text(
+        "tests/channels_outline.txt.fnt",
+        "AB",
+        ImageFontSpriteText::default().outline_color(Color::from(css::RED)),
+    );
+    let (glyph_sprites, outline_sprites) = sprite_entities(&app, entity);
+    app.world_mut().despawn(glyph_sprites[0]);
+    app.world_mut().despawn(outline_sprites[0]);
+
+    app.world_mut()
+        .get_mut::<ImageFontText>(entity)
+        .unwrap()
+        .text = String::from("BA");
+    app.update();
+
+    let (glyph_sprites, outline_sprites) = sprite_entities(&app, entity);
+    let (glyph, is_outline) = glyph_components(&app, &glyph_sprites)[0];
+    assert_eq!((glyph.index, glyph.character, is_outline), (0, 'B', false));
+    let (outline, is_outline) = glyph_components(&app, &outline_sprites)[0];
+    assert_eq!(
+        (outline.index, outline.character, is_outline),
+        (0, 'B', true)
+    );
+}
+
+#[test]
+fn glyph_sprites_changed_by_an_effect_are_left_alone_until_the_text_changes() {
+    let (mut app, entity) = spawn_text("bmf.txt.fnt", "AV", ImageFontSpriteText::default());
+    let sprite = sprite_entities(&app, entity).0[0];
+    let laid_out = *app.world().get::<ImageFontGlyph>(sprite).unwrap();
+    let offset = Vec3::new(0.0, 3.0, 0.0);
+    app.world_mut()
+        .entity_mut(sprite)
+        .insert(Visibility::Hidden)
+        .get_mut::<Transform>()
+        .unwrap()
+        .translation += offset;
+
+    app.update();
+    assert_eq!(
+        app.world().get::<Transform>(sprite).unwrap().translation,
+        laid_out.translation + offset
+    );
+
+    app.world_mut()
+        .get_mut::<ImageFontText>(entity)
+        .unwrap()
+        .text = String::from("AVA");
+    app.update();
+    let world = app.world();
+    assert_eq!(
+        world.get::<Transform>(sprite).unwrap().translation,
+        world.get::<ImageFontGlyph>(sprite).unwrap().translation
+    );
+    assert_eq!(world.get::<Visibility>(sprite), Some(&Visibility::Hidden));
+}
+
+#[test]
+fn an_unchanged_glyph_is_not_marked_changed_when_the_text_is_set_up_again() {
+    let (mut app, entity) = spawn_text("bmf.txt.fnt", "AV", ImageFontSpriteText::default());
+    let sprite = sprite_entities(&app, entity).0[0];
+    let glyph_changed = |app: &App| {
+        app.world()
+            .entity(sprite)
+            .get_change_ticks::<ImageFontGlyph>()
+            .unwrap()
+            .changed
+    };
+    let changed_before = glyph_changed(&app);
+
+    app.world_mut()
+        .get_mut::<ImageFontSpriteText>(entity)
+        .unwrap()
+        .color = Color::from(css::RED);
+    app.update();
+
+    assert_eq!(
+        app.world().get::<Sprite>(sprite).unwrap().color,
+        Color::from(css::RED)
+    );
+    assert_eq!(glyph_changed(&app), changed_before);
+}
