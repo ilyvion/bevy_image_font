@@ -214,7 +214,7 @@ fn apply_individual_offset(translation: &mut Vec2, width: f32, individual: Vec2)
 /// # Returns
 /// A `Transform` representing the 3D translation and scale.
 fn finalize_transform(translation: Vec2, scale: f32) -> Transform {
-    Transform::from_translation(translation.extend(0.0)).with_scale(Vec2::splat(scale).extend(0.0))
+    Transform::from_translation(translation.extend(0.0)).with_scale(Vec2::splat(scale).extend(1.0))
 }
 
 /// Moves a centered quad so that its edges lie on whole units.
@@ -314,7 +314,7 @@ mod tests {
         let transform = finalize_transform(translation, scale);
 
         assert_eq!(transform.translation, Vec3::new(10.0, -5.0, 0.0));
-        assert_eq!(transform.scale, Vec3::new(2.0, 2.0, 0.0));
+        assert_eq!(transform.scale, Vec3::new(2.0, 2.0, 1.0));
 
         // Case 2: Zero scale
         let translation = Vec2::new(-3.0, 8.0);
@@ -322,7 +322,19 @@ mod tests {
         let transform = finalize_transform(translation, scale);
 
         assert_eq!(transform.translation, Vec3::new(-3.0, 8.0, 0.0));
-        assert_eq!(transform.scale, Vec3::new(0.0, 0.0, 0.0));
+        assert_eq!(transform.scale, Vec3::new(0.0, 0.0, 1.0));
+    }
+
+    #[test]
+    fn finalize_transform_is_invertible() {
+        let transform = finalize_transform(Vec2::new(10.0, -5.0), 2.0);
+        let inverse = transform.to_matrix().inverse();
+
+        assert!(inverse.is_finite());
+        assert!(
+            (inverse * transform.to_matrix()).abs_diff_eq(bevy_math::Mat4::IDENTITY, 1e-6),
+            "inverse does not undo the transform"
+        );
     }
 
     #[test]
@@ -345,7 +357,7 @@ mod tests {
         };
         let transform = offsets.compute_transform(params);
         assert_eq!(transform.translation, Vec3::new(32.5, -32.5, 0.0));
-        assert_eq!(transform.scale, Vec3::new(1.5, 1.5, 0.0));
+        assert_eq!(transform.scale, Vec3::new(1.5, 1.5, 1.0));
 
         // Case 2: Zero scaling factor
         let params = ComputeTransformParams {
@@ -360,7 +372,7 @@ mod tests {
         };
         let transform = offsets.compute_transform(params);
         assert_eq!(transform.translation, Vec3::new(11.0, 0.0, 0.0));
-        assert_eq!(transform.scale, Vec3::new(0.0, 0.0, 0.0));
+        assert_eq!(transform.scale, Vec3::new(0.0, 0.0, 1.0));
     }
 
     #[test]
@@ -391,7 +403,7 @@ mod tests {
     fn snap_to_whole_units_moves_half_unit_edges_toward_bottom_left() {
         // An odd-sized quad centered on whole units has its edges on half units.
         let transform = Transform::from_translation(Vec3::new(10.0, -20.0, 3.0))
-            .with_scale(Vec3::new(1.0, 1.0, 0.0));
+            .with_scale(Vec3::new(1.0, 1.0, 1.0));
         let snapped = snap_to_whole_units(transform, Vec2::new(5.0, 7.0));
 
         // Left edge 7.5 -> 7, bottom edge -23.5 -> -24.

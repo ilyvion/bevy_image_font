@@ -65,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pre-rendered text (`ImageFontPreRenderedText`, `ImageFontPreRenderedUiText`) now uses the font's `image_sampler`, like sprite text already did. A font loaded with a linear sampler draws smooth pre-rendered text, both when the text is scaled by `font_height` and when the image is scaled or rotated on screen; before, pre-rendered text was always drawn with a nearest sampler. A font with `ImageSampler::Default` follows the default sampler of the app's `ImagePlugin`. See the new `samplers` example.
 - Text spawned before its font has finished loading, such as text spawned in `Startup` with a font from `AssetServer::load`, no longer logs an error, for both sprite text and pre-rendered text. The font not being loaded yet is logged at debug level instead, and the text is rendered once the font loads, as before.
 - `ImageFontSpriteText` now requires `Transform`, so text spawned without one, as in the README's example, gets a transform its characters follow. Its characters used to ignore the text's position, and Bevy warned about the text missing a `GlobalTransform` (B0004).
+- The character sprites of `ImageFontSpriteText` now have a z scale of 1 instead of 0, so their `Transform` and `GlobalTransform` can be inverted. Inverting them, as when converting a point into a character's local space, gave NaN or infinite values.
 
 ### Removed
 
