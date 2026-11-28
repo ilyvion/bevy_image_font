@@ -29,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The new `ImageFontText::fallback_character` sets a text's own fallback character, overriding the font's. A text fallback character the font has no glyph for is ignored, and the font's is used.
 - A warning is logged the first time each character a font has no glyph for is drawn with that font, naming the font, the character and the text. Before, these characters disappeared from the text with no message.
 
+### Changed
+
+- `ImageFontPreRenderedText` and `ImageFontPreRenderedUiText` now draw changed text into the image they already show when the new text's image has the same size and sampler, instead of creating a new image every time the text changes. This makes text that changes often without changing size, such as a score or a timer, cheaper to update. Anything else that uses the same image handle, such as another sprite you gave a copy of it, now shows the new text too. If you set your own image on the `Sprite` or `ImageNode`, the next change to the text renders into a new image and leaves yours alone.
+
 ### Fixed
 
 - BMFont text layout ([#16]):

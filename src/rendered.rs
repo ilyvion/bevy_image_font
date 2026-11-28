@@ -11,9 +11,10 @@
 //! - Integrates with the `image` crate for low-level image manipulation.
 
 use bevy_app::{App, Plugin, PostUpdate};
-use bevy_asset::{Assets, Handle, RenderAssetUsages};
+use bevy_asset::{AssetId, Assets, Handle, RenderAssetUsages};
 use bevy_color::{Color, ColorToPacked as _, LinearRgba, Srgba};
 use bevy_ecs::{
+    change_detection::Mut,
     component::Component,
     query::{Changed, Or},
     reflect::ReflectComponent,
@@ -95,7 +96,7 @@ pub(crate) struct DefaultSampler(ImageSamplerDescriptor);
 #[derive(Component, Debug, Clone, Reflect, Setters)]
 #[reflect(Component, Default, Debug)]
 #[setters(into)]
-#[require(ImageFontText, Sprite)]
+#[require(ImageFontText, Sprite, RenderedImage)]
 #[non_exhaustive]
 pub struct ImageFontPreRenderedText {
     /// The color the glyphs are drawn in, as a tint multiplied with the font
@@ -145,7 +146,7 @@ impl Default for ImageFontPreRenderedText {
 #[reflect(Component, Default, Debug)]
 #[setters(into)]
 #[cfg(feature = "ui")]
-#[require(ImageFontText, ImageNode)]
+#[require(ImageFontText, ImageNode, RenderedImage)]
 #[non_exhaustive]
 pub struct ImageFontPreRenderedUiText {
     /// The color the glyphs are drawn in. See
@@ -229,6 +230,7 @@ pub fn render_text_to_sprite(
             &ImageFontText,
             Option<&ImageFontPreRenderedText>,
             &mut Sprite,
+            Option<&mut RenderedImage>,
         ),
         Or<(Changed<ImageFontText>, Changed<ImageFontPreRenderedText>)>,
     >,
@@ -241,11 +243,12 @@ pub fn render_text_to_sprite(
     render_text_to_image_holder(
         query
             .iter_mut()
-            .map(|(image_font_text, pre_rendered, sprite)| {
+            .map(|(image_font_text, pre_rendered, sprite, rendered_image)| {
                 (
                     image_font_text,
                     pre_rendered.map_or_else(TextStyle::default, TextStyle::from),
                     sprite.into_inner(),
+                    rendered_image.map(Mut::into_inner),
                 )
             }),
         &image_fonts,
@@ -270,6 +273,7 @@ pub fn render_text_to_image_node(
             &ImageFontText,
             Option<&ImageFontPreRenderedUiText>,
             &mut ImageNode,
+            Option<&mut RenderedImage>,
         ),
         Or<(Changed<ImageFontText>, Changed<ImageFontPreRenderedUiText>)>,
     >,
@@ -280,15 +284,16 @@ pub fn render_text_to_image_node(
     mut reported_missing_characters: ResMut<ReportedMissingCharacters>,
 ) {
     render_text_to_image_holder(
-        query
-            .iter_mut()
-            .map(|(image_font_text, pre_rendered, image_node)| {
+        query.iter_mut().map(
+            |(image_font_text, pre_rendered, image_node, rendered_image)| {
                 (
                     image_font_text,
                     pre_rendered.map_or_else(TextStyle::default, TextStyle::from),
                     image_node.into_inner(),
+                    rendered_image.map(Mut::into_inner),
                 )
-            }),
+            },
+        ),
         &image_fonts,
         &mut images,
         &layouts,
@@ -306,20 +311,20 @@ pub fn render_text_to_image_node(
 ///
 /// # Parameters
 /// - `font_text_to_image_iter`: An iterator over each [`ImageFontText`], the
-///   style to draw it with, and a mutable reference to the object implementing
-///   [`ImageHandleHolder`] that receives the rendered image.
+///   style to draw it with, a mutable reference to the object implementing
+///   [`ImageHandleHolder`] that receives the rendered image, and the
+///   [`RenderedImage`] of its entity, if it has one.
 /// - `image_fonts`: A reference to the font assets used for rendering.
 /// - `images`: A mutable reference to the collection of image assets. This is
-///   used to store the newly rendered images.
+///   used to store the rendered images.
 /// - `layouts`: A reference to the collection of texture atlas assets.
 /// - `default_sampler`: The sampler that [`ImageSampler::Default`] stands for.
 /// - `reported_missing_characters`: The characters already warned about as
 ///   missing from their font.
 ///
 /// The function iterates over the provided items, renders the text for each
-/// [`ImageFontText`], and updates the corresponding [`ImageHandleHolder`] with
-/// the handle to the newly created image. Characters the font has no glyph for
-/// are warned about once per font.
+/// [`ImageFontText`], and stores the image with [`store_rendered_image`].
+/// Characters the font has no glyph for are warned about once per font.
 ///
 /// # Errors
 /// If text rendering fails for an item, the corresponding holder is not
@@ -332,6 +337,7 @@ fn render_text_to_image_holder<'borrow>(
             &'borrow ImageFontText,
             TextStyle,
             &'borrow mut (impl ImageHandleHolder + 'borrow),
+            Option<&'borrow mut RenderedImage>,
         ),
     >,
     image_fonts: &Assets<ImageFont>,
@@ -340,7 +346,7 @@ fn render_text_to_image_holder<'borrow>(
     default_sampler: &ImageSamplerDescriptor,
     reported_missing_characters: &mut ReportedMissingCharacters,
 ) {
-    for (image_font_text, style, image_handle_holder) in font_text_to_image_iter {
+    for (image_font_text, style, image_handle_holder, rendered_image) in font_text_to_image_iter {
         bevy_log::debug!("Rendering [{}]", image_font_text.text);
         if let Some(image_font) = image_fonts.get(&image_font_text.font) {
             report_missing_characters(image_font_text, image_font, reported_missing_characters);
@@ -354,7 +360,7 @@ fn render_text_to_image_holder<'borrow>(
             default_sampler,
         ) {
             Ok(image) => {
-                image_handle_holder.set_image_handle(images.add(image));
+                store_rendered_image(image, image_handle_holder, rendered_image, images);
             }
             Err(ImageFontRenderError::MissingImageFontAsset) => {
                 log_font_not_loaded(image_font_text);
@@ -368,6 +374,51 @@ fn render_text_to_image_holder<'borrow>(
             }
         }
     }
+}
+
+/// The image an entity's text was last pre-rendered into.
+#[derive(Component, Debug, Default)]
+#[component(clone_behavior = Ignore)]
+pub(crate) struct RenderedImage(Option<AssetId<Image>>);
+
+/// Stores a rendered `image` and points `image_handle_holder` at it.
+///
+/// While the holder still shows the image recorded in `rendered_image`, and
+/// that image has the same texture, view and sampler settings as `image`, it is
+/// overwritten in place; otherwise `image` is added as a new asset and
+/// recorded in `rendered_image`, if there is one.
+///
+/// Bevy's sprite materials keep drawing the GPU texture view and sampler an
+/// image had when they were prepared, which the GPU image only keeps while
+/// these settings are unchanged.
+fn store_rendered_image(
+    image: Image,
+    image_handle_holder: &mut impl ImageHandleHolder,
+    rendered_image: Option<&mut RenderedImage>,
+    images: &mut Assets<Image>,
+) {
+    let holder_id = image_handle_holder.image_handle().id();
+    let reusable_id = rendered_image
+        .as_deref()
+        .and_then(|rendered_image| rendered_image.0)
+        .filter(|id| *id == holder_id)
+        .filter(|id| {
+            images.get(*id).is_some_and(|previous| {
+                previous.texture_descriptor == image.texture_descriptor
+                    && previous.texture_view_descriptor == image.texture_view_descriptor
+                    && previous.sampler == image.sampler
+            })
+        });
+    if let Some(mut reusable_image) = reusable_id.and_then(|id| images.get_mut(id)) {
+        *reusable_image = image;
+        return;
+    }
+
+    let handle = images.add(image);
+    if let Some(rendered_image) = rendered_image {
+        rendered_image.0 = Some(handle.id());
+    }
+    image_handle_holder.set_image_handle(handle);
 }
 
 /// Renders the text from an [`ImageFontText`] into a single image.
@@ -829,6 +880,9 @@ pub enum ImageFontRenderError {
 /// This is used to abstract over different components (e.g., [`Sprite`] and
 /// [`ImageNode`]) that need to store a handle to an image rendered from text.
 trait ImageHandleHolder {
+    /// The handle of the image that this holder shows.
+    fn image_handle(&self) -> &Handle<Image>;
+
     /// Sets the handle for the image that this holder represents.
     ///
     /// This method is called after rendering text into an image
@@ -840,6 +894,10 @@ trait ImageHandleHolder {
 }
 
 impl ImageHandleHolder for Sprite {
+    fn image_handle(&self) -> &Handle<Image> {
+        &self.image
+    }
+
     fn set_image_handle(&mut self, image: Handle<Image>) {
         self.image = image;
     }
@@ -847,6 +905,10 @@ impl ImageHandleHolder for Sprite {
 
 #[cfg(feature = "ui")]
 impl ImageHandleHolder for ImageNode {
+    fn image_handle(&self) -> &Handle<Image> {
+        &self.image
+    }
+
     fn set_image_handle(&mut self, image: Handle<Image>) {
         self.image = image;
     }
@@ -860,7 +922,7 @@ mod tests {
 
     use bevy_app::App;
     use bevy_color::palettes::css;
-    use bevy_ecs::system::RunSystemOnce as _;
+    use bevy_ecs::{entity::Entity, system::RunSystemOnce as _};
     use bevy_log::Level;
     use image::RgbaImage;
 
@@ -1310,7 +1372,13 @@ mod tests {
             ))
             .id();
         app.update();
-        let first_image = app.world().get::<Sprite>(entity).unwrap().image.clone();
+        let first_pixel = |app: &App| {
+            let world = app.world();
+            let image = &world.get::<Sprite>(entity).unwrap().image;
+            let image = world.resource::<Assets<Image>>().get(image).unwrap();
+            <[u8; 4]>::try_from(&image.data.as_ref().unwrap()[..4]).unwrap()
+        };
+        assert_ne!(first_pixel(&app), [255, 0, 0, 255]);
 
         app.world_mut()
             .get_mut::<ImageFontPreRenderedText>(entity)
@@ -1318,11 +1386,7 @@ mod tests {
             .outline_color = Some(css::RED.into());
         app.update();
 
-        let world = app.world();
-        let image = &world.get::<Sprite>(entity).unwrap().image;
-        assert_ne!(*image, first_image);
-        let image = world.resource::<Assets<Image>>().get(image).unwrap();
-        assert_eq!(image.data.as_ref().unwrap()[..4], [255, 0, 0, 255]);
+        assert_eq!(first_pixel(&app), [255, 0, 0, 255]);
     }
 
     /// A private-use character that the `BMFont` test font has no glyph for.
@@ -1747,7 +1811,14 @@ mod tests {
             ))
             .id();
         app.update();
+        let image_data = |app: &App| {
+            let world = app.world();
+            let image = &world.get::<Sprite>(entity).unwrap().image;
+            let image = world.resource::<Assets<Image>>().get(image).unwrap();
+            (image.size(), image.data.clone().unwrap())
+        };
         let first_image = app.world().get::<Sprite>(entity).unwrap().image.clone();
+        let first_data = image_data(&app);
 
         app.world_mut()
             .get_mut::<ImageFontText>(entity)
@@ -1759,6 +1830,185 @@ mod tests {
             app.world().get::<Sprite>(entity).unwrap().image,
             first_image
         );
+        assert_eq!(image_data(&app), first_data);
+    }
+
+    fn set_text(app: &mut App, entity: Entity, text: &str) {
+        app.world_mut()
+            .get_mut::<ImageFontText>(entity)
+            .unwrap()
+            .text = String::from(text);
+    }
+
+    fn image_size(app: &App, handle: &Handle<Image>) -> UVec2 {
+        app.world()
+            .resource::<Assets<Image>>()
+            .get(handle)
+            .unwrap()
+            .size()
+    }
+
+    fn image_pixels(app: &App, handle: &Handle<Image>) -> Vec<u8> {
+        app.world()
+            .resource::<Assets<Image>>()
+            .get(handle)
+            .unwrap()
+            .data
+            .clone()
+            .unwrap()
+    }
+
+    /// Spawns monospace sprite text showing `text`, and returns the entity
+    /// and the image it is rendered into.
+    fn spawn_monospace_sprite_text(text: &str) -> (App, Entity, Handle<Image>) {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
+        let entity = app
+            .world_mut()
+            .spawn((
+                ImageFontPreRenderedText::default(),
+                ImageFontText::default().text(text).font(font),
+            ))
+            .id();
+        app.update();
+        let image = app.world().get::<Sprite>(entity).unwrap().image.clone();
+        (app, entity, image)
+    }
+
+    #[test]
+    fn rendering_sprite_text_of_the_same_size_again_overwrites_its_image() {
+        let (mut app, entity, first_image) = spawn_monospace_sprite_text("AB");
+        let first_pixels = image_pixels(&app, &first_image);
+
+        set_text(&mut app, entity, "CD");
+        app.update();
+
+        let image = &app.world().get::<Sprite>(entity).unwrap().image;
+        assert_eq!(image.id(), first_image.id());
+        assert_ne!(image_pixels(&app, image), first_pixels);
+    }
+
+    #[cfg(feature = "ui")]
+    #[test]
+    fn rendering_ui_text_of_the_same_size_again_overwrites_its_image() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
+        let entity = app
+            .world_mut()
+            .spawn((
+                ImageFontPreRenderedUiText::default(),
+                ImageFontText::default().text("AB").font(font),
+            ))
+            .id();
+        app.update();
+        let first_image = app.world().get::<ImageNode>(entity).unwrap().image.clone();
+        let first_pixels = image_pixels(&app, &first_image);
+
+        set_text(&mut app, entity, "CD");
+        app.update();
+
+        let image = &app.world().get::<ImageNode>(entity).unwrap().image;
+        assert_eq!(image.id(), first_image.id());
+        assert_ne!(image_pixels(&app, image), first_pixels);
+    }
+
+    #[test]
+    fn rendering_text_of_another_size_renders_into_a_new_image() {
+        let (mut app, entity, first_image) = spawn_monospace_sprite_text("AB");
+        let first_size = image_size(&app, &first_image);
+        let first_pixels = image_pixels(&app, &first_image);
+
+        set_text(&mut app, entity, "ABC");
+        app.update();
+
+        let image = &app.world().get::<Sprite>(entity).unwrap().image;
+        assert_ne!(image.id(), first_image.id());
+        assert_ne!(image_size(&app, image), first_size);
+        assert_eq!(image_pixels(&app, &first_image), first_pixels);
+
+        // The new image is overwritten in place by the next text of its size.
+        let second_image = image.clone();
+        set_text(&mut app, entity, "DEF");
+        app.update();
+        let image = &app.world().get::<Sprite>(entity).unwrap().image;
+        assert_eq!(image.id(), second_image.id());
+    }
+
+    #[test]
+    fn rendering_text_with_another_sampler_renders_into_a_new_image() {
+        let (mut app, entity, first_image) = spawn_monospace_sprite_text("AB");
+        let font = app
+            .world()
+            .get::<ImageFontText>(entity)
+            .unwrap()
+            .font
+            .clone();
+        let first_sampler = app
+            .world()
+            .resource::<Assets<Image>>()
+            .get(&first_image)
+            .unwrap()
+            .sampler
+            .clone();
+        assert_ne!(first_sampler, ImageSampler::linear());
+
+        set_font_sampler(&mut app, &font, ImageSampler::linear());
+        app.update();
+
+        let image = &app.world().get::<Sprite>(entity).unwrap().image;
+        assert_ne!(image.id(), first_image.id());
+        let images = app.world().resource::<Assets<Image>>();
+        assert_eq!(images.get(image).unwrap().sampler, ImageSampler::linear());
+        assert_eq!(images.get(&first_image).unwrap().sampler, first_sampler);
+    }
+
+    #[test]
+    fn rendering_again_leaves_an_image_the_sprite_was_given_alone() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let entity = app
+            .world_mut()
+            .spawn((
+                ImageFontPreRenderedText::default(),
+                ImageFontText::default().text(".").font(font),
+            ))
+            .id();
+        app.update();
+        let own_image = app
+            .world_mut()
+            .resource_mut::<Assets<Image>>()
+            .add(Image::default());
+        let own_size = image_size(&app, &own_image);
+        app.world_mut().get_mut::<Sprite>(entity).unwrap().image = own_image.clone();
+
+        set_text(&mut app, entity, "..");
+        app.update();
+
+        assert_eq!(image_size(&app, &own_image), own_size);
+        let image = &app.world().get::<Sprite>(entity).unwrap().image;
+        assert_ne!(image.id(), own_image.id());
+        assert_eq!(image_size(&app, image), UVec2::new(18, 36));
+    }
+
+    #[test]
+    fn cloned_texts_render_into_their_own_images() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let entity = app
+            .world_mut()
+            .spawn((
+                ImageFontPreRenderedText::default(),
+                ImageFontText::default().text(".").font(font),
+            ))
+            .id();
+        app.update();
+        let clone = app.world_mut().entity_mut(entity).clone_and_spawn();
+
+        set_text(&mut app, entity, "..");
+        set_text(&mut app, clone, "...");
+        app.update();
+
+        let image = &app.world().get::<Sprite>(entity).unwrap().image;
+        let clone_image = &app.world().get::<Sprite>(clone).unwrap().image;
+        assert_ne!(image.id(), clone_image.id());
+        assert_eq!(image_size(&app, image), UVec2::new(18, 36));
+        assert_eq!(image_size(&app, clone_image), UVec2::new(27, 36));
     }
 
     /// Runs [`render_text_to_image_holder`] on `image_font_text` with no
@@ -1767,7 +2017,7 @@ mod tests {
         let mut sprite = Sprite::default();
         let levels = levels_logged(|| {
             render_text_to_image_holder(
-                iter::once((image_font_text, TextStyle::default(), &mut sprite)),
+                iter::once((image_font_text, TextStyle::default(), &mut sprite, None)),
                 &Assets::default(),
                 &mut Assets::default(),
                 &Assets::default(),
