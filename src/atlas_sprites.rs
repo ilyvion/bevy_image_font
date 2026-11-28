@@ -305,7 +305,7 @@ fn text_sprites(
 
     let mut glyph_depth = 0.0;
     for (line_index, line) in render_context.lines().iter().enumerate() {
-        let mut x_pos = 0.;
+        let mut x_pos = render_context.line_start(line_index);
         let mut characters = line.filtered_chars().peekable();
         while let Some(character) = characters.next() {
             let transform = render_context.sprite_transform(

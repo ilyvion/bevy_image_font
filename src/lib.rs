@@ -28,10 +28,12 @@ mod long_word_wrap;
 #[cfg(any(feature = "rendered", feature = "atlas_sprites"))]
 mod render_context;
 mod scaling_mode;
+mod text_justify;
 
 pub use letter_spacing::*;
 pub use long_word_wrap::*;
 pub use scaling_mode::*;
+pub use text_justify::*;
 
 pub mod loader;
 
@@ -351,10 +353,10 @@ pub struct ImageFontText {
     /// The string of text to be rendered. Each character in the string is
     /// mapped to a corresponding glyph in the associated [`ImageFont`].
     ///
-    /// Each `\n` (or `\r\n`) starts a new line at the left edge of the text,
-    /// one line height (see [`ImageFont::line_height`]) below the previous
-    /// line, as does each wrap at [`Self::max_width`]. The text's anchor
-    /// positions the block of lines as a whole.
+    /// Each `\n` (or `\r\n`) starts a new line one line height (see
+    /// [`ImageFont::line_height`]) below the previous line, as does each wrap
+    /// at [`Self::max_width`]. [`Self::justify`] decides where each line
+    /// starts, and the text's anchor positions the block of lines as a whole.
     pub text: String,
     /// The handle to the [`ImageFont`] used to render this text. The font's
     /// texture and atlas mapping determine how characters are displayed.
@@ -390,6 +392,11 @@ pub struct ImageFontText {
     ///
     /// The default value is [`LongWordWrap::Break`].
     pub long_word_wrap: LongWordWrap,
+    /// How the lines are placed within the width of the widest line: from its
+    /// left edge, centered or against its right edge.
+    ///
+    /// The default value is [`TextJustify::Left`].
+    pub justify: TextJustify,
 }
 
 /// Marks any text where the underlying [`ImageFont`] asset has changed as

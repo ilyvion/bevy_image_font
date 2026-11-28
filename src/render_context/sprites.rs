@@ -29,30 +29,6 @@ impl RenderContext<'_> {
             .map_or(1.0, |font_height| font_height / max_height as f32)
     }
 
-    /// Calculates the total width of the rendered text: the width of its
-    /// widest line, where a line's width is the sum of its characters'
-    /// advances (see [`Self::character_advance`]).
-    ///
-    /// # Returns
-    /// The total width of the rendered text, in pixels, after applying the
-    /// scaling factor.
-    #[inline]
-    pub(crate) fn text_width(&self) -> f32 {
-        self.text_width.get_or_insert_with(|| {
-            self.lines()
-                .iter()
-                .map(|line| {
-                    let mut line_width = 0.;
-                    let mut characters = line.filtered_chars().peekable();
-                    while let Some(character) = characters.next() {
-                        line_width += self.character_advance(character, characters.peek().copied());
-                    }
-                    line_width
-                })
-                .fold(0., f32::max)
-        })
-    }
-
     /// Computes the dimensions of a glyph for a given character, applying
     /// scaling if a specific font height is provided.
     ///

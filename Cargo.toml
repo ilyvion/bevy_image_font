@@ -161,6 +161,11 @@ required-features = ["atlas_sprites", "bmf", "rendered"]
 doc-scrape-examples = true
 
 [[example]]
+name = "justify"
+required-features = ["atlas_sprites", "bmf", "rendered"]
+doc-scrape-examples = true
+
+[[example]]
 name = "bmf_packed"
 required-features = ["atlas_sprites", "bmf", "rendered"]
 doc-scrape-examples = true

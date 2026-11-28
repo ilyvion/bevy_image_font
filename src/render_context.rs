@@ -45,7 +45,7 @@ use bevy_math::{URect, Vec2};
 
 use crate::ImageFontScalingMode;
 use crate::render_context::filtered_string::FilteredString;
-use crate::{ImageFont, ImageFontText};
+use crate::{ImageFont, ImageFontText, TextJustify};
 
 /// Groups font-related assets and configuration for rendering text sprites.
 ///
@@ -70,7 +70,6 @@ pub(crate) struct RenderContext<'assets> {
     /// Cached maximum glyph height.
     max_height: CacheCell<u32>,
     /// Cached text width.
-    #[cfg(feature = "atlas_sprites")]
     text_width: CacheCell<f32>,
 }
 
@@ -129,7 +128,6 @@ impl<'assets> RenderContext<'assets> {
             lines,
 
             max_height: CacheCell::default(),
-            #[cfg(feature = "atlas_sprites")]
             text_width: CacheCell::default(),
         };
         render_context.wrap_lines();
@@ -274,10 +272,53 @@ impl<'assets> RenderContext<'assets> {
     /// The text is split at every `\n`, and a `\r` directly before it is
     /// dropped. Lines wider than the text's
     /// [`ImageFontText::max_width`] are wrapped into more lines. Each line
-    /// starts at the left edge, [`Self::max_height`] below the one before it.
+    /// starts at [`Self::line_start`], [`Self::max_height`] below the one
+    /// before it.
     #[inline]
     pub(crate) fn lines(&self) -> &[FilteredString<'assets, &'assets str>] {
         &self.lines
+    }
+
+    /// Calculates the width of a line: the sum of its characters' advances
+    /// (see [`Self::character_advance`]).
+    fn line_width(&self, line: &FilteredString<'assets, &'assets str>) -> f32 {
+        let mut line_width = 0.;
+        let mut characters = line.filtered_chars().peekable();
+        while let Some(character) = characters.next() {
+            line_width += self.character_advance(character, characters.peek().copied());
+        }
+        line_width
+    }
+
+    /// Calculates the total width of the text: the width of its widest line
+    /// (see [`Self::line_width`]).
+    ///
+    /// # Returns
+    /// The total width of the text, in the units of
+    /// [`Self::character_advance`].
+    #[inline]
+    pub(crate) fn text_width(&self) -> f32 {
+        self.text_width.get_or_insert_with(|| {
+            self.lines
+                .iter()
+                .map(|line| self.line_width(line))
+                .fold(0., f32::max)
+        })
+    }
+
+    /// Calculates where the line at `line_index` starts, relative to the left
+    /// edge of the text, as the text's [`ImageFontText::justify`] places it
+    /// within [`Self::text_width`].
+    ///
+    /// # Returns
+    /// The x position of the line's pen before its first character, in the
+    /// units of [`Self::character_advance`].
+    pub(crate) fn line_start(&self, line_index: usize) -> f32 {
+        let justify = self.image_font_text.justify;
+        if justify == TextJustify::Left {
+            return 0.0;
+        }
+        (self.text_width() - self.line_width(&self.lines[line_index])) * justify.factor()
     }
 
     /// Returns the characters of every line that the font supports, in text

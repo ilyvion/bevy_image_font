@@ -14,6 +14,7 @@ test_case!(rendered, manual_positioning);
 test_case!(rendered, sizes);
 test_case!(rendered, spacing);
 test_case!(rendered, multi_line);
+test_case!(rendered, justify);
 
 #[cfg(feature = "bmf")]
 mod rendered_bmf {
@@ -39,4 +40,5 @@ mod sprites {
     test_case!(sprites, sizes);
     test_case!(sprites, spacing);
     test_case!(sprites, multi_line);
+    test_case!(sprites, justify);
 }

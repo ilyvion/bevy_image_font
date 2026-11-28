@@ -13,6 +13,7 @@ use bevy_math::{Vec2, Vec3};
 use bevy_transform::components::GlobalTransform;
 
 use super::*;
+use crate::TextJustify;
 use crate::tests::utils::{
     assert_in_image_font_set, initialize_app_with_font, levels_logged, wait_until_failed,
     wait_until_loaded,
@@ -940,6 +941,52 @@ fn each_line_starts_at_the_left_edge_one_line_height_below_the_previous() {
             translation.y,
             first_line_a.y - line_index * 36.0,
             "line {line_index}"
+        );
+    }
+}
+
+#[test]
+fn justified_lines_start_by_the_justify_factor_of_the_space_they_leave() {
+    let (mut app, font): (App, Handle<ImageFont>) =
+        initialize_app_with_font("example_font.image_font.ron");
+    wait_until_loaded(&mut app, &font);
+
+    // The monospace glyphs advance 5 pixels, scaled to 10. "aa" leaves 20 of
+    // the 40 that "aaaa" takes up.
+    for (justify, line_start) in [
+        (TextJustify::Left, 0.0),
+        (TextJustify::Center, 10.0),
+        (TextJustify::Right, 20.0),
+    ] {
+        let entity = app
+            .world_mut()
+            .spawn((
+                ImageFontText::default()
+                    .text("aaaa\naa")
+                    .font(font.clone())
+                    .font_height(24.0)
+                    .justify(justify),
+                ImageFontSpriteText::default().anchor(Anchor::TOP_LEFT),
+            ))
+            .id();
+        app.update();
+
+        let (glyph_sprites, _) = sprites(&app, entity);
+        let positions: Vec<_> = glyph_sprites
+            .iter()
+            .map(|glyph| glyph.transform.translation.truncate())
+            .collect();
+
+        assert_eq!(positions.len(), 6, "{justify:?}");
+        assert_eq!(
+            positions[4] - positions[0],
+            Vec2::new(line_start, -24.0),
+            "{justify:?}"
+        );
+        assert_eq!(
+            positions[5] - positions[4],
+            Vec2::new(10.0, 0.0),
+            "{justify:?}"
         );
     }
 }

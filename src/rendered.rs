@@ -722,10 +722,10 @@ struct GlyphLayout {
 
 /// Positions every glyph of the filtered text at the font's native size.
 ///
-/// Each line starts at the left edge, one line height below the line before
-/// it. Each glyph is drawn at the pen position plus its offsets, and the pen
-/// then moves by the character's advance. The image covers the line box as
-/// well as any glyph that extends past it.
+/// Each line starts where the text's justification places it, one line height
+/// below the line before it. Each glyph is drawn at the pen position plus its
+/// offsets, and the pen then moves by the character's advance. The image
+/// covers the line box as well as any glyph that extends past it.
 ///
 /// # Parameters
 /// - `render_context`: The context providing the filtered text and font
@@ -741,11 +741,11 @@ fn layout_glyphs(render_context: &RenderContext<'_>) -> GlyphLayout {
     let line_height = i64::from(render_context.max_height());
     let mut min = I64Vec2::ZERO;
     let mut max = I64Vec2::new(0, i64::from(render_context.text_height()));
-    let mut line_box_width: f32 = 0.0;
+    let line_box_width = render_context.text_width();
 
     for (line_index, line) in render_context.lines().iter().enumerate() {
         let line_top = line_index as i64 * line_height;
-        let mut pen = 0.0;
+        let mut pen = render_context.line_start(line_index);
 
         let mut characters = line.filtered_chars().peekable();
         while let Some(character) = characters.next() {
@@ -766,7 +766,6 @@ fn layout_glyphs(render_context: &RenderContext<'_>) -> GlyphLayout {
             pen += render_context.character_advance(character, characters.peek().copied());
         }
         max.x = max.x.max(pen.round() as i64);
-        line_box_width = line_box_width.max(pen);
     }
 
     for placement in &mut placements {
@@ -1086,6 +1085,7 @@ mod tests {
     use image::RgbaImage;
 
     use super::*;
+    use crate::TextJustify;
     use crate::tests::utils::{
         ExampleFont, initialize_app_with_font, initialize_app_with_loaded_example_font,
         levels_logged, wait_until_loaded,
@@ -1862,6 +1862,62 @@ mod tests {
         for (x, y, &pixel) in glyph.enumerate_pixels() {
             assert_eq!(*image.get_pixel(2 + x, 36 + 26 + y), pixel, "({x}, {y})");
         }
+    }
+
+    #[test]
+    fn justified_lines_start_by_the_justify_factor_of_the_space_they_leave() {
+        let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let glyph = glyph(&app, &font, '.');
+
+        // "Hello" advances 71 and "." advances 9, leaving 62; "." is offset by
+        // (2, 26) from its pen position.
+        for (justify, line_start) in [
+            (TextJustify::Left, 0),
+            (TextJustify::Center, 31),
+            (TextJustify::Right, 62),
+        ] {
+            let image = render_text(
+                &app,
+                &font,
+                ImageFontText::default().text("Hello\n.").justify(justify),
+            );
+
+            assert_eq!(image.dimensions(), (71, 72), "{justify:?}");
+            for (x, y, &pixel) in glyph.enumerate_pixels() {
+                assert_eq!(
+                    *image.get_pixel(line_start + 2 + x, 36 + 26 + y),
+                    pixel,
+                    "{justify:?} ({x}, {y})"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn image_covers_glyphs_where_justification_places_them() {
+        let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let render_justified = |justify| {
+            let image_font_text = ImageFontText::default()
+                .text("j\n..")
+                .font(font.clone())
+                .justify(justify);
+            let rendered =
+                render_rendered_text(&app, &image_font_text, TextStyle::default()).unwrap();
+            (rendered.image.size(), rendered.line_box)
+        };
+
+        // "j" is offset by -2 and advances 7, so at the start of a line its
+        // glyph extends 2 pixels left of the line box, which ".." makes 18
+        // wide.
+        assert_eq!(
+            render_justified(TextJustify::Left),
+            (UVec2::new(20, 72), Rect::new(2. / 20., 0., 1., 1.))
+        );
+        // Right-justified, "j" starts at 11, so its glyph spans x 9..17.
+        assert_eq!(
+            render_justified(TextJustify::Right),
+            (UVec2::new(18, 72), UNIT_RECT)
+        );
     }
 
     #[test]

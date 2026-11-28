@@ -7,7 +7,7 @@ use bevy_asset_loader::asset_collection::AssetCollection;
 #[cfg(feature = "atlas_sprites")]
 use bevy_image_font::atlas_sprites::ImageFontSpriteText;
 use bevy_image_font::rendered::ImageFontPreRenderedText;
-use bevy_image_font::{ImageFont, ImageFontText, LetterSpacing};
+use bevy_image_font::{ImageFont, ImageFontText, LetterSpacing, TextJustify};
 use itertools::Itertools as _;
 
 macro_rules! test_case {
@@ -643,6 +643,58 @@ fn setup_multi_line<B: Bundle>(
             commands.spawn((
                 setup_component(Style::anchored(anchor)),
                 font_text,
+                Transform::from_translation(Vec3::new(x, y, 0.)),
+            ));
+        }
+    }
+}
+
+pub(crate) fn setup_rendered_justify(commands: Commands, assets: Res<TestAssets>) {
+    setup_justify(commands, assets, rendered_components);
+}
+
+#[cfg(feature = "atlas_sprites")]
+pub(crate) fn setup_sprites_justify(commands: Commands, assets: Res<TestAssets>) {
+    setup_justify(commands, assets, sprite_components);
+}
+
+/// Draws multi-line text left-justified, centered and right-justified, one
+/// column each, with the `BMFont` font's text wrapped at a maximum width.
+fn setup_justify<B: Bundle>(
+    mut commands: Commands,
+    assets: Res<TestAssets>,
+    setup_component: impl Fn(Style) -> B,
+) {
+    let justifications = [TextJustify::Left, TextJustify::Center, TextJustify::Right];
+
+    let mut texts = vec![(
+        ImageFontText::default()
+            .text("Sphinx of\nblack quartz,\n\njudge my vow!")
+            .font(assets.image_font.clone())
+            .font_height(36.),
+        270.,
+    )];
+    #[cfg(feature = "bmf")]
+    texts.push((
+        ImageFontText::default()
+            .text("Sphinx of black quartz, judge my vow! The five boxing wizards jump quickly.")
+            .font(assets.bmf_txt.clone())
+            .max_width(400.),
+        -200.,
+    ));
+
+    for (font_text, y) in texts {
+        for (column, justify) in justifications.into_iter().enumerate() {
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "the magnitude of the numbers we're working on here are too small to \
+                    lose anything"
+            )]
+            let x = (column as f32 - 1.) * 600.;
+
+            commands.spawn((
+                setup_component(Style::anchored(Anchor::CENTER)),
+                font_text.clone().justify(justify),
                 Transform::from_translation(Vec3::new(x, y, 0.)),
             ));
         }
