@@ -165,6 +165,10 @@ name = "bmf_charsets"
 required-features = ["atlas_sprites", "bmf_charsets", "rendered"]
 doc-scrape-examples = true
 
+[[example]]
+name = "stress_rendered"
+required-features = ["rendered"]
+
 [[test]]
 name = "visual"
 required-features = ["rendered"]
