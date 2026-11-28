@@ -134,8 +134,10 @@ impl RenderContext<'_> {
     /// Computes or retrieves the cached anchor offsets for the text and glyph
     /// alignment.
     ///
-    /// The computed offsets depend on the `render_config.offset_characters`
-    /// setting:
+    /// The text is aligned by `render_config.text_anchor`, with its vertical
+    /// part replaced by [`Self::baseline_anchor_y`] when the text is anchored
+    /// on its baseline. The computed offsets depend on the
+    /// `render_config.offset_characters` setting:
     /// - If `true`, per-character offsets are applied to adjust positioning.
     /// - If `false`, glyphs are aligned strictly according to the text anchor.
     ///
@@ -145,9 +147,11 @@ impl RenderContext<'_> {
     /// - `individual`: Offset for aligning each individual glyph.
     #[inline]
     pub(crate) fn anchor_offsets(&self) -> AnchorOffsets {
-        self.render_config()
-            .text_anchor
-            .to_anchor_offsets(self.render_config().offset_characters)
+        let mut anchor = self.render_config().text_anchor;
+        if let Some(y) = self.baseline_anchor_y() {
+            anchor.0.y = y;
+        }
+        anchor.to_anchor_offsets(self.render_config().offset_characters)
     }
 
     /// Computes the transform for positioning and scaling a text sprite.

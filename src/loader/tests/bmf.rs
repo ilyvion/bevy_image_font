@@ -6,8 +6,8 @@ use bevy_math::{URect, UVec2, Vec2};
 use crate::ImageFont;
 use crate::loader::{BmFontLoadError, ImageFontLoadError};
 use crate::tests::utils::{
-    initialize_app_with_font, initialize_app_with_font_and_settings, wait_until_failed,
-    wait_until_loaded,
+    BMFONT_BASELINE, BMFONT_LINE_HEIGHT, initialize_app_with_font,
+    initialize_app_with_font_and_settings, wait_until_failed, wait_until_loaded,
 };
 
 /// Loads the font at `path` and returns the first pixel of the texture each of
@@ -464,6 +464,21 @@ fn packed_bmfont_output_draws_white_glyphs_from_four_textures() {
             "{character:?} has no visible pixels"
         );
     }
+}
+
+#[test]
+fn line_height_and_baseline_are_loaded_from_the_font_file() {
+    let (mut app, handle): (App, Handle<ImageFont>) = initialize_app_with_font("bmf.txt.fnt");
+
+    wait_until_loaded(&mut app, &handle);
+
+    let font = app
+        .world()
+        .resource::<Assets<ImageFont>>()
+        .get(&handle)
+        .expect("font is loaded");
+    assert_eq!(font.line_height, Some(BMFONT_LINE_HEIGHT));
+    assert_eq!(font.baseline, Some(BMFONT_BASELINE));
 }
 
 #[test]

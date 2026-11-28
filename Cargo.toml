@@ -166,6 +166,11 @@ required-features = ["atlas_sprites", "bmf", "rendered"]
 doc-scrape-examples = true
 
 [[example]]
+name = "baseline"
+required-features = ["atlas_sprites", "bmf", "rendered"]
+doc-scrape-examples = true
+
+[[example]]
 name = "glyph_effects"
 required-features = ["atlas_sprites", "bmf"]
 doc-scrape-examples = true

@@ -31,6 +31,7 @@ mod scaling_mode;
 mod text_justify;
 #[cfg(any(feature = "rendered", feature = "atlas_sprites"))]
 mod text_measure;
+mod vertical_anchor;
 
 pub use letter_spacing::*;
 pub use long_word_wrap::*;
@@ -38,6 +39,7 @@ pub use scaling_mode::*;
 pub use text_justify::*;
 #[cfg(any(feature = "rendered", feature = "atlas_sprites"))]
 pub use text_measure::*;
+pub use vertical_anchor::*;
 
 pub mod loader;
 
@@ -156,6 +158,14 @@ pub struct ImageFont {
     /// When `None`, the height of the tallest glyph in the rendered text is
     /// used instead.
     pub line_height: Option<u32>,
+    /// The distance from the top of a line of text to its baseline, the line
+    /// the glyphs sit on, at the font's native size, in pixels. Text whose
+    /// [`ImageFontText::vertical_anchor`] is [`VerticalAnchor::Baseline`] is
+    /// anchored on its first line's baseline.
+    ///
+    /// When `None`, the baseline is the bottom of the line (see
+    /// [`Self::line_height`]).
+    pub baseline: Option<u32>,
     /// The outline and glyph layers of each texture in `textures` that holds
     /// an outline around its glyphs, at the same index as the texture. These
     /// let the outline and the inside of the glyphs be drawn in different
@@ -258,6 +268,7 @@ impl ImageFont {
             atlas_character_map,
             image_sampler,
             line_height: None,
+            baseline: None,
             outline_layers: Vec::new(),
             fallback_character: None,
         }
@@ -452,6 +463,12 @@ pub struct ImageFontText {
     ///
     /// The default value is [`TextJustify::Left`].
     pub justify: TextJustify,
+    /// What the text's anchor positions vertically: the box of its lines, or
+    /// its first line's baseline. Pre-rendered UI text has no anchor and
+    /// ignores this.
+    ///
+    /// The default value is [`VerticalAnchor::LineBox`].
+    pub vertical_anchor: VerticalAnchor,
 }
 
 /// Marks any text where the underlying [`ImageFont`] asset has changed as

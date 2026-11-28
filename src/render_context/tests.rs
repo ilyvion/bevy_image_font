@@ -101,10 +101,60 @@ fn text_of_only_newlines_is_empty() {
     );
 }
 
+#[test]
+fn text_anchored_on_its_line_box_has_no_baseline_anchor() {
+    let (app, handle) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
+    let render_context_tester = RenderContextTester::new(&app, handle);
+
+    render_context_tester.test_with_defaults(|render_context| {
+        assert_eq!(render_context.baseline_anchor_y(), None);
+    });
+}
+
+#[test]
+fn baseline_of_a_font_without_one_is_the_bottom_of_the_first_line() {
+    let (app, handle) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
+    let render_context_tester = RenderContextTester::new(&app, handle);
+
+    render_context_tester.modify_and_then_test_with(
+        |tester| {
+            tester.image_font_text.text = String::from("ab\ncd");
+            tester.image_font_text.vertical_anchor = VerticalAnchor::Baseline;
+        },
+        |render_context| {
+            // The bottom of the first of two lines is the middle of the text.
+            assert_eq!(render_context.unwrap().baseline_anchor_y(), Some(0.0));
+        },
+    );
+}
+
 #[cfg(feature = "bmf")]
 mod bmfont {
     use super::*;
-    use crate::tests::utils::BMFONT_LINE_HEIGHT;
+    use crate::tests::utils::{BMFONT_BASELINE, BMFONT_LINE_HEIGHT};
+
+    #[test]
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "the font metrics are small numbers"
+    )]
+    fn baseline_anchor_lies_at_the_font_baseline_of_the_first_line() {
+        let (app, handle) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let baseline = BMFONT_BASELINE as f32;
+        let line_height = BMFONT_LINE_HEIGHT as f32;
+
+        for (text, text_height) in [("Ag", line_height), ("Ag\nAg", 2.0 * line_height)] {
+            let mut tester = tester(&app, handle.clone(), text);
+            tester.image_font_text.vertical_anchor = VerticalAnchor::Baseline;
+            tester.test_with_defaults(|render_context| {
+                let anchor_y = render_context.baseline_anchor_y().unwrap();
+                assert!(
+                    (anchor_y - (0.5 - baseline / text_height)).abs() < 1e-6,
+                    "{text}: {anchor_y}"
+                );
+            });
+        }
+    }
 
     pub(super) fn tester<'app>(
         app: &'app App,

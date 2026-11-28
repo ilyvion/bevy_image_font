@@ -13,11 +13,11 @@ use bevy_math::{Vec2, Vec3};
 use bevy_transform::components::GlobalTransform;
 
 use super::*;
-use crate::TextJustify;
 use crate::tests::utils::{
-    assert_in_image_font_set, initialize_app_with_font, levels_logged, wait_until_failed,
-    wait_until_loaded,
+    BMFONT_BASELINE, BMFONT_LINE_HEIGHT, assert_in_image_font_set, initialize_app_with_font,
+    levels_logged, wait_until_failed, wait_until_loaded,
 };
+use crate::{TextJustify, VerticalAnchor};
 
 /// Loads the font at `path` and spawns sprite text using it.
 fn spawn_text(path: &str, text: &str, sprite_text: ImageFontSpriteText) -> (App, Entity) {
@@ -1030,6 +1030,105 @@ fn justified_lines_start_by_the_justify_factor_of_the_space_they_leave() {
             "{justify:?}"
         );
     }
+}
+
+/// The translation of the first glyph sprite of `text` drawn with the font at
+/// `path`, anchored at `anchor` on what `vertical_anchor` says.
+fn first_glyph_translation(
+    path: &str,
+    text: ImageFontText,
+    anchor: Anchor,
+    vertical_anchor: VerticalAnchor,
+) -> Vec2 {
+    let (mut app, font): (App, Handle<ImageFont>) = initialize_app_with_font(path);
+    wait_until_loaded(&mut app, &font);
+    let entity = app
+        .world_mut()
+        .spawn((
+            text.font(font).vertical_anchor(vertical_anchor),
+            ImageFontSpriteText::default().anchor(anchor),
+        ))
+        .id();
+    app.update();
+    sprites(&app, entity).0[0].transform.translation.truncate()
+}
+
+#[test]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "the font metrics are small numbers"
+)]
+fn baseline_anchored_text_has_its_first_baseline_at_its_position() {
+    // The font's baseline is 29 below the top of its line, which is 58 at
+    // twice the font's line height.
+    for font_height in [None, Some(2.0 * BMFONT_LINE_HEIGHT as f32)] {
+        let mut text = ImageFontText::default().text("Ag\nAg");
+        text.font_height = font_height;
+        let scale = font_height.map_or(1.0, |height| height / BMFONT_LINE_HEIGHT as f32);
+
+        let top_anchored = first_glyph_translation(
+            "bmf.txt.fnt",
+            text.clone(),
+            Anchor::TOP_LEFT,
+            VerticalAnchor::LineBox,
+        );
+        // The vertical part of the anchor has no effect.
+        for anchor in [Anchor::TOP_LEFT, Anchor::BOTTOM_LEFT] {
+            let baseline_anchored = first_glyph_translation(
+                "bmf.txt.fnt",
+                text.clone(),
+                anchor,
+                VerticalAnchor::Baseline,
+            );
+
+            assert_eq!(
+                baseline_anchored - top_anchored,
+                Vec2::new(0.0, BMFONT_BASELINE as f32 * scale),
+                "{font_height:?} {anchor:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn baseline_anchored_text_keeps_the_horizontal_part_of_its_anchor() {
+    let text = ImageFontText::default().text("Ag");
+
+    let line_box_anchored = first_glyph_translation(
+        "bmf.txt.fnt",
+        text.clone(),
+        Anchor::TOP_RIGHT,
+        VerticalAnchor::LineBox,
+    );
+    let baseline_anchored = first_glyph_translation(
+        "bmf.txt.fnt",
+        text,
+        Anchor::TOP_RIGHT,
+        VerticalAnchor::Baseline,
+    );
+
+    assert_eq!(baseline_anchored.x, line_box_anchored.x);
+}
+
+#[test]
+fn baseline_anchored_text_without_a_font_baseline_is_anchored_on_its_first_line_bottom() {
+    // In two lines, the bottom of the first line is the middle of the text.
+    let text = ImageFontText::default().text("ab\ncd");
+
+    let baseline_anchored = first_glyph_translation(
+        "example_font.image_font.ron",
+        text.clone(),
+        Anchor::TOP_LEFT,
+        VerticalAnchor::Baseline,
+    );
+    let center_anchored = first_glyph_translation(
+        "example_font.image_font.ron",
+        text,
+        Anchor::CENTER_LEFT,
+        VerticalAnchor::LineBox,
+    );
+
+    assert_eq!(baseline_anchored, center_anchored);
 }
 
 /// A private-use character that the `BMFont` test font has no glyph for.

@@ -8,6 +8,7 @@ pqrstuvwxyz{|}~
 "##),
     image: "../example_font.png",
     line_height: 13,
+    baseline: 10,
     x_advance: 6,
     characters: {
         'i': (x_advance: 3),

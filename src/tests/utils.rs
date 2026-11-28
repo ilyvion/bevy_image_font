@@ -215,6 +215,11 @@ pub(crate) const MONOSPACE_FONT_HEIGHT: u32 = 12;
 #[cfg(feature = "bmf")]
 pub(crate) const BMFONT_LINE_HEIGHT: u32 = 36;
 
+/// The `base` of the [`ExampleFont::BmFont`] font: the distance from the top
+/// of a line to its baseline.
+#[cfg(feature = "bmf")]
+pub(crate) const BMFONT_BASELINE: u32 = 29;
+
 /// The tolerance used for checking that floating point values are the expected
 /// value
 pub(crate) const COMPARISON_TOLERANCE: f32 = 0.01;

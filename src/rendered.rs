@@ -376,15 +376,21 @@ fn render_text_to_image_holder<'borrow>(
             layouts,
             default_sampler,
         ) {
-            Ok(RenderedText { image, line_box }) => {
+            Ok(RenderedText {
+                image,
+                line_box,
+                baseline_anchor_y,
+            }) => {
                 let image_size = image.size();
                 store_rendered_image(image, image_handle_holder, rendered_image, images);
                 if let Some(mut line_box_anchor) = line_box_anchor
                     && (line_box_anchor.line_box != line_box
-                        || line_box_anchor.image_size != image_size)
+                        || line_box_anchor.image_size != image_size
+                        || line_box_anchor.baseline_anchor_y != baseline_anchor_y)
                 {
                     line_box_anchor.line_box = line_box;
                     line_box_anchor.image_size = image_size;
+                    line_box_anchor.baseline_anchor_y = baseline_anchor_y;
                 }
             }
             Err(ImageFontRenderError::MissingImageFontAsset) => {
@@ -416,6 +422,10 @@ pub(crate) struct LineBoxAnchor {
     line_box: Rect,
     /// The size of the image in pixels, or zero before the text is rendered.
     image_size: UVec2,
+    /// The anchor y of the line box that lies at the text's first baseline,
+    /// which replaces the vertical part of [`Self::anchor`], if the text is
+    /// anchored on its baseline.
+    baseline_anchor_y: Option<f32>,
     /// The anchor of the line box.
     anchor: Anchor,
     /// The anchor last set on the entity's [`Anchor`], if any.
@@ -427,6 +437,7 @@ impl Default for LineBoxAnchor {
         Self {
             line_box: UNIT_RECT,
             image_size: UVec2::ZERO,
+            baseline_anchor_y: None,
             anchor: Anchor::default(),
             image_anchor: None,
         }
@@ -435,16 +446,23 @@ impl Default for LineBoxAnchor {
 
 impl LineBoxAnchor {
     /// The point of the image that lies at the line box's anchor, as an
-    /// anchor of the image. An axis along which the line box spans the whole
-    /// image keeps the line box's anchor unchanged.
+    /// anchor of the image. The anchor's vertical part is
+    /// [`Self::baseline_anchor_y`] if it is set. An axis along which the line
+    /// box spans the whole image keeps the line box's anchor unchanged.
     #[expect(
         clippy::float_cmp,
         reason = "only a line box that is exactly the whole image keeps the anchor unchanged"
     )]
     fn image_anchor(&self) -> Anchor {
         let Self {
-            line_box, anchor, ..
+            line_box,
+            baseline_anchor_y,
+            mut anchor,
+            ..
         } = *self;
+        if let Some(y) = baseline_anchor_y {
+            anchor.0.y = y;
+        }
         // Anchors point up and fractions of the image point down.
         let fraction = Vec2::new(anchor.x + 0.5, 0.5 - anchor.y);
         let point = line_box.min + fraction * line_box.size();
@@ -637,6 +655,7 @@ fn render_text_to_image(
                 RenderAssetUsages::RENDER_WORLD,
             ),
             line_box: UNIT_RECT,
+            baseline_anchor_y: render_context.baseline_anchor_y(),
         });
     }
 
@@ -699,6 +718,7 @@ fn render_text_to_image(
     Ok(RenderedText {
         image: bevy_image,
         line_box,
+        baseline_anchor_y: render_context.baseline_anchor_y(),
     })
 }
 
@@ -717,6 +737,10 @@ struct RenderedText {
     /// corner. Glyphs that extend past the line box make the image larger than
     /// it.
     line_box: Rect,
+    /// The anchor y of the line box that lies at the text's first baseline,
+    /// if the text is anchored on its baseline (see
+    /// [`RenderContext::baseline_anchor_y`]).
+    baseline_anchor_y: Option<f32>,
 }
 
 /// The filter that resizes text by `scale` the way `sampler` scales a
@@ -1131,11 +1155,11 @@ mod tests {
     use image::RgbaImage;
 
     use super::*;
-    use crate::TextJustify;
     use crate::tests::utils::{
-        ExampleFont, initialize_app_with_font, initialize_app_with_loaded_example_font,
-        levels_logged, wait_until_loaded,
+        BMFONT_BASELINE, BMFONT_LINE_HEIGHT, ExampleFont, initialize_app_with_font,
+        initialize_app_with_loaded_example_font, levels_logged, wait_until_loaded,
     };
+    use crate::{TextJustify, VerticalAnchor};
 
     fn render(
         app: &App,
@@ -1811,6 +1835,88 @@ mod tests {
         set_text(&mut app, entity, ".");
         app.update();
 
+        assert_eq!(anchor(&app, entity), Anchor::TOP_LEFT.0);
+    }
+
+    /// Spawns pre-rendered `BMFont` text anchored at `anchor` on its first
+    /// baseline.
+    fn spawn_baseline_anchored_text(
+        text: &str,
+        anchor: Anchor,
+        font_height: Option<f32>,
+    ) -> (App, Entity) {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let mut image_font_text = ImageFontText::default()
+            .text(text)
+            .font(font)
+            .vertical_anchor(VerticalAnchor::Baseline);
+        image_font_text.font_height = font_height;
+        let entity = app
+            .world_mut()
+            .spawn((ImageFontPreRenderedText::default(), image_font_text, anchor))
+            .id();
+        app.update();
+        (app, entity)
+    }
+
+    /// The anchor y of an image whose first line's baseline is at the image
+    /// anchor, for text of `lines` lines whose line box is the image's height.
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "the font metrics are small numbers"
+    )]
+    fn baseline_image_anchor_y(lines: u32) -> f32 {
+        0.5 - BMFONT_BASELINE as f32 / (lines * BMFONT_LINE_HEIGHT) as f32
+    }
+
+    #[test]
+    fn baseline_anchored_text_has_its_first_baseline_at_its_position() {
+        // "." renders into an image as tall as its line box, at the font's
+        // line height and at twice it.
+        for font_height in [None, Some(72.0)] {
+            for text_anchor in [Anchor::TOP_LEFT, Anchor::BOTTOM_LEFT] {
+                let (app, entity) = spawn_baseline_anchored_text(".", text_anchor, font_height);
+
+                assert!(
+                    anchor(&app, entity)
+                        .abs_diff_eq(Vec2::new(-0.5, baseline_image_anchor_y(1)), 1e-6),
+                    "{font_height:?} {text_anchor:?}: {}",
+                    anchor(&app, entity)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn baseline_anchored_multi_line_text_has_its_first_baseline_at_its_position() {
+        let (app, entity) = spawn_baseline_anchored_text("A\nA", Anchor::TOP_LEFT, None);
+
+        let anchor_y = anchor(&app, entity).y;
+        assert!(
+            (anchor_y - baseline_image_anchor_y(2)).abs() < 1e-6,
+            "{anchor_y}"
+        );
+    }
+
+    #[test]
+    fn changing_the_vertical_anchor_anchors_the_text_again() {
+        let (mut app, entity) = spawn_bmfont_sprite_text(".", Anchor::TOP_LEFT);
+        let set_vertical_anchor = |app: &mut App, vertical_anchor| {
+            app.world_mut()
+                .get_mut::<ImageFontText>(entity)
+                .unwrap()
+                .vertical_anchor = vertical_anchor;
+            app.update();
+        };
+
+        set_vertical_anchor(&mut app, VerticalAnchor::Baseline);
+        assert!(
+            anchor(&app, entity).abs_diff_eq(Vec2::new(-0.5, baseline_image_anchor_y(1)), 1e-6),
+            "{}",
+            anchor(&app, entity)
+        );
+
+        set_vertical_anchor(&mut app, VerticalAnchor::LineBox);
         assert_eq!(anchor(&app, entity), Anchor::TOP_LEFT.0);
     }
 

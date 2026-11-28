@@ -113,6 +113,7 @@ async fn read_font_descriptor_reads_metrics_without_some() {
             image: "font.png",
             layout: Automatic("AVgi"),
             line_height: 13,
+            baseline: 10,
             x_advance: 6,
             characters: {
                 'i': (x_advance: 3),
@@ -127,6 +128,7 @@ async fn read_font_descriptor_reads_metrics_without_some() {
     .unwrap();
 
     assert_eq!(descriptor.line_height(), Some(13));
+    assert_eq!(descriptor.baseline(), Some(10));
     assert_eq!(descriptor.x_advance(), Some(6.0));
     assert_eq!(descriptor.characters()[&'i'].x_advance, Some(3.0));
     assert_eq!(descriptor.characters()[&'i'].offsets, Vec2::ZERO);
@@ -142,6 +144,7 @@ async fn read_font_descriptor_reads_metrics_with_some() {
             image: "font.png",
             layout: Automatic("AV"),
             line_height: Some(13),
+            baseline: Some(10),
             x_advance: Some(6),
             characters: { 'A': (x_advance: Some(3)) },
         )"#,
@@ -150,6 +153,7 @@ async fn read_font_descriptor_reads_metrics_with_some() {
     .unwrap();
 
     assert_eq!(descriptor.line_height(), Some(13));
+    assert_eq!(descriptor.baseline(), Some(10));
     assert_eq!(descriptor.x_advance(), Some(6.0));
     assert_eq!(descriptor.characters()[&'A'].x_advance, Some(3.0));
 }
@@ -161,6 +165,7 @@ async fn read_font_descriptor_defaults_missing_metrics() {
         .unwrap();
 
     assert_eq!(descriptor.line_height(), None);
+    assert_eq!(descriptor.baseline(), None);
     assert_eq!(descriptor.x_advance(), None);
     assert!(descriptor.characters().is_empty());
     assert!(descriptor.kernings().is_empty());
@@ -260,6 +265,7 @@ fn font_metrics_are_loaded_from_ron() {
     let fonts = app.world().resource::<bevy_asset::Assets<ImageFont>>();
     let font = fonts.get(&handle).expect("the font is loaded");
     assert_eq!(font.line_height, Some(13));
+    assert_eq!(font.baseline, Some(10));
     assert_eq!(font.atlas_character_map[&'A'].x_advance, Some(6.0));
     assert_eq!(font.atlas_character_map[&'A'].kernings[&'V'], -1.0);
     assert_eq!(font.atlas_character_map[&'i'].x_advance, Some(3.0));

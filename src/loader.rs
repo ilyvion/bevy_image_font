@@ -288,8 +288,8 @@ impl ImageFontLayout {
 /// information on how to write the syntax, or [the example font's RON asset].
 ///
 /// Only `image` and `layout` are required. The other fields set the font's
-/// line height, how characters are placed and spaced, and the character drawn
-/// in place of characters the font has no glyph for:
+/// line height and baseline, how characters are placed and spaced, and the
+/// character drawn in place of characters the font has no glyph for:
 ///
 /// ```rust
 /// # use bevy_image_font::loader::*;
@@ -299,6 +299,7 @@ impl ImageFontLayout {
 ///     layout: Automatic("ABgi?"),
 ///     fallback_character: '?',
 ///     line_height: 10,
+///     baseline: 8,
 ///     x_advance: 6,
 ///     characters: {
 ///         'i': (x_advance: 3),
@@ -332,6 +333,10 @@ pub struct ImageFontDescriptor {
     /// The font's [`ImageFont::line_height`].
     #[serde(default)]
     line_height: Option<u32>,
+
+    /// The font's [`ImageFont::baseline`].
+    #[serde(default)]
+    baseline: Option<u32>,
 
     /// How far the pen moves after each character that has no `x_advance` of
     /// its own in `characters`. When `None`, the pen moves by the width of
@@ -419,6 +424,7 @@ impl ImageFontDescriptor {
             image,
             layout,
             line_height: None,
+            baseline: None,
             x_advance: None,
             characters: HashMap::default(),
             kernings: HashMap::default(),
@@ -477,6 +483,13 @@ impl ImageFontDescriptor {
     #[must_use]
     pub fn line_height(&self) -> Option<u32> {
         self.line_height
+    }
+
+    /// Gets the distance from the top of a line to the font's baseline, the
+    /// value of the `baseline` field.
+    #[must_use]
+    pub fn baseline(&self) -> Option<u32> {
+        self.baseline
     }
 
     /// Gets the pen advance of characters without one of their own, the value
@@ -645,6 +658,7 @@ impl AssetLoader for ImageFontLoader {
         let size = image.size();
 
         let line_height = font_descriptor.line_height;
+        let baseline = font_descriptor.baseline;
         let fallback_character = settings
             .fallback_character
             .or(font_descriptor.fallback_character);
@@ -661,6 +675,7 @@ impl AssetLoader for ImageFontLoader {
             settings.image_sampler.clone(),
         );
         image_font.line_height = line_height;
+        image_font.baseline = baseline;
         set_fallback_character(&mut image_font, fallback_character)?;
         Ok(image_font)
     }

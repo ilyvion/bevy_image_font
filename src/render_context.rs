@@ -45,7 +45,7 @@ use bevy_math::{URect, Vec2};
 
 use crate::ImageFontScalingMode;
 use crate::render_context::filtered_string::FilteredString;
-use crate::{ImageFont, ImageFontText, TextJustify};
+use crate::{ImageFont, ImageFontText, TextJustify, VerticalAnchor};
 
 /// Groups font-related assets and configuration for rendering text sprites.
 ///
@@ -227,9 +227,8 @@ impl<'assets> RenderContext<'assets> {
     /// Retrieves the offset for positioning a specific character in the text
     /// layout.
     ///
-    /// This offset is used to correctly align the character within the text,
-    /// based on font metadata. It accounts for individual glyph positioning
-    /// adjustments relative to the baseline.
+    /// This is where the glyph's top-left corner is drawn relative to the pen
+    /// position at the top of the line, with y pointing up.
     ///
     /// # Parameters
     /// - `character`: The character whose offset should be retrieved.
@@ -346,6 +345,31 @@ impl<'assets> RenderContext<'assets> {
     #[inline]
     pub(crate) fn text_height(&self) -> u32 {
         self.lines.len() as u32 * self.max_height()
+    }
+
+    /// The vertical part of the anchor of the text's line box, if the text is
+    /// anchored on its baseline: the anchor y, from `-0.5` at the bottom of
+    /// the line box to `0.5` at its top, that lies at the first line's
+    /// baseline. The baseline is the font's [`ImageFont::baseline`], or the
+    /// bottom of the first line if it has none.
+    ///
+    /// # Returns
+    /// The anchor y if the text's [`ImageFontText::vertical_anchor`] is
+    /// [`VerticalAnchor::Baseline`], and `None` otherwise.
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "the magnitude of the numbers we're working on here are too small to lose anything"
+    )]
+    pub(crate) fn baseline_anchor_y(&self) -> Option<f32> {
+        if self.image_font_text.vertical_anchor != VerticalAnchor::Baseline {
+            return None;
+        }
+        let baseline = self
+            .image_font
+            .baseline
+            .unwrap_or_else(|| self.max_height());
+        // Every text has at least one line, and every line is at least 1 tall.
+        Some(0.5 - baseline as f32 / self.text_height() as f32)
     }
 
     /// Calculates the size of the text's line box as drawn: [`Self::text_width`]

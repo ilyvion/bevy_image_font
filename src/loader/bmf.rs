@@ -473,6 +473,7 @@ fn construct_image_font(
         atlas_layouts: textures.atlas_layouts,
         image_sampler: settings.image_sampler.clone(),
         line_height: Some(u32::from(bm_font.common.line_height)),
+        baseline: Some(u32::from(bm_font.common.base)),
         outline_layers: textures.outline_layers,
         fallback_character: None,
     }
