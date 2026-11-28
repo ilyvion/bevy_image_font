@@ -34,6 +34,7 @@ mod anchors;
 mod filtered_string;
 #[cfg(feature = "atlas_sprites")]
 mod sprites;
+mod wrapping;
 
 use std::cell::Cell;
 use std::fmt::Debug;
@@ -120,7 +121,7 @@ impl<'assets> RenderContext<'assets> {
 
         let lines = image_font.filter_lines(image_font_text).collect();
 
-        Some(RenderContext {
+        let mut render_context = RenderContext {
             atlas_layouts,
             image_font,
             image_font_text,
@@ -130,7 +131,9 @@ impl<'assets> RenderContext<'assets> {
             max_height: CacheCell::default(),
             #[cfg(feature = "atlas_sprites")]
             text_width: CacheCell::default(),
-        })
+        };
+        render_context.wrap_lines();
+        Some(render_context)
     }
 
     /// Returns the configuration the text is rendered with.
@@ -269,8 +272,9 @@ impl<'assets> RenderContext<'assets> {
     /// left out if it has none.
     ///
     /// The text is split at every `\n`, and a `\r` directly before it is
-    /// dropped. Each line starts at the left edge, [`Self::max_height`] below
-    /// the one before it.
+    /// dropped. Lines wider than the text's
+    /// [`ImageFontText::max_width`] are wrapped into more lines. Each line
+    /// starts at the left edge, [`Self::max_height`] below the one before it.
     #[inline]
     pub(crate) fn lines(&self) -> &[FilteredString<'assets, &'assets str>] {
         &self.lines

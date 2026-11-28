@@ -20,6 +20,7 @@
 - Manual specification of rectangles (including non-uniform sizes)
 - Line height, character advances, glyph offsets and kerning pairs (see `ImageFontDescriptor`)
 - Inline newlines in strings (`\n` or `\r\n`), with each line starting at the left edge
+- Word wrapping at a maximum width (`ImageFontText::max_width`), with words too long for a line either broken between characters or left to overflow (`ImageFontText::long_word_wrap`)
 - A fallback character drawn in place of characters the font has no glyph for, set per font (`fallback_character` in the font's RON file or its `.meta` loader settings) or per text (`ImageFontText::fallback_character`). Without one, those characters are left out. Either way, a warning is logged the first time each one is drawn with the font.
 - [`BMFont`](https://www.angelcode.com/products/bmfont/) fonts in text, XML or binary format (`.txt.fnt`, `.xml.fnt` or `.bin.fnt`), including kerning pairs, multiple texture pages, glyphs packed into a texture's color channels, and baked outlines that can be drawn in their own color with `outline_color`
 
@@ -30,7 +31,6 @@
 ### Out of Scope
 
 - Rendering from operating-system bitmap font files, such as the `.fon` files of early Windows versions.
-- Automatic line wrapping
 
 ### Known Limitations
 
@@ -97,6 +97,7 @@ See examples for more details:
 - [Transformed sprite example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/transformed_sprite.rs): Rotates and scales atlased sprite text through its `Transform`; with the `gizmos` feature, the debug gizmos follow the text.
 - [Samplers example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/samplers.rs): Switches scaled pre-rendered and atlased sprite text between a font loaded with a nearest sampler and one loaded with a linear sampler (set in a `.meta` file) with a key press.
 - [Newlines example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/newlines.rs): Draws multi-line text as atlased sprites, as a pre-rendered sprite, and with a `BMFont` font.
+- [Wrapping example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/wrapping.rs): Wraps a paragraph at a maximum width as atlased sprites that break a long word, as a pre-rendered sprite that lets it overflow, and with a `BMFont` font.
 - [Packed BMFont example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/bmf_packed.rs): Loads `BMFont` fonts whose glyphs are packed into the texture's four color channels, including one with a baked outline, drawn both in the font's black and in an outline color of your choice.
 - [Non-Unicode BMFont example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/bmf_charsets.rs): Loads a code page 437 `BMFont` font with the `bmf_charsets` feature and draws box-drawing, shading and Greek characters with it from ordinary Unicode text.
 

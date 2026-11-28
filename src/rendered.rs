@@ -1112,6 +1112,7 @@ mod tests {
             font: font.clone(),
             font_height,
             fallback_character: None,
+            ..ImageFontText::default()
         };
         let image = render_bevy_image(app, &image_font_text, style)?;
         Ok(RgbaImage::from_raw(image.width(), image.height(), image.data.unwrap()).unwrap())
@@ -1163,6 +1164,7 @@ mod tests {
             font: font.clone(),
             font_height,
             fallback_character: None,
+            ..ImageFontText::default()
         };
         render_bevy_image(app, &image_font_text, TextStyle::default()).unwrap()
     }
@@ -1884,6 +1886,26 @@ mod tests {
             render(&app, &font, "\n\n.", None).unwrap().dimensions(),
             (9, 108)
         );
+    }
+
+    #[test]
+    fn text_wider_than_its_max_width_wraps_onto_more_lines() {
+        let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
+        let render_wrapped = |font_height, max_width| {
+            let image_font_text = ImageFontText::default()
+                .text("aa bb")
+                .font(font.clone())
+                .font_height(font_height)
+                .max_width(max_width);
+            let image = render_bevy_image(&app, &image_font_text, TextStyle::default()).unwrap();
+            (image.width(), image.height())
+        };
+
+        assert_eq!(render_wrapped(None, None), (25, 12));
+        assert_eq!(render_wrapped(None, Some(10.0)), (10, 24));
+        // The max width is the width of the scaled text.
+        assert_eq!(render_wrapped(Some(24.0), Some(25.0)), (20, 48));
+        assert_eq!(render_wrapped(Some(24.0), Some(50.0)), (50, 24));
     }
 
     #[test]

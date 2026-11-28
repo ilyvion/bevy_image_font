@@ -9,7 +9,7 @@ use bevy_ecs::query::Added;
 use bevy_ecs::system::RunSystemOnce as _;
 use bevy_image::Image;
 use bevy_log::Level;
-use bevy_math::Vec3;
+use bevy_math::{Vec2, Vec3};
 use bevy_transform::components::GlobalTransform;
 
 use super::*;
@@ -95,6 +95,38 @@ fn outline_color_draws_outlines_below_glyphs() {
     for outline in &outline_sprites {
         assert!(outline.transform.translation.z < lowest_glyph);
     }
+}
+
+#[test]
+fn text_wider_than_its_max_width_wraps_onto_more_lines() {
+    let (mut app, font): (App, Handle<ImageFont>) =
+        initialize_app_with_font("example_font.image_font.ron");
+    wait_until_loaded(&mut app, &font);
+    let entity = app
+        .world_mut()
+        .spawn((
+            ImageFontText::default()
+                .text("aa bb")
+                .font(font)
+                .font_height(24.0)
+                .max_width(25.0),
+            ImageFontSpriteText::default().anchor(Anchor::TOP_LEFT),
+        ))
+        .id();
+    app.update();
+
+    let (glyph_sprites, _) = sprites(&app, entity);
+    let positions: Vec<_> = glyph_sprites
+        .iter()
+        .map(|glyph| glyph.transform.translation.truncate())
+        .collect();
+
+    // The monospace glyphs are 5 by 12 pixels, scaled to 10 by 24. The space
+    // at the wrap is left out, and "bb" starts the second line.
+    assert_eq!(positions.len(), 4);
+    assert_eq!(positions[1] - positions[0], Vec2::new(10.0, 0.0));
+    assert_eq!(positions[2] - positions[0], Vec2::new(0.0, -24.0));
+    assert_eq!(positions[3] - positions[2], Vec2::new(10.0, 0.0));
 }
 
 #[test]

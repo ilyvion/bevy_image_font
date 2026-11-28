@@ -24,11 +24,13 @@ use bevy_reflect::{Reflect, prelude::ReflectDefault};
 use derive_setters::Setters;
 
 mod letter_spacing;
+mod long_word_wrap;
 #[cfg(any(feature = "rendered", feature = "atlas_sprites"))]
 mod render_context;
 mod scaling_mode;
 
 pub use letter_spacing::*;
+pub use long_word_wrap::*;
 pub use scaling_mode::*;
 
 pub mod loader;
@@ -351,7 +353,8 @@ pub struct ImageFontText {
     ///
     /// Each `\n` (or `\r\n`) starts a new line at the left edge of the text,
     /// one line height (see [`ImageFont::line_height`]) below the previous
-    /// line. The text's anchor positions the block of lines as a whole.
+    /// line, as does each wrap at [`Self::max_width`]. The text's anchor
+    /// positions the block of lines as a whole.
     pub text: String,
     /// The handle to the [`ImageFont`] used to render this text. The font's
     /// texture and atlas mapping determine how characters are displayed.
@@ -368,6 +371,25 @@ pub struct ImageFontText {
     /// When `None`, or when the font has no glyph for this character either,
     /// the font's [`ImageFont::fallback_character`] is used.
     pub fallback_character: Option<char>,
+    /// If set, lines wider than this are wrapped: each line is broken at the
+    /// last whitespace before the word that would make it wider, and that
+    /// word starts the next line. The whitespace at a wrap is left out.
+    /// Words that are wider than this on a line of their own are handled as
+    /// [`Self::long_word_wrap`] says.
+    ///
+    /// The width is that of the text as drawn, with [`Self::font_height`]
+    /// applied: world units for sprite text and pixels of the image for
+    /// pre-rendered text. A line's width is the sum of its characters'
+    /// advances, so a glyph that extends past its advance can extend past
+    /// the maximum width.
+    ///
+    /// When `None`, lines are only broken at newlines.
+    pub max_width: Option<f32>,
+    /// What happens to a word that is wider than [`Self::max_width`] on a
+    /// line of its own. Without a `max_width`, this has no effect.
+    ///
+    /// The default value is [`LongWordWrap::Break`].
+    pub long_word_wrap: LongWordWrap,
 }
 
 /// Marks any text where the underlying [`ImageFont`] asset has changed as

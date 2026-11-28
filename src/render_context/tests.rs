@@ -10,6 +10,7 @@ use crate::tests::utils::{
 
 #[cfg(feature = "atlas_sprites")]
 mod sprites;
+mod wrapping;
 
 #[test]
 fn render_context_creation() {
@@ -142,6 +143,7 @@ impl<'app> RenderContextTester<'app> {
             font: handle.clone(),
             font_height: None,
             fallback_character: None,
+            ..ImageFontText::default()
         };
 
         let image_font_assets = app.world().resource::<Assets<ImageFont>>();

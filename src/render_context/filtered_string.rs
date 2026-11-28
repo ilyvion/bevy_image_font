@@ -26,6 +26,7 @@
 //! order of the valid characters.
 
 use std::fmt;
+use std::ops::Range;
 
 use bevy_platform::collections::HashMap;
 
@@ -93,13 +94,20 @@ impl<'map, S: AsRef<str>> FilteredString<'map, S> {
     /// # Returns
     /// An iterator that yields characters retained by the filter.
     pub(crate) fn filtered_chars(&self) -> impl Iterator<Item = char> + '_ {
-        self.string.as_ref().chars().filter_map(|character| {
-            if self.atlas_character_map.contains_key(&character) {
-                Some(character)
-            } else {
-                self.fallback_character
-            }
-        })
+        self.string
+            .as_ref()
+            .chars()
+            .filter_map(|character| self.filter(character))
+    }
+
+    /// Returns `character` if it is in the `atlas_character_map`, and
+    /// otherwise the fallback character, if any.
+    pub(crate) fn filter(&self, character: char) -> Option<char> {
+        if self.atlas_character_map.contains_key(&character) {
+            Some(character)
+        } else {
+            self.fallback_character
+        }
     }
 
     /// Returns an iterator over the characters of the input string that are
@@ -119,6 +127,23 @@ impl<'map, S: AsRef<str>> FilteredString<'map, S> {
     #[inline]
     pub(crate) fn is_empty(&self) -> bool {
         self.filtered_chars().next().is_none()
+    }
+}
+
+impl<'text> FilteredString<'_, &'text str> {
+    /// Returns the input string.
+    pub(crate) fn as_str(&self) -> &'text str {
+        self.string
+    }
+
+    /// Returns the part of the input string in the byte `range`, filtered the
+    /// same way.
+    pub(crate) fn substring(&self, range: Range<usize>) -> Self {
+        Self::new(
+            &self.string[range],
+            self.atlas_character_map,
+            self.fallback_character,
+        )
     }
 }
 
