@@ -88,7 +88,7 @@ impl Plugin for AtlasSpritesPlugin {
 #[derive(Debug, Clone, Reflect, Default, Component, Setters)]
 #[reflect(Component, Default, Debug)]
 #[setters(into)]
-#[require(ImageFontText, Visibility)]
+#[require(ImageFontText, Transform, Visibility)]
 #[non_exhaustive]
 pub struct ImageFontSpriteText {
     /// The alignment point of the text relative to its position. For example,

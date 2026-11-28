@@ -289,6 +289,40 @@ fn glyph_global_transforms_are_up_to_date_in_the_frame_they_are_set_up() {
 }
 
 #[test]
+fn glyphs_of_text_spawned_without_a_transform_follow_the_text_transform() {
+    let (mut app, font): (App, Handle<ImageFont>) = initialize_app_with_font("bmf.txt.fnt");
+    app.add_plugins(bevy_transform::TransformPlugin);
+    wait_until_loaded(&mut app, &font);
+
+    let entity = app
+        .world_mut()
+        .spawn((
+            ImageFontText::default().text("AV").font(font),
+            ImageFontSpriteText::default(),
+        ))
+        .id();
+    app.update();
+
+    let parent_transform = Transform::from_xyz(100.0, 50.0, 0.0);
+    *app.world_mut()
+        .get_mut::<Transform>(entity)
+        .expect("sprite text requires a Transform") = parent_transform;
+    app.update();
+
+    let world = app.world();
+    let sprites = &world.get::<ImageFontTextData>(entity).unwrap().sprites;
+    assert_eq!(sprites.len(), 2);
+    for &sprite in sprites {
+        let transform = world.get::<Transform>(sprite).unwrap();
+        let global_transform = world.get::<GlobalTransform>(sprite).unwrap();
+        assert_eq!(
+            *global_transform,
+            GlobalTransform::from(parent_transform) * *transform
+        );
+    }
+}
+
+#[test]
 fn removing_the_sprite_text_despawns_its_sprites() {
     let (mut app, entity) = spawn_text(
         "tests/channels_outline.txt.fnt",
