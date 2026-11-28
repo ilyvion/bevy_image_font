@@ -107,7 +107,7 @@ See examples for more details:
 
 #### Note on Pixel Accuracy
 
-Bevy anchors sprites at the center by default, which may cause odd-dimensioned sprites to appear blurry. To avoid this, use non-`Center` anchors like `Anchor::TopLeft` or adjust sprite translations. Refer to the [rendered sprite example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/rendered_sprite.rs) for details.
+Text renders crisp when its edges lie on whole pixels. `ImageFontSpriteText` snaps its glyphs to whole pixels, and `ImageFontPreRenderedText` moves its `Anchor` to the nearest whole pixel of its image, unless its `pixel_snap` is turned off. Both assume the text entity itself is at a whole-pixel position and isn't scaled by its `Transform`. Refer to the [rendered sprite example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/rendered_sprite.rs) for details.
 
 ### Optional Features
 

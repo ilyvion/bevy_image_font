@@ -16,7 +16,7 @@ use bevy_color::{Color, ColorToPacked as _, LinearRgba, Srgba};
 use bevy_ecs::{
     change_detection::{DetectChangesMut as _, Mut},
     component::Component,
-    query::{Changed, Or, With},
+    query::{Changed, Or},
     reflect::ReflectComponent,
     resource::Resource,
     schedule::IntoScheduleConfigs as _,
@@ -124,6 +124,15 @@ pub struct ImageFontPreRenderedText {
     ///
     /// The default value is `LetterSpacing::Pixel(0)`.
     pub letter_spacing: LetterSpacing,
+
+    /// Whether the entity's [`Anchor`] is moved to the nearest whole pixel of
+    /// the rendered image, so the image's edges lie on whole units whenever
+    /// the entity's translation does. An image edge between two pixels makes
+    /// the text render blurry. An anchor halfway between two pixels moves the
+    /// image toward the bottom left, as `ImageFontSpriteText` glyphs do.
+    ///
+    /// The default value is `true`.
+    pub pixel_snap: bool,
 }
 
 impl Default for ImageFontPreRenderedText {
@@ -132,6 +141,7 @@ impl Default for ImageFontPreRenderedText {
             color: Color::WHITE,
             outline_color: None,
             letter_spacing: LetterSpacing::default(),
+            pixel_snap: true,
         }
     }
 }
@@ -367,11 +377,14 @@ fn render_text_to_image_holder<'borrow>(
             default_sampler,
         ) {
             Ok(RenderedText { image, line_box }) => {
+                let image_size = image.size();
                 store_rendered_image(image, image_handle_holder, rendered_image, images);
                 if let Some(mut line_box_anchor) = line_box_anchor
-                    && line_box_anchor.line_box != line_box
+                    && (line_box_anchor.line_box != line_box
+                        || line_box_anchor.image_size != image_size)
                 {
                     line_box_anchor.line_box = line_box;
+                    line_box_anchor.image_size = image_size;
                 }
             }
             Err(ImageFontRenderError::MissingImageFontAsset) => {
@@ -401,6 +414,8 @@ pub(crate) struct LineBoxAnchor {
     /// The line box, in fractions of the image's size from its top-left
     /// corner.
     line_box: Rect,
+    /// The size of the image in pixels, or zero before the text is rendered.
+    image_size: UVec2,
     /// The anchor of the line box.
     anchor: Anchor,
     /// The anchor last set on the entity's [`Anchor`], if any.
@@ -411,6 +426,7 @@ impl Default for LineBoxAnchor {
     fn default() -> Self {
         Self {
             line_box: UNIT_RECT,
+            image_size: UVec2::ZERO,
             anchor: Anchor::default(),
             image_anchor: None,
         }
@@ -447,29 +463,59 @@ impl LineBoxAnchor {
             },
         ))
     }
+
+    /// The [`image_anchor`](Self::image_anchor) moved to the nearest whole
+    /// pixel of the image. An anchor halfway between two pixels moves to the
+    /// one toward the top right, which moves the image toward the bottom
+    /// left. An axis along which the image has no pixels yet is left as is.
+    fn snapped_image_anchor(&self) -> Anchor {
+        let anchor = self.image_anchor().0;
+        let size = self.image_size.as_vec2();
+        // Anchors are relative to the image's center, pixels to its bottom left.
+        let snapped = ((anchor + 0.5) * size + 0.5).floor() / size - 0.5;
+
+        Anchor(Vec2::new(
+            if self.image_size.x == 0 {
+                anchor.x
+            } else {
+                snapped.x
+            },
+            if self.image_size.y == 0 {
+                anchor.y
+            } else {
+                snapped.y
+            },
+        ))
+    }
 }
 
 /// System that sets the [`Anchor`] of each [`ImageFontPreRenderedText`] so its
-/// line box, rather than its image, is anchored. See [`LineBoxAnchor`].
+/// line box, rather than its image, is anchored, snapped to a whole pixel of
+/// the image when [`ImageFontPreRenderedText::pixel_snap`] is set.
 #[expect(
     private_interfaces,
     reason = "Systems are only `pub` for the sake of allowing dependent crates to use them for ordering"
 )]
 pub fn anchor_line_boxes(
     mut query: Query<
-        (&mut Anchor, &mut LineBoxAnchor),
-        (
-            With<ImageFontPreRenderedText>,
-            Or<(Changed<Anchor>, Changed<LineBoxAnchor>)>,
-        ),
+        (&ImageFontPreRenderedText, &mut Anchor, &mut LineBoxAnchor),
+        Or<(
+            Changed<Anchor>,
+            Changed<LineBoxAnchor>,
+            Changed<ImageFontPreRenderedText>,
+        )>,
     >,
 ) {
-    for (mut anchor, mut line_box_anchor) in &mut query {
+    for (pre_rendered_text, mut anchor, mut line_box_anchor) in &mut query {
         let line_box_anchor = line_box_anchor.bypass_change_detection();
         if line_box_anchor.image_anchor != Some(*anchor) {
             line_box_anchor.anchor = *anchor;
         }
-        let image_anchor = line_box_anchor.image_anchor();
+        let image_anchor = if pre_rendered_text.pixel_snap {
+            line_box_anchor.snapped_image_anchor()
+        } else {
+            line_box_anchor.image_anchor()
+        };
         line_box_anchor.image_anchor = Some(image_anchor);
         anchor.set_if_neq(image_anchor);
     }
@@ -1546,7 +1592,7 @@ mod tests {
             LineBoxAnchor {
                 line_box: Rect::new(0.25, 0.125, 0.75, 0.875),
                 anchor,
-                image_anchor: None,
+                ..LineBoxAnchor::default()
             }
             .image_anchor()
         };
@@ -1568,24 +1614,140 @@ mod tests {
         let line_box_anchor = LineBoxAnchor {
             line_box: UNIT_RECT,
             anchor,
-            image_anchor: None,
+            ..LineBoxAnchor::default()
         };
 
         assert_eq!(line_box_anchor.image_anchor(), anchor);
     }
 
+    fn snapped_image_anchor(image_size: UVec2, anchor: Anchor) -> Anchor {
+        LineBoxAnchor {
+            image_size,
+            anchor,
+            ..LineBoxAnchor::default()
+        }
+        .snapped_image_anchor()
+    }
+
+    #[test]
+    fn snapped_image_anchor_moves_half_pixels_toward_the_top_right() {
+        // The center of a 9×7 image is at pixel (4.5, 3.5), which snaps to (5, 4).
+        assert_eq!(
+            snapped_image_anchor(UVec2::new(9, 7), Anchor::CENTER),
+            Anchor(Vec2::new(5. / 9. - 0.5, 4. / 7. - 0.5))
+        );
+    }
+
+    #[test]
+    fn snapped_image_anchor_rounds_to_the_nearest_pixel() {
+        // Pixel (3.7, 7.2) of a 10×10 image snaps to (4, 7).
+        let anchor = Anchor(Vec2::new(0.37 - 0.5, 0.72 - 0.5));
+        let snapped = snapped_image_anchor(UVec2::new(10, 10), anchor);
+
+        assert!(
+            snapped.0.abs_diff_eq(Vec2::new(-0.1, 0.2), 1e-6),
+            "{}",
+            snapped.0
+        );
+    }
+
+    #[test]
+    fn snapped_image_anchor_keeps_anchors_on_whole_pixels() {
+        let size = UVec2::new(10, 36);
+        for anchor in [Anchor::CENTER, Anchor::TOP_LEFT, Anchor::BOTTOM_RIGHT] {
+            assert_eq!(snapped_image_anchor(size, anchor), anchor);
+        }
+    }
+
+    #[test]
+    fn snapped_image_anchor_keeps_anchor_of_image_not_rendered_yet() {
+        assert_eq!(
+            snapped_image_anchor(UVec2::ZERO, Anchor::CENTER),
+            Anchor::CENTER
+        );
+    }
+
     fn spawn_bmfont_sprite_text(text: &str, anchor: Anchor) -> (App, Entity) {
+        spawn_bmfont_sprite_text_with(text, anchor, ImageFontPreRenderedText::default(), None)
+    }
+
+    fn spawn_bmfont_sprite_text_with(
+        text: &str,
+        anchor: Anchor,
+        pre_rendered_text: ImageFontPreRenderedText,
+        font_height: Option<f32>,
+    ) -> (App, Entity) {
         let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let mut image_font_text = ImageFontText::default().text(text).font(font);
+        image_font_text.font_height = font_height;
         let entity = app
             .world_mut()
-            .spawn((
-                ImageFontPreRenderedText::default(),
-                ImageFontText::default().text(text).font(font),
-                anchor,
-            ))
+            .spawn((pre_rendered_text, image_font_text, anchor))
             .id();
         app.update();
         (app, entity)
+    }
+
+    #[test]
+    fn pixel_snap_moves_a_centered_odd_sized_image_onto_whole_pixels() {
+        // "." renders into a 9×36 image, whose center is half a pixel from a
+        // whole one horizontally.
+        let (app, entity) = spawn_bmfont_sprite_text(".", Anchor::CENTER);
+
+        assert_eq!(anchor(&app, entity), Vec2::new(5. / 9. - 0.5, 0.));
+    }
+
+    #[test]
+    fn pixel_snap_snaps_the_line_box_anchor_in_the_scaled_image() {
+        // At a font height of 54, "j" renders 13 pixels wide, and the left of
+        // its line box lies at 2/9 of that, 2.89 pixels, which snaps to 3.
+        let (app, entity) = spawn_bmfont_sprite_text_with(
+            "j",
+            Anchor::TOP_LEFT,
+            ImageFontPreRenderedText::default(),
+            Some(54.0),
+        );
+        let world = app.world();
+        let image = &world.get::<Sprite>(entity).unwrap().image;
+        let image = world.resource::<Assets<Image>>().get(image).unwrap();
+        assert_eq!(image.size(), UVec2::new(13, 54));
+
+        assert!(
+            anchor(&app, entity).abs_diff_eq(Vec2::new(3. / 13. - 0.5, 0.5), 1e-6),
+            "{}",
+            anchor(&app, entity)
+        );
+    }
+
+    #[test]
+    fn disabled_pixel_snap_keeps_the_anchor_between_pixels() {
+        let (app, entity) = spawn_bmfont_sprite_text_with(
+            ".",
+            Anchor::CENTER,
+            ImageFontPreRenderedText::default().pixel_snap(false),
+            None,
+        );
+
+        assert_eq!(anchor(&app, entity), Anchor::CENTER.0);
+    }
+
+    #[test]
+    fn toggling_pixel_snap_anchors_the_text_again() {
+        let (mut app, entity) = spawn_bmfont_sprite_text(".", Anchor::CENTER);
+
+        app.world_mut()
+            .get_mut::<ImageFontPreRenderedText>(entity)
+            .unwrap()
+            .pixel_snap = false;
+        app.update();
+        assert_eq!(anchor(&app, entity), Anchor::CENTER.0);
+
+        app.world_mut()
+            .get_mut::<ImageFontPreRenderedText>(entity)
+            .unwrap()
+            .pixel_snap = true;
+        app.update();
+        assert_eq!(anchor(&app, entity), Vec2::new(5. / 9. - 0.5, 0.));
     }
 
     fn anchor(app: &App, entity: Entity) -> Vec2 {

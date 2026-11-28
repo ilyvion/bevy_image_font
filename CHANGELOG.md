@@ -32,9 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Fonts get theirs from the new optional `fallback_character` field of `.image_font.ron` files, e.g. `fallback_character: '?'`, or from the new `ImageFontLoaderSettings::fallback_character` in a `.meta` file, which works for BMFont fonts and overrides a RON file's. It is stored in the new `ImageFont::fallback_character`. A fallback character the font has no glyph for fails to load with the new `ImageFontLoadError::UnknownFallbackCharacter` error.
   - The new `ImageFontText::fallback_character` sets a text's own fallback character, overriding the font's. A text fallback character the font has no glyph for is ignored, and the font's is used.
 - A warning is logged the first time each character a font has no glyph for is drawn with that font, naming the font, the character and the text. Before, these characters disappeared from the text with no message.
+- `ImageFontPreRenderedText` snaps to whole pixels, like `ImageFontSpriteText`: the new `pixel_snap` field, on by default, moves the entity's `Anchor` to the nearest whole pixel of the rendered image. Text at a whole-pixel position, such as odd-width text with a centered anchor, now renders crisp without shifting it by half a pixel yourself. Set `pixel_snap` to `false` to keep the anchor exactly where you put it.
 
 ### Changed
 
+- `ImageFontPreRenderedText` whose anchor lies between two pixels of its image, such as a centered anchor on text an odd number of pixels wide or tall, is now drawn up to half a pixel further down and to the left, because of the new `pixel_snap`. If you shifted such text by half a pixel to make it render crisp, remove that shift, or set `pixel_snap` to `false`.
 - `ImageFontPreRenderedText` and `ImageFontPreRenderedUiText` now draw changed text into the image they already show when the new text's image has the same size and sampler, instead of creating a new image every time the text changes. This makes text that changes often without changing size, such as a score or a timer, cheaper to update. Anything else that uses the same image handle, such as another sprite you gave a copy of it, now shows the new text too. If you set your own image on the `Sprite` or `ImageNode`, the next change to the text renders into a new image and leaves yours alone.
 
 ### Fixed

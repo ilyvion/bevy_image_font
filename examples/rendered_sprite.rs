@@ -7,12 +7,11 @@
 )]
 
 use bevy::prelude::*;
-use bevy::sprite::Anchor;
 use bevy_asset_loader::prelude::AssetCollectionApp as _;
 use bevy_image_font::rendered::ImageFontPreRenderedText;
 use bevy_image_font::{ImageFontPlugin, ImageFontText};
 
-use crate::common::{DemoAssets, FONT_WIDTH, TEXT};
+use crate::common::{DemoAssets, TEXT};
 
 mod common;
 
@@ -29,12 +28,12 @@ fn main() {
 ///
 /// This system creates two text entities:
 /// 1. A text entity rendered at a scaled-up height for demonstration purposes.
-/// 2. A text entity rendered at its native height, demonstrating pixel-perfect
-///    alignment.
+/// 2. A text entity rendered at its native height.
 ///
-/// The first entity shows how to shift the position by 0.5 pixels to align with
-/// pixel boundaries. The second demonstrates the use of an anchor to achieve
-/// proper alignment.
+/// Both are centered on whole pixels. An image an odd number of pixels wide or
+/// tall has its center between two pixels, but
+/// `ImageFontPreRenderedText::pixel_snap`, which is on by default, moves the
+/// anchor onto a whole pixel so the text renders crisp and pixel-perfect.
 fn spawn_text(mut commands: Commands, assets: Res<DemoAssets>) {
     commands.spawn(Camera2d);
 
@@ -44,31 +43,12 @@ fn spawn_text(mut commands: Commands, assets: Res<DemoAssets>) {
             .text(TEXT)
             .font(assets.example.clone())
             .font_height(36.0),
-        // Our font is 45 pixels wide per character, and with an odd number of characters, the
-        // text aligns to the middle of a pixel, causing imperfect rendering. Shifting the
-        // position by 0.5 pixels ensures alignment to pixel boundaries, resulting in crisp,
-        // pixel-perfect rendering.
-        Transform::from_translation(Vec3::new(0.5, 0., 0.)),
     ));
     commands.spawn((
         ImageFontPreRenderedText::default(),
         ImageFontText::default()
             .text(TEXT)
             .font(assets.example.clone()),
-        // Instead of shifting the character by 0.5 pixels when the text lands in the middle of
-        // a pixel, we can anchor the sprite to an edge and move it by a whole number of pixels.
-        // To center it with the text above, we shift it left by half its width.
-        Anchor::CENTER_LEFT,
-        Sprite::default(),
-        #[expect(
-            clippy::cast_precision_loss,
-            reason = "the magnitude of the numbers we're working on here are too small to lose \
-            anything"
-        )]
-        Transform::from_translation(Vec3::new(
-            -((TEXT.chars().count() * FONT_WIDTH / 2) as f32),
-            40.,
-            0.,
-        )),
+        Transform::from_translation(Vec3::new(0., 40., 0.)),
     ));
 }
