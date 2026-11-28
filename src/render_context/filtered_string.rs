@@ -8,7 +8,8 @@
 //! and efficient abstraction for working with strings filtered according to a
 //! predefined character map. This is particularly useful in scenarios where
 //! only a subset of characters are supported, such as rendering text with an
-//! `ImageFont`.
+//! `ImageFont`. Unsupported characters are left out, or replaced with a
+//! fallback character.
 //!
 //! # Key Features
 //! - **Efficient Filtering:** Filters strings without unnecessary allocations,
@@ -21,22 +22,22 @@
 //! # Usage
 //! This module is typically used in conjunction with image font rendering
 //! systems, where only characters supported by the font's atlas are allowed. It
-//! ensures unsupported characters are ignored while preserving the order of the
-//! valid characters.
+//! ensures unsupported characters are ignored or replaced while preserving the
+//! order of the valid characters.
 
 use std::fmt;
 
 use bevy_platform::collections::HashMap;
 
-use crate::{ImageFont, ImageFontCharacter};
+use crate::{ImageFont, ImageFontCharacter, ImageFontText};
 
 /// A wrapper type for filtering characters from a string based on a character
 /// map.
 ///
 /// This type allows you to filter out characters from a string that do not
-/// exist in the given `atlas_character_map`. It provides a reusable abstraction
-/// for working with filtered strings efficiently, avoiding unnecessary
-/// allocations.
+/// exist in the given `atlas_character_map`, or replace them with a fallback
+/// character. It provides a reusable abstraction for working with filtered
+/// strings efficiently, avoiding unnecessary allocations.
 #[derive(Debug)]
 pub(crate) struct FilteredString<'map, S: AsRef<str>> {
     /// The input string to be filtered.
@@ -52,6 +53,10 @@ pub(crate) struct FilteredString<'map, S: AsRef<str>> {
     /// filtering. Only characters present as keys in this map will be included
     /// in the filtered output.
     atlas_character_map: &'map HashMap<char, ImageFontCharacter>,
+
+    /// The character that replaces each character of `string` that is not in
+    /// `atlas_character_map`. When `None`, those characters are left out.
+    fallback_character: Option<char>,
 }
 
 impl<'map, S: AsRef<str>> FilteredString<'map, S> {
@@ -61,6 +66,8 @@ impl<'map, S: AsRef<str>> FilteredString<'map, S> {
     /// - `string`: The input string to be filtered.
     /// - `atlas_character_map`: A reference to a character map that determines
     ///   which characters are retained.
+    /// - `fallback_character`: The character that replaces characters not in
+    ///   `atlas_character_map`, or `None` to leave them out.
     ///
     /// # Returns
     /// A `FilteredString` instance that can produce iterators over the filtered
@@ -68,25 +75,40 @@ impl<'map, S: AsRef<str>> FilteredString<'map, S> {
     pub(crate) fn new(
         string: S,
         atlas_character_map: &'map HashMap<char, ImageFontCharacter>,
+        fallback_character: Option<char>,
     ) -> Self {
         Self {
             string,
             atlas_character_map,
+            fallback_character,
         }
     }
 
     /// Returns an iterator over the filtered characters.
     ///
-    /// This method filters the input string to include only characters that
-    /// exist in the `atlas_character_map`.
+    /// This method yields the characters of the input string that exist in the
+    /// `atlas_character_map`, with the fallback character, if any, in place of
+    /// each character that doesn't.
     ///
     /// # Returns
     /// An iterator that yields characters retained by the filter.
     pub(crate) fn filtered_chars(&self) -> impl Iterator<Item = char> + '_ {
+        self.string.as_ref().chars().filter_map(|character| {
+            if self.atlas_character_map.contains_key(&character) {
+                Some(character)
+            } else {
+                self.fallback_character
+            }
+        })
+    }
+
+    /// Returns an iterator over the characters of the input string that are
+    /// not in the `atlas_character_map`, in string order.
+    pub(crate) fn missing_chars(&self) -> impl Iterator<Item = char> + '_ {
         self.string
             .as_ref()
             .chars()
-            .filter(|character| self.atlas_character_map.contains_key(character))
+            .filter(|character| !self.atlas_character_map.contains_key(character))
     }
 
     /// Checks if the filtered string is empty.
@@ -110,25 +132,40 @@ impl<S: AsRef<str>> fmt::Display for FilteredString<'_, S> {
 }
 
 impl ImageFont {
-    /// Filters a string to include only characters present in the font's
-    /// character map.
+    /// Splits the text of `image_font_text` into lines and filters each line
+    /// to the characters the font supports.
     ///
-    /// This function returns a [`FilteredString`] containing only the
-    /// characters from the input string that exist in the font's
-    /// `atlas_character_map`. It ensures that unsupported characters are
-    /// excluded during rendering.
-    ///
-    /// # Parameters
-    /// - `string`: The input string to filter.
-    ///
-    /// # Returns
-    /// A `FilteredString` returning only characters supported by the font.
+    /// The text is split at every `\n`, and a `\r` directly before it is
+    /// dropped. Characters the font doesn't support are replaced with
+    /// [`Self::fallback_character_for`] the text, or left out if there is
+    /// none.
     ///
     /// # Notes
     /// This function requires either the `rendered` or `atlas_sprites` feature
     /// to be enabled.
-    pub(super) fn filter_string<S: AsRef<str>>(&self, string: S) -> FilteredString<'_, S> {
-        FilteredString::new(string, &self.atlas_character_map)
+    pub(crate) fn filter_lines<'text>(
+        &'text self,
+        image_font_text: &'text ImageFontText,
+    ) -> impl Iterator<Item = FilteredString<'text, &'text str>> {
+        let fallback_character = self.fallback_character_for(image_font_text);
+        image_font_text.text.split('\n').map(move |line| {
+            FilteredString::new(
+                line.strip_suffix('\r').unwrap_or(line),
+                &self.atlas_character_map,
+                fallback_character,
+            )
+        })
+    }
+
+    /// Returns the character drawn in place of characters of `image_font_text`
+    /// that the font doesn't support: the text's
+    /// [`ImageFontText::fallback_character`] if the font has it, and otherwise
+    /// the font's [`ImageFont::fallback_character`] if the font has it.
+    pub(crate) fn fallback_character_for(&self, image_font_text: &ImageFontText) -> Option<char> {
+        [image_font_text.fallback_character, self.fallback_character]
+            .into_iter()
+            .flatten()
+            .find(|character| self.atlas_character_map.contains_key(character))
     }
 }
 

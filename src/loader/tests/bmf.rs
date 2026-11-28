@@ -4,8 +4,11 @@ use bevy_image::{Image, TextureAtlasLayout};
 use bevy_math::{URect, UVec2, Vec2};
 
 use crate::ImageFont;
-use crate::loader::BmFontLoadError;
-use crate::tests::utils::{initialize_app_with_font, wait_until_failed, wait_until_loaded};
+use crate::loader::{BmFontLoadError, ImageFontLoadError};
+use crate::tests::utils::{
+    initialize_app_with_font, initialize_app_with_font_and_settings, wait_until_failed,
+    wait_until_loaded,
+};
 
 /// Loads the font at `path` and returns the first pixel of the texture each of
 /// `characters` is drawn from, along with that texture's index.
@@ -461,4 +464,48 @@ fn packed_bmfont_output_draws_white_glyphs_from_four_textures() {
             "{character:?} has no visible pixels"
         );
     }
+}
+
+#[test]
+fn fallback_character_is_loaded_from_loader_settings() {
+    let (mut app, handle): (App, Handle<ImageFont>) =
+        initialize_app_with_font_and_settings("bmf.txt.fnt", |settings| {
+            settings.fallback_character = Some('?');
+        });
+
+    wait_until_loaded(&mut app, &handle);
+
+    let font = app
+        .world()
+        .resource::<Assets<ImageFont>>()
+        .get(&handle)
+        .expect("font is loaded");
+    assert_eq!(font.fallback_character, Some('?'));
+}
+
+#[test]
+fn fallback_character_the_font_has_no_glyph_for_fails_to_load() {
+    let (mut app, handle): (App, Handle<ImageFont>) =
+        initialize_app_with_font_and_settings("bmf.txt.fnt", |settings| {
+            settings.fallback_character = Some('\u{E000}');
+        });
+
+    let error = wait_until_failed(&mut app, &handle);
+
+    let AssetLoadError::AssetLoaderError(ref loader_error) = error else {
+        panic!("expected a loader error, got {error}");
+    };
+    let bmf_error = loader_error
+        .error()
+        .downcast_ref::<BmFontLoadError>()
+        .expect("the loader error is a BmFontLoadError");
+    assert!(
+        matches!(
+            *bmf_error,
+            BmFontLoadError::ImageFontLoadError(ImageFontLoadError::UnknownFallbackCharacter(
+                '\u{E000}'
+            ))
+        ),
+        "{bmf_error:?}"
+    );
 }

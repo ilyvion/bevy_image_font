@@ -109,6 +109,37 @@ pub(crate) fn wait_until_failed<T: Asset>(app: &mut App, handle: &Handle<T>) -> 
 pub(crate) fn initialize_app_with_font(
     font_path: impl AsRef<Utf8Path>,
 ) -> (App, Handle<ImageFont>) {
+    let app = initialize_app();
+
+    // Verify that `ImageFont` is registered as an asset by attempting to load one
+    let asset_server = app.world().resource::<AssetServer>();
+
+    let handle: Handle<ImageFont> =
+        asset_server.load(font_path.as_ref().to_owned().into_std_path_buf());
+
+    (app, handle)
+}
+
+/// Like [`initialize_app_with_font`], but loads the font with the loader
+/// settings that `settings` makes from the defaults.
+pub(crate) fn initialize_app_with_font_and_settings(
+    font_path: impl AsRef<Utf8Path>,
+    settings: impl Fn(&mut loader::ImageFontLoaderSettings) + Send + Sync + 'static,
+) -> (App, Handle<ImageFont>) {
+    let app = initialize_app();
+
+    let handle: Handle<ImageFont> = app
+        .world()
+        .resource::<AssetServer>()
+        .load_builder()
+        .with_settings(settings)
+        .load(font_path.as_ref().to_owned().into_std_path_buf());
+
+    (app, handle)
+}
+
+/// Creates an app with the plugins needed to load and render image fonts.
+fn initialize_app() -> App {
     let mut app = App::new();
 
     app.add_plugins((
@@ -126,13 +157,7 @@ pub(crate) fn initialize_app_with_font(
         .init_asset::<TextureAtlasLayout>()
         .init_asset::<Image>();
 
-    // Verify that `ImageFont` is registered as an asset by attempting to load one
-    let asset_server = app.world().resource::<AssetServer>();
-
-    let handle: Handle<ImageFont> =
-        asset_server.load(font_path.as_ref().to_owned().into_std_path_buf());
-
-    (app, handle)
+    app
 }
 
 /// Asserts that `app` runs `system` in its `schedule`, as part of

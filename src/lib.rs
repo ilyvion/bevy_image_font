@@ -92,6 +92,9 @@ impl Plugin for ImageFontPlugin {
                 sync_texts_with_font_changes.in_set(ImageFontSystems),
             );
 
+        #[cfg(any(feature = "atlas_sprites", feature = "rendered"))]
+        app.init_resource::<ReportedMissingCharacters>();
+
         #[cfg(feature = "rendered")]
         app.add_plugins(rendered::RenderedPlugin);
 
@@ -148,6 +151,15 @@ pub struct ImageFont {
     /// let the outline and the inside of the glyphs be drawn in different
     /// colors. A missing or `None` entry means the texture has no outline.
     pub outline_layers: Vec<Option<ImageFontOutlineLayers>>,
+    /// The character drawn in place of characters the font has no glyph for,
+    /// in texts without a [`ImageFontText::fallback_character`] of their own.
+    /// It must be a character in `atlas_character_map`; otherwise it is
+    /// ignored.
+    ///
+    /// When `None`, characters the font has no glyph for are left out of the
+    /// text. Either way, a warning is logged the first time each such
+    /// character is drawn with the font.
+    pub fallback_character: Option<char>,
 }
 
 /// A font texture split into an outline layer and a glyph layer, so the
@@ -237,6 +249,7 @@ impl ImageFont {
             image_sampler,
             line_height: None,
             outline_layers: Vec::new(),
+            fallback_character: None,
         }
     }
 
@@ -349,6 +362,10 @@ pub struct ImageFontText {
     /// greater than zero.
     #[doc(alias = "line_height")]
     pub font_height: Option<f32>,
+    /// The character drawn in place of characters the font has no glyph for.
+    /// When `None`, or when the font has no glyph for this character either,
+    /// the font's [`ImageFont::fallback_character`] is used.
+    pub fallback_character: Option<char>,
 }
 
 /// Marks any text where the underlying [`ImageFont`] asset has changed as
@@ -397,6 +414,64 @@ fn log_font_not_loaded(image_font_text: &ImageFontText) {
             font.id(),
             image_font_text.text
         );
+    }
+}
+
+/// The characters a warning has been logged for by
+/// [`report_missing_characters`], with the font that has no glyph for them.
+#[cfg(any(feature = "atlas_sprites", feature = "rendered"))]
+#[derive(bevy_ecs::resource::Resource, Debug, Default)]
+pub(crate) struct ReportedMissingCharacters(HashSet<(AssetId<ImageFont>, char)>);
+
+/// Logs a warning for each character of `image_font_text`, and for its
+/// [`ImageFontText::fallback_character`], that `image_font` has no glyph for.
+/// Each character is warned about once per font, as recorded in `reported`.
+#[cfg(any(feature = "atlas_sprites", feature = "rendered"))]
+fn report_missing_characters(
+    image_font_text: &ImageFontText,
+    image_font: &ImageFont,
+    reported: &mut ReportedMissingCharacters,
+) {
+    let font_id = image_font_text.font.id();
+    let font_name = || {
+        image_font_text
+            .font
+            .path()
+            .map_or_else(|| font_id.to_string(), ToString::to_string)
+    };
+
+    if let Some(character) = image_font_text.fallback_character
+        && !image_font.atlas_character_map.contains_key(&character)
+        && reported.0.insert((font_id, character))
+    {
+        bevy_log::warn!(
+            "Image font {} has no glyph for {character:?}, the fallback character of text [{}]",
+            font_name(),
+            image_font_text.text
+        );
+    }
+
+    let fallback_character = image_font.fallback_character_for(image_font_text);
+    for line in image_font.filter_lines(image_font_text) {
+        for character in line.missing_chars() {
+            if !reported.0.insert((font_id, character)) {
+                continue;
+            }
+            if let Some(fallback_character) = fallback_character {
+                bevy_log::warn!(
+                    "Image font {} has no glyph for {character:?} in text [{}]; drawing \
+                     {fallback_character:?} in its place",
+                    font_name(),
+                    image_font_text.text
+                );
+            } else {
+                bevy_log::warn!(
+                    "Image font {} has no glyph for {character:?} in text [{}]; leaving it out",
+                    font_name(),
+                    image_font_text.text
+                );
+            }
+        }
     }
 }
 

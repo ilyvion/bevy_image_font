@@ -46,7 +46,8 @@ use crate::atlas_sprites::gizmos::ImageFontTextGizmoData;
 use crate::render_context::{RenderConfig, RenderContext};
 use crate::{
     ImageFont, ImageFontScalingMode, ImageFontSystems, ImageFontText, LetterSpacing,
-    log_font_not_loaded, sync_texts_with_font_changes,
+    ReportedMissingCharacters, log_font_not_loaded, report_missing_characters,
+    sync_texts_with_font_changes,
 };
 
 /// Internal plugin for conveniently organizing the code related to this
@@ -173,6 +174,7 @@ pub fn set_up_sprites(
     mut excess_sprites: ResMut<ExcessSprites>,
     image_fonts: Res<Assets<ImageFont>>,
     texture_atlas_layouts: Res<Assets<TextureAtlasLayout>>,
+    mut reported_missing_characters: ResMut<ReportedMissingCharacters>,
 ) {
     for (entity, image_font_text, image_font_sprite_text, mut image_font_text_data) in &mut query {
         let mut maybe_new_image_font_text_data = None;
@@ -202,6 +204,11 @@ pub fn set_up_sprites(
             );
             continue;
         };
+        report_missing_characters(
+            image_font_text,
+            image_font,
+            &mut reported_missing_characters,
+        );
 
         let Some(render_context) = RenderContext::new(
             image_font,

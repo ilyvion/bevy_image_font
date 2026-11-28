@@ -1,7 +1,10 @@
 use bevy::asset::io::VecReader;
 
 use super::*;
-use crate::tests::utils::{initialize_app_with_font, wait_until_failed, wait_until_loaded};
+use crate::tests::utils::{
+    initialize_app_with_font, initialize_app_with_font_and_settings, wait_until_failed,
+    wait_until_loaded,
+};
 
 #[test]
 fn test_image_font_loader_extensions() {
@@ -271,6 +274,7 @@ fn loader_settings_without_fields_use_the_defaults() {
         settings.image_sampler,
         ImageSampler::Descriptor(ImageSamplerDescriptor::nearest())
     );
+    assert_eq!(settings.fallback_character, None);
     #[cfg(feature = "bmf_charsets")]
     {
         assert_eq!(settings.bmf_ansi_code_page, 1252);
@@ -289,6 +293,88 @@ fn loader_settings_with_only_a_code_page_use_the_default_image_sampler() {
     );
     assert_eq!(settings.bmf_ansi_code_page, 1251);
     assert_eq!(settings.bmf_oem_code_page, 437);
+}
+
+#[tokio::test]
+async fn read_font_descriptor_reads_the_fallback_character() {
+    let descriptor = read_descriptor(
+        r#"(image: "font.png", layout: Automatic("AV?"), fallback_character: '?')"#,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(descriptor.fallback_character(), Some('?'));
+}
+
+#[tokio::test]
+async fn read_font_descriptor_defaults_to_no_fallback_character() {
+    let descriptor = read_descriptor(r#"(image: "font.png", layout: Automatic("AV"))"#)
+        .await
+        .unwrap();
+
+    assert_eq!(descriptor.fallback_character(), None);
+}
+
+/// Loads `path` with `fallback_character` in the loader settings and returns
+/// the loaded font's fallback character.
+fn loaded_fallback_character(path: &str, fallback_character: Option<char>) -> Option<char> {
+    let (mut app, handle): (bevy_app::App, bevy_asset::Handle<ImageFont>) =
+        initialize_app_with_font_and_settings(path, move |settings| {
+            settings.fallback_character = fallback_character;
+        });
+
+    wait_until_loaded(&mut app, &handle);
+
+    app.world()
+        .resource::<bevy_asset::Assets<ImageFont>>()
+        .get(&handle)
+        .expect("the font is loaded")
+        .fallback_character
+}
+
+#[test]
+fn fallback_character_is_loaded_from_ron() {
+    assert_eq!(
+        loaded_fallback_character("tests/fallback.image_font.ron", None),
+        Some('?')
+    );
+}
+
+#[test]
+fn fallback_character_from_loader_settings_overrides_the_ron_fallback_character() {
+    assert_eq!(
+        loaded_fallback_character("tests/fallback.image_font.ron", Some('#')),
+        Some('#')
+    );
+    assert_eq!(
+        loaded_fallback_character("example_font.image_font.ron", Some('#')),
+        Some('#')
+    );
+}
+
+#[test]
+fn fallback_character_the_font_has_no_glyph_for_fails_to_load() {
+    let (mut app, handle): (bevy_app::App, bevy_asset::Handle<ImageFont>) =
+        initialize_app_with_font_and_settings("example_font.image_font.ron", |settings| {
+            settings.fallback_character = Some('\u{E000}');
+        });
+
+    let error = wait_until_failed(&mut app, &handle);
+
+    let bevy_asset::AssetLoadError::AssetLoaderError(ref loader_error) = error else {
+        panic!("expected a loader error, got {error}");
+    };
+    let load_error = loader_error
+        .error()
+        .downcast_ref::<ImageFontLoadError>()
+        .expect("the loader error is an ImageFontLoadError");
+    assert!(
+        matches!(
+            *load_error,
+            ImageFontLoadError::UnknownFallbackCharacter('\u{E000}')
+        ),
+        "{load_error:?}"
+    );
 }
 
 #[test]

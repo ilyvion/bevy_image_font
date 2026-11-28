@@ -20,6 +20,7 @@
 - Manual specification of rectangles (including non-uniform sizes)
 - Line height, character advances, glyph offsets and kerning pairs (see `ImageFontDescriptor`)
 - Inline newlines in strings (`\n` or `\r\n`), with each line starting at the left edge
+- A fallback character drawn in place of characters the font has no glyph for, set per font (`fallback_character` in the font's RON file or its `.meta` loader settings) or per text (`ImageFontText::fallback_character`). Without one, those characters are left out. Either way, a warning is logged the first time each one is drawn with the font.
 - [`BMFont`](https://www.angelcode.com/products/bmfont/) fonts in text, XML or binary format (`.txt.fnt`, `.xml.fnt` or `.bin.fnt`), including kerning pairs, multiple texture pages, glyphs packed into a texture's color channels, and baked outlines that can be drawn in their own color with `outline_color`
 
 ### Planned Enhancements

@@ -39,8 +39,8 @@ use thiserror::Error;
 
 use crate::render_context::{RenderConfig, RenderContext};
 use crate::{
-    ImageFont, ImageFontSystems, ImageFontText, LetterSpacing, log_font_not_loaded,
-    sync_texts_with_font_changes,
+    ImageFont, ImageFontSystems, ImageFontText, LetterSpacing, ReportedMissingCharacters,
+    log_font_not_loaded, report_missing_characters, sync_texts_with_font_changes,
 };
 
 /// Internal plugin for conveniently organizing the code related to this
@@ -236,6 +236,7 @@ pub fn render_text_to_sprite(
     mut images: ResMut<Assets<Image>>,
     layouts: Res<Assets<TextureAtlasLayout>>,
     default_sampler: Res<DefaultSampler>,
+    mut reported_missing_characters: ResMut<ReportedMissingCharacters>,
 ) {
     render_text_to_image_holder(
         query
@@ -251,6 +252,7 @@ pub fn render_text_to_sprite(
         &mut images,
         &layouts,
         &default_sampler.0,
+        &mut reported_missing_characters,
     );
 }
 
@@ -275,6 +277,7 @@ pub fn render_text_to_image_node(
     mut images: ResMut<Assets<Image>>,
     layouts: Res<Assets<TextureAtlasLayout>>,
     default_sampler: Res<DefaultSampler>,
+    mut reported_missing_characters: ResMut<ReportedMissingCharacters>,
 ) {
     render_text_to_image_holder(
         query
@@ -290,6 +293,7 @@ pub fn render_text_to_image_node(
         &mut images,
         &layouts,
         &default_sampler.0,
+        &mut reported_missing_characters,
     );
 }
 
@@ -309,10 +313,13 @@ pub fn render_text_to_image_node(
 ///   used to store the newly rendered images.
 /// - `layouts`: A reference to the collection of texture atlas assets.
 /// - `default_sampler`: The sampler that [`ImageSampler::Default`] stands for.
+/// - `reported_missing_characters`: The characters already warned about as
+///   missing from their font.
 ///
 /// The function iterates over the provided items, renders the text for each
 /// [`ImageFontText`], and updates the corresponding [`ImageHandleHolder`] with
-/// the handle to the newly created image.
+/// the handle to the newly created image. Characters the font has no glyph for
+/// are warned about once per font.
 ///
 /// # Errors
 /// If text rendering fails for an item, the corresponding holder is not
@@ -331,9 +338,13 @@ fn render_text_to_image_holder<'borrow>(
     images: &mut Assets<Image>,
     layouts: &Assets<TextureAtlasLayout>,
     default_sampler: &ImageSamplerDescriptor,
+    reported_missing_characters: &mut ReportedMissingCharacters,
 ) {
     for (image_font_text, style, image_handle_holder) in font_text_to_image_iter {
         bevy_log::debug!("Rendering [{}]", image_font_text.text);
+        if let Some(image_font) = image_fonts.get(&image_font_text.font) {
+            report_missing_characters(image_font_text, image_font, reported_missing_characters);
+        }
         match render_text_to_image(
             image_font_text,
             style,
@@ -849,6 +860,7 @@ mod tests {
 
     use bevy_app::App;
     use bevy_color::palettes::css;
+    use bevy_ecs::system::RunSystemOnce as _;
     use bevy_log::Level;
     use image::RgbaImage;
 
@@ -878,6 +890,7 @@ mod tests {
             text: String::from(text),
             font: font.clone(),
             font_height,
+            fallback_character: None,
         };
         let image = render_bevy_image(app, &image_font_text, style)?;
         Ok(RgbaImage::from_raw(image.width(), image.height(), image.data.unwrap()).unwrap())
@@ -920,6 +933,7 @@ mod tests {
             text: String::from(text),
             font: font.clone(),
             font_height,
+            fallback_character: None,
         };
         render_bevy_image(app, &image_font_text, TextStyle::default()).unwrap()
     }
@@ -1311,6 +1325,141 @@ mod tests {
         assert_eq!(image.data.as_ref().unwrap()[..4], [255, 0, 0, 255]);
     }
 
+    /// A private-use character that the `BMFont` test font has no glyph for.
+    const MISSING: char = '\u{E000}';
+
+    /// Renders `image_font_text` in `font`.
+    fn render_text(
+        app: &App,
+        font: &Handle<ImageFont>,
+        image_font_text: ImageFontText,
+    ) -> RgbaImage {
+        let image = render_bevy_image(
+            app,
+            &image_font_text.font(font.clone()),
+            TextStyle::default(),
+        )
+        .unwrap();
+        RgbaImage::from_raw(image.width(), image.height(), image.data.unwrap()).unwrap()
+    }
+
+    #[test]
+    fn characters_the_font_has_no_glyph_for_are_left_out() {
+        let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+
+        assert_eq!(
+            render(&app, &font, &format!("A{MISSING}V"), None).unwrap(),
+            render(&app, &font, "AV", None).unwrap()
+        );
+    }
+
+    #[test]
+    fn characters_the_font_has_no_glyph_for_are_drawn_as_the_text_fallback_character() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        set_font_fallback_character(&mut app, &font, Some('?'));
+
+        assert_eq!(
+            render_text(
+                &app,
+                &font,
+                ImageFontText::default()
+                    .text(format!("A{MISSING}V"))
+                    .fallback_character('.')
+            ),
+            render(&app, &font, "A.V", None).unwrap()
+        );
+    }
+
+    #[test]
+    fn characters_the_font_has_no_glyph_for_are_drawn_as_the_font_fallback_character() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        set_font_fallback_character(&mut app, &font, Some('?'));
+        let expected = render(&app, &font, "A?V", None).unwrap();
+
+        assert_eq!(
+            render(&app, &font, &format!("A{MISSING}V"), None).unwrap(),
+            expected
+        );
+        assert_eq!(
+            render_text(
+                &app,
+                &font,
+                ImageFontText::default()
+                    .text(format!("A{MISSING}V"))
+                    .fallback_character(MISSING)
+            ),
+            expected
+        );
+    }
+
+    #[test]
+    fn text_of_only_missing_characters_is_drawn_as_fallback_characters() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        set_font_fallback_character(&mut app, &font, Some('?'));
+
+        assert_eq!(
+            render(&app, &font, &format!("{MISSING}{MISSING}"), None).unwrap(),
+            render(&app, &font, "??", None).unwrap()
+        );
+    }
+
+    fn set_font_fallback_character(
+        app: &mut App,
+        font: &Handle<ImageFont>,
+        fallback_character: Option<char>,
+    ) {
+        app.world_mut()
+            .resource_mut::<Assets<ImageFont>>()
+            .get_mut(font)
+            .unwrap()
+            .fallback_character = fallback_character;
+    }
+
+    /// The number of warnings logged while [`render_text_to_sprite`] runs once
+    /// on the current thread.
+    fn warnings_rendering(app: &mut App) -> usize {
+        levels_logged(|| {
+            app.world_mut()
+                .run_system_once(render_text_to_sprite)
+                .unwrap();
+        })
+        .iter()
+        .filter(|level| **level == Level::WARN)
+        .count()
+    }
+
+    #[test]
+    fn each_character_the_font_has_no_glyph_for_is_warned_about_once() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let mut spawn = |text: ImageFontText| {
+            app.world_mut()
+                .spawn((text.font(font.clone()), ImageFontPreRenderedText::default()));
+            warnings_rendering(&mut app)
+        };
+
+        assert_eq!(
+            spawn(ImageFontText::default().text(format!("A{MISSING}V{MISSING}"))),
+            1
+        );
+        assert_eq!(
+            spawn(ImageFontText::default().text(format!("{MISSING}A"))),
+            0
+        );
+        assert_eq!(
+            spawn(ImageFontText::default().text(format!("A\u{E001}\n{MISSING}\u{E002}"))),
+            2
+        );
+        assert_eq!(
+            spawn(
+                ImageFontText::default()
+                    .text("AV")
+                    .fallback_character('\u{E003}')
+            ),
+            1
+        );
+        assert_eq!(spawn(ImageFontText::default().text("AV")), 0);
+    }
+
     #[test]
     fn font_height_scales_the_whole_line() {
         let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
@@ -1623,6 +1772,7 @@ mod tests {
                 &mut Assets::default(),
                 &Assets::default(),
                 &ImageSamplerDescriptor::default(),
+                &mut ReportedMissingCharacters::default(),
             );
         });
         assert_eq!(sprite.image, Handle::default());

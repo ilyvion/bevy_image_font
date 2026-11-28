@@ -170,6 +170,7 @@ fn runs_without_ui_scale_resource() {
         text: String::from("Hello"),
         font: font_handle.clone(),
         font_height: None,
+        fallback_character: None,
     });
     app.update();
 
@@ -197,6 +198,7 @@ fn setup_app_system_state_and_entity() -> (
         text: String::from("Hello"),
         font: font_handle.clone(),
         font_height: Some(36.0),
+        fallback_character: None,
     });
 
     let system_state: SystemState<Query<Ref<ImageFontText>>> = SystemState::new(app.world_mut());

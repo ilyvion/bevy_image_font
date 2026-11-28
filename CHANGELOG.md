@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Multi-line text: each `\n` (or `\r\n`) in an `ImageFontText` starts a new line at the left edge, one line height below the previous one. This works for sprite text and pre-rendered text, and the text's anchor positions all its lines as one block. BMFont fonts space lines by the font's `lineHeight`, and `.image_font.ron` fonts by their `line_height`; fonts without one space lines by their tallest glyph in the text. See the `newlines` example. ([#16])
 - `ImageFontText`, `ImageFontSpriteText`, `ImageFontPreRenderedText`, `ImageFontPreRenderedUiText` and `ShowAtlasSpritesGizmos` are now reflected as components with defaults, so they can be used in scenes and edited in reflection-based inspectors.
 - Font `.meta` files can leave out `image_sampler` in the loader settings; it then defaults to `nearest`, the same as without a `.meta` file.
+- Fallback characters for characters a font has no glyph for, such as a typo, an unsupported accent or a character from the wrong code page. Text draws its fallback character in their place, and without one leaves them out as before. For sprite text and pre-rendered text:
+  - Fonts get theirs from the new optional `fallback_character` field of `.image_font.ron` files, e.g. `fallback_character: '?'`, or from the new `ImageFontLoaderSettings::fallback_character` in a `.meta` file, which works for BMFont fonts and overrides a RON file's. It is stored in the new `ImageFont::fallback_character`. A fallback character the font has no glyph for fails to load with the new `ImageFontLoadError::UnknownFallbackCharacter` error.
+  - The new `ImageFontText::fallback_character` sets a text's own fallback character, overriding the font's. A text fallback character the font has no glyph for is ignored, and the font's is used.
+- A warning is logged the first time each character a font has no glyph for is drawn with that font, naming the font, the character and the text. Before, these characters disappeared from the text with no message.
 
 ### Fixed
 

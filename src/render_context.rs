@@ -62,7 +62,8 @@ pub(crate) struct RenderContext<'assets> {
     /// construction because the cached values depend on it on changing.
     render_config: RenderConfig,
     /// The lines of the text, each filtered to include only supported
-    /// characters in the font atlas.
+    /// characters in the font atlas, with the fallback character in place of
+    /// unsupported ones.
     lines: Vec<FilteredString<'assets, &'assets str>>,
 
     /// Cached maximum glyph height.
@@ -117,11 +118,7 @@ impl<'assets> RenderContext<'assets> {
             }
         };
 
-        let lines = image_font_text
-            .text
-            .split('\n')
-            .map(|line| image_font.filter_string(line.strip_suffix('\r').unwrap_or(line)))
-            .collect();
+        let lines = image_font.filter_lines(image_font_text).collect();
 
         Some(RenderContext {
             atlas_layouts,
@@ -267,7 +264,9 @@ impl<'assets> RenderContext<'assets> {
     }
 
     /// Returns the lines of the text, each including only characters supported
-    /// by the font.
+    /// by the font. Unsupported characters are replaced with the text's
+    /// fallback character (see [`ImageFont::fallback_character_for`]), or
+    /// left out if it has none.
     ///
     /// The text is split at every `\n`, and a `\r` directly before it is
     /// dropped. Each line starts at the left edge, [`Self::max_height`] below

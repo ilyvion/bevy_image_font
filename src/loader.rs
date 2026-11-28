@@ -288,14 +288,16 @@ impl ImageFontLayout {
 /// information on how to write the syntax, or [the example font's RON asset].
 ///
 /// Only `image` and `layout` are required. The other fields set the font's
-/// line height and how characters are placed and spaced:
+/// line height, how characters are placed and spaced, and the character drawn
+/// in place of characters the font has no glyph for:
 ///
 /// ```rust
 /// # use bevy_image_font::loader::*;
 /// let s = r#"
 /// (
 ///     image: "font.png",
-///     layout: Automatic("ABgi"),
+///     layout: Automatic("ABgi?"),
+///     fallback_character: '?',
 ///     line_height: 10,
 ///     x_advance: 6,
 ///     characters: {
@@ -346,6 +348,11 @@ pub struct ImageFontDescriptor {
     /// the characters closer together.
     #[serde(default)]
     kernings: HashMap<(char, char), f32>,
+
+    /// The font's [`ImageFont::fallback_character`]. It must be in the
+    /// layout. [`ImageFontLoaderSettings::fallback_character`] overrides it.
+    #[serde(default)]
+    fallback_character: Option<char>,
 }
 
 /// The placement and spacing of one character of an [`ImageFontDescriptor`].
@@ -415,6 +422,7 @@ impl ImageFontDescriptor {
             x_advance: None,
             characters: HashMap::default(),
             kernings: HashMap::default(),
+            fallback_character: None,
         };
         value.validate()?;
         Ok(value)
@@ -491,6 +499,13 @@ impl ImageFontDescriptor {
     pub fn kernings(&self) -> &HashMap<(char, char), f32> {
         &self.kernings
     }
+
+    /// Gets the character drawn in place of characters the font has no glyph
+    /// for, the value of the `fallback_character` field.
+    #[must_use]
+    pub fn fallback_character(&self) -> Option<char> {
+        self.fallback_character
+    }
 }
 
 /// Loader for [`ImageFont`]s.
@@ -530,6 +545,12 @@ pub enum ImageFontLoadError {
     /// See `ParseAssetPathError` for details.
     #[error("failed to parse path for font's image: {0}")]
     ParseAssetPathError(#[from] ParseAssetPathError),
+
+    /// The font's fallback character, from the font file or
+    /// [`ImageFontLoaderSettings::fallback_character`], is not a character
+    /// the font has a glyph for.
+    #[error("the fallback character '{0}' is not in the font")]
+    UnknownFallbackCharacter(char),
 }
 
 impl From<LoadDirectError> for ImageFontLoadError {
@@ -570,12 +591,20 @@ pub struct ImageFontLoaderSettings {
     /// The default is 437 (US).
     #[cfg(feature = "bmf_charsets")]
     pub bmf_oem_code_page: u16,
+
+    /// The font's [`ImageFont::fallback_character`]. When set, it overrides
+    /// the `fallback_character` of a RON font. It must be a character the
+    /// font has a glyph for, or the font fails to load.
+    ///
+    /// The default is `None`.
+    pub fallback_character: Option<char>,
 }
 
 impl Default for ImageFontLoaderSettings {
     fn default() -> Self {
         Self {
             image_sampler: ImageSampler::Descriptor(ImageSamplerDescriptor::nearest()),
+            fallback_character: None,
             #[cfg(feature = "bmf_charsets")]
             bmf_ansi_code_page: 1252,
             #[cfg(feature = "bmf_charsets")]
@@ -616,6 +645,9 @@ impl AssetLoader for ImageFontLoader {
         let size = image.size();
 
         let line_height = font_descriptor.line_height;
+        let fallback_character = settings
+            .fallback_character
+            .or(font_descriptor.fallback_character);
         let (atlas_character_map, layout) =
             descriptor_to_character_map_and_layout(font_descriptor, size)?;
 
@@ -629,12 +661,32 @@ impl AssetLoader for ImageFontLoader {
             settings.image_sampler.clone(),
         );
         image_font.line_height = line_height;
+        set_fallback_character(&mut image_font, fallback_character)?;
         Ok(image_font)
     }
 
     fn extensions(&self) -> &[&str] {
         &["image_font.ron"]
     }
+}
+
+/// Sets the [`ImageFont::fallback_character`] of `image_font` to
+/// `fallback_character`.
+///
+/// # Errors
+/// Returns [`ImageFontLoadError::UnknownFallbackCharacter`] if the font has no
+/// glyph for `fallback_character`.
+fn set_fallback_character(
+    image_font: &mut ImageFont,
+    fallback_character: Option<char>,
+) -> Result<(), ImageFontLoadError> {
+    if let Some(character) = fallback_character
+        && !image_font.atlas_character_map.contains_key(&character)
+    {
+        return Err(ImageFontLoadError::UnknownFallbackCharacter(character));
+    }
+    image_font.fallback_character = fallback_character;
+    Ok(())
 }
 
 /// Reads and validates an `ImageFontDescriptor` from a reader.

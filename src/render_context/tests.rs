@@ -141,6 +141,7 @@ impl<'app> RenderContextTester<'app> {
             text: String::from("Test"),
             font: handle.clone(),
             font_height: None,
+            fallback_character: None,
         };
 
         let image_font_assets = app.world().resource::<Assets<ImageFont>>();

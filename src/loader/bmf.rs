@@ -17,7 +17,7 @@ use self::channels::{ChannelSettings, PageDecoding, expand_grayscale_page, outli
 use self::charset::CharIds;
 use crate::{
     ImageFont,
-    loader::{ImageFontLoadError, ImageFontLoaderSettings},
+    loader::{ImageFontLoadError, ImageFontLoaderSettings, set_fallback_character},
 };
 use crate::{ImageFontCharacter, ImageFontOutlineLayers};
 
@@ -114,13 +114,10 @@ impl AssetLoader for BmFontLoader {
             load_images_and_textures(&bm_font, &mut atlas_character_map, settings, load_context)
                 .await?;
 
-        Ok(construct_image_font(
-            &bm_font,
-            char_ids,
-            textures,
-            atlas_character_map,
-            settings,
-        ))
+        let mut image_font =
+            construct_image_font(&bm_font, char_ids, textures, atlas_character_map, settings);
+        set_fallback_character(&mut image_font, settings.fallback_character)?;
+        Ok(image_font)
     }
 
     fn extensions(&self) -> &[&str] {
@@ -477,5 +474,6 @@ fn construct_image_font(
         image_sampler: settings.image_sampler.clone(),
         line_height: Some(u32::from(bm_font.common.line_height)),
         outline_layers: textures.outline_layers,
+        fallback_character: None,
     }
 }

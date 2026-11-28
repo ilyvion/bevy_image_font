@@ -7,7 +7,9 @@ use bevy_color::palettes::css;
 use bevy_ecs::hierarchy::Children;
 use bevy_ecs::query::Added;
 use bevy_ecs::system::RunSystemOnce as _;
+use bevy_image::Image;
 use bevy_log::Level;
+use bevy_math::Vec3;
 use bevy_transform::components::GlobalTransform;
 
 use super::*;
@@ -835,4 +837,136 @@ fn each_line_starts_at_the_left_edge_one_line_height_below_the_previous() {
             "line {line_index}"
         );
     }
+}
+
+/// A private-use character that the `BMFont` test font has no glyph for.
+const MISSING: char = '\u{E000}';
+
+/// The image and atlas index of each glyph sprite of the text entity, along
+/// with its translation.
+fn glyphs(app: &App, entity: Entity) -> Vec<(Handle<Image>, usize, Vec3)> {
+    sprites(app, entity)
+        .0
+        .into_iter()
+        .map(|glyph| {
+            (
+                glyph.sprite.image,
+                glyph.sprite.texture_atlas.unwrap().index,
+                glyph.transform.translation,
+            )
+        })
+        .collect()
+}
+
+/// Loads the `BMFont` test font, with `font_fallback_character` as the font's
+/// fallback character, and spawns sprite text for each of `texts`.
+fn spawn_texts_with_fallback(
+    font_fallback_character: Option<char>,
+    texts: &[ImageFontText],
+) -> (App, Vec<Entity>) {
+    let (mut app, font): (App, Handle<ImageFont>) = initialize_app_with_font("bmf.txt.fnt");
+    wait_until_loaded(&mut app, &font);
+    app.world_mut()
+        .resource_mut::<Assets<ImageFont>>()
+        .get_mut(&font)
+        .unwrap()
+        .fallback_character = font_fallback_character;
+
+    let entities = texts
+        .iter()
+        .map(|text| {
+            app.world_mut()
+                .spawn((
+                    text.clone().font(font.clone()),
+                    ImageFontSpriteText::default(),
+                ))
+                .id()
+        })
+        .collect();
+    app.update();
+
+    (app, entities)
+}
+
+#[test]
+fn characters_the_font_has_no_glyph_for_are_left_out() {
+    let (app, entities) = spawn_texts_with_fallback(
+        None,
+        &[
+            ImageFontText::default().text(format!("A{MISSING}V")),
+            ImageFontText::default().text("AV"),
+        ],
+    );
+
+    assert_eq!(glyphs(&app, entities[0]), glyphs(&app, entities[1]));
+}
+
+#[test]
+fn characters_the_font_has_no_glyph_for_are_drawn_as_the_text_fallback_character() {
+    let (app, entities) = spawn_texts_with_fallback(
+        Some('?'),
+        &[
+            ImageFontText::default()
+                .text(format!("A{MISSING}V"))
+                .fallback_character('.'),
+            ImageFontText::default().text("A.V"),
+        ],
+    );
+
+    assert_eq!(glyphs(&app, entities[0]), glyphs(&app, entities[1]));
+}
+
+#[test]
+fn characters_the_font_has_no_glyph_for_are_drawn_as_the_font_fallback_character() {
+    let (app, entities) = spawn_texts_with_fallback(
+        Some('?'),
+        &[
+            ImageFontText::default().text(format!("A{MISSING}V")),
+            ImageFontText::default()
+                .text(format!("A{MISSING}V"))
+                .fallback_character(MISSING),
+            ImageFontText::default().text("A?V"),
+        ],
+    );
+
+    assert_eq!(glyphs(&app, entities[0]), glyphs(&app, entities[2]));
+    assert_eq!(glyphs(&app, entities[1]), glyphs(&app, entities[2]));
+}
+
+/// The number of warnings in `levels`.
+fn warnings(levels: &[Level]) -> usize {
+    levels.iter().filter(|level| **level == Level::WARN).count()
+}
+
+#[test]
+fn each_character_the_font_has_no_glyph_for_is_warned_about_once() {
+    let (mut app, font): (App, Handle<ImageFont>) = initialize_app_with_font("bmf.txt.fnt");
+    wait_until_loaded(&mut app, &font);
+    let mut spawn = |text: String| {
+        app.world_mut().spawn((
+            ImageFontText::default().text(text).font(font.clone()),
+            ImageFontSpriteText::default(),
+        ));
+        warnings(&levels_logged_setting_up_sprites(&mut app))
+    };
+
+    assert_eq!(spawn(format!("A{MISSING}V{MISSING}")), 1);
+    assert_eq!(spawn(format!("{MISSING}A")), 0);
+    assert_eq!(spawn(format!("A\u{E001}\n{MISSING}\u{E002}")), 2);
+    assert_eq!(spawn(String::from("AV")), 0);
+}
+
+#[test]
+fn a_text_fallback_character_the_font_has_no_glyph_for_is_warned_about() {
+    let (mut app, font): (App, Handle<ImageFont>) = initialize_app_with_font("bmf.txt.fnt");
+    wait_until_loaded(&mut app, &font);
+    app.world_mut().spawn((
+        ImageFontText::default()
+            .text("AV")
+            .font(font)
+            .fallback_character(MISSING),
+        ImageFontSpriteText::default(),
+    ));
+
+    assert_eq!(warnings(&levels_logged_setting_up_sprites(&mut app)), 1);
 }
