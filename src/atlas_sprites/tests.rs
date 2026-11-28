@@ -131,6 +131,47 @@ fn text_wider_than_its_max_width_wraps_onto_more_lines() {
 }
 
 #[test]
+fn measured_size_is_the_box_the_text_is_anchored_in() {
+    let (mut app, font): (App, Handle<ImageFont>) =
+        initialize_app_with_font("example_font.image_font.ron");
+    wait_until_loaded(&mut app, &font);
+    // The monospace glyphs advance 5 pixels plus the spacing of 1, scaled by
+    // 1.25 to 7.5 and truncated to 7, and are 12 tall, scaled to 15.
+    let text = ImageFontText::default()
+        .text("aaa\na")
+        .font(font.clone())
+        .font_height(15.0);
+    let sprite_text = ImageFontSpriteText::default()
+        .scaling_mode(ImageFontScalingMode::Truncated)
+        .letter_spacing(LetterSpacing::Pixel(1));
+
+    let mut first_glyph_position = |anchor| {
+        let entity = app
+            .world_mut()
+            .spawn((text.clone(), sprite_text.clone().anchor(anchor)))
+            .id();
+        app.update();
+        sprites(&app, entity).0[0].transform.translation.truncate()
+    };
+    let top_left = first_glyph_position(Anchor::TOP_LEFT);
+    let bottom_right = first_glyph_position(Anchor::BOTTOM_RIGHT);
+
+    let world = app.world();
+    let size = world
+        .resource::<Assets<ImageFont>>()
+        .get(&font)
+        .unwrap()
+        .measure(
+            &text,
+            &sprite_text,
+            world.resource::<Assets<TextureAtlasLayout>>(),
+        )
+        .unwrap();
+    assert_eq!(size, Vec2::new(21.0, 30.0));
+    assert_eq!(top_left - bottom_right, Vec2::new(size.x, -size.y));
+}
+
+#[test]
 fn each_glyph_is_drawn_in_front_of_the_glyphs_before_it() {
     let (app, entity) = spawn_text("bmf.txt.fnt", "AVA\nAV", ImageFontSpriteText::default());
 

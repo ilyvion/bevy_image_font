@@ -1500,6 +1500,40 @@ mod tests {
     }
 
     #[test]
+    fn measured_size_is_the_size_of_the_line_box_in_the_image() {
+        let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let pre_rendered_text =
+            ImageFontPreRenderedText::default().letter_spacing(LetterSpacing::Pixel(2));
+        // "j" extends past its line box, so the image is larger than it.
+        let text = ImageFontText::default()
+            .text("j.\nj")
+            .font(font.clone())
+            .font_height(72.0);
+
+        let rendered =
+            render_rendered_text(&app, &text, TextStyle::from(&pre_rendered_text)).unwrap();
+        let world = app.world();
+        let size = world
+            .resource::<Assets<ImageFont>>()
+            .get(&font)
+            .unwrap()
+            .measure(
+                &text,
+                &pre_rendered_text,
+                world.resource::<Assets<TextureAtlasLayout>>(),
+            )
+            .unwrap();
+
+        // "j" advances 7 and "." 9, each plus the spacing of 2, scaled by 2.
+        assert_eq!(size, Vec2::new(40.0, 144.0));
+        assert_eq!(
+            rendered.line_box.size() * rendered.image.size().as_vec2(),
+            size
+        );
+        assert_ne!(rendered.image.size().as_vec2(), size);
+    }
+
+    #[test]
     fn line_box_is_the_whole_image_when_no_glyph_extends_past_it() {
         let (_, line_box) = render_line_box(".", None);
 

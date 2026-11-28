@@ -5,7 +5,7 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 use bevy_app::{App, Plugin, PostUpdate};
-#[cfg(feature = "rendered")]
+#[cfg(any(feature = "rendered", feature = "atlas_sprites"))]
 use bevy_asset::Assets;
 use bevy_asset::{Asset, AssetApp as _, AssetEvent, AssetEventSystems, AssetId, Handle};
 use bevy_derive::{Deref, DerefMut};
@@ -29,11 +29,15 @@ mod long_word_wrap;
 mod render_context;
 mod scaling_mode;
 mod text_justify;
+#[cfg(any(feature = "rendered", feature = "atlas_sprites"))]
+mod text_measure;
 
 pub use letter_spacing::*;
 pub use long_word_wrap::*;
 pub use scaling_mode::*;
 pub use text_justify::*;
+#[cfg(any(feature = "rendered", feature = "atlas_sprites"))]
+pub use text_measure::*;
 
 pub mod loader;
 
@@ -257,6 +261,57 @@ impl ImageFont {
             outline_layers: Vec::new(),
             fallback_character: None,
         }
+    }
+
+    /// Measures the size of `image_font_text` drawn with this font: the width
+    /// of its widest line by its number of lines times the line height (see
+    /// [`ImageFont::line_height`]), after wrapping at
+    /// [`ImageFontText::max_width`] and with [`ImageFontText::font_height`]
+    /// applied. This is the box the text is anchored, justified and wrapped
+    /// in; glyphs drawn past their advance or their line extend past it.
+    ///
+    /// The size is in world units for sprite text and in pixels of the image
+    /// for pre-rendered text. `settings` are the settings of the component
+    /// the text is drawn with, such as an
+    /// [`ImageFontSpriteText`](atlas_sprites::ImageFontSpriteText) or an
+    /// [`ImageFontPreRenderedText`](rendered::ImageFontPreRenderedText).
+    ///
+    /// The text is measured with this font, whatever its
+    /// [`ImageFontText::font`] is. Text with no characters the font can draw
+    /// is zero wide.
+    ///
+    /// # Returns
+    /// The text's size, or `None` if any of the font's texture atlas layouts
+    /// is not in `texture_atlas_layouts`.
+    #[cfg(any(feature = "rendered", feature = "atlas_sprites"))]
+    #[must_use]
+    pub fn measure(
+        &self,
+        image_font_text: &ImageFontText,
+        settings: impl Into<TextMeasureSettings>,
+        texture_atlas_layouts: &Assets<TextureAtlasLayout>,
+    ) -> Option<Vec2> {
+        let settings = settings.into();
+        #[cfg_attr(
+            not(feature = "atlas_sprites"),
+            expect(
+                clippy::needless_update,
+                reason = "the update sets the fields only sprite text has"
+            )
+        )]
+        let render_config = render_context::RenderConfig {
+            letter_spacing: settings.letter_spacing.to_f32(),
+            apply_scaling: settings.scaling_mode.is_some(),
+            scaling_mode: settings.scaling_mode.unwrap_or_default(),
+            ..render_context::RenderConfig::default()
+        };
+        let render_context = render_context::RenderContext::new(
+            self,
+            image_font_text,
+            render_config,
+            texture_atlas_layouts,
+        )?;
+        Some(render_context.line_box_size())
     }
 
     /// The outline and glyph layers of the texture at `page_index`, if it

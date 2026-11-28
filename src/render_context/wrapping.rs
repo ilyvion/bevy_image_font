@@ -39,7 +39,7 @@ impl<'assets> RenderContext<'assets> {
         clippy::cast_precision_loss,
         reason = "`max_height` won't ever be particularly large"
     )]
-    fn advance_scale(&self) -> f32 {
+    pub(super) fn advance_scale(&self) -> f32 {
         match self.image_font_text.font_height {
             Some(font_height) if !self.render_config.apply_scaling => {
                 font_height / self.max_height() as f32

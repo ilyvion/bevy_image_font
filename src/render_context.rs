@@ -347,6 +347,24 @@ impl<'assets> RenderContext<'assets> {
     pub(crate) fn text_height(&self) -> u32 {
         self.lines.len() as u32 * self.max_height()
     }
+
+    /// Calculates the size of the text's line box as drawn: [`Self::text_width`]
+    /// by [`Self::text_height`], with the text's
+    /// [`ImageFontText::font_height`] applied.
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "the magnitude of the numbers we're working on here are too small to lose anything"
+    )]
+    pub(crate) fn line_box_size(&self) -> Vec2 {
+        let height_scale = self
+            .image_font_text
+            .font_height
+            .map_or(1.0, |font_height| font_height / self.max_height() as f32);
+        Vec2::new(
+            self.text_width() * self.advance_scale(),
+            self.text_height() as f32 * height_scale,
+        )
+    }
 }
 
 /// Configuration settings for rendering text using an `ImageFont`.
