@@ -98,6 +98,45 @@ fn outline_color_draws_outlines_below_glyphs() {
 }
 
 #[test]
+fn each_glyph_is_drawn_in_front_of_the_glyphs_before_it() {
+    let (app, entity) = spawn_text("bmf.txt.fnt", "AVA\nAV", ImageFontSpriteText::default());
+
+    let (glyph_sprites, _) = sprites(&app, entity);
+
+    assert_eq!(glyph_sprites.len(), 5);
+    for pair in glyph_sprites.windows(2) {
+        assert!(
+            pair[1].transform.translation.z > pair[0].transform.translation.z,
+            "{} is not in front of {}",
+            pair[1].transform.translation.z,
+            pair[0].transform.translation.z
+        );
+    }
+}
+
+#[test]
+fn every_outline_is_drawn_behind_every_glyph_in_long_text() {
+    let text = "AB".repeat(500);
+    let (app, entity) = spawn_text(
+        "tests/channels_outline.txt.fnt",
+        &text,
+        ImageFontSpriteText::default().outline_color(Color::from(css::RED)),
+    );
+
+    let (glyph_sprites, outline_sprites) = sprites(&app, entity);
+
+    let lowest_glyph = glyph_sprites
+        .iter()
+        .map(|glyph| glyph.transform.translation.z)
+        .fold(f32::INFINITY, f32::min);
+    let highest_outline = outline_sprites
+        .iter()
+        .map(|outline| outline.transform.translation.z)
+        .fold(f32::NEG_INFINITY, f32::max);
+    assert!(highest_outline < lowest_glyph);
+}
+
+#[test]
 fn outline_sprites_follow_the_outline_color() {
     let (mut app, entity) = spawn_text(
         "tests/channels_outline.txt.fnt",

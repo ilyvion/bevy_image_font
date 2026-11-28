@@ -274,13 +274,18 @@ fn maybe_insert_new_image_font_text_data(
     }
 }
 
-/// How far behind the glyph sprites the outline sprites are placed, so that
-/// every outline is drawn before every glyph.
+/// How far behind the first glyph sprite the outline sprites are placed, so
+/// that every outline is drawn before every glyph.
 const OUTLINE_DEPTH: f32 = 0.001;
 
+/// How far in front of each glyph sprite the next one is placed, so that
+/// where glyphs overlap, the later glyph is drawn on top.
+const GLYPH_DEPTH: f32 = 0.000_01;
+
 /// Computes the sprites that draw the filtered text: one glyph sprite per
-/// character, and one outline sprite per character drawn with an outline
-/// color, placed [`OUTLINE_DEPTH`] behind its glyph sprite.
+/// character, each [`GLYPH_DEPTH`] in front of the one before it, and one
+/// outline sprite per character drawn with an outline color, placed
+/// [`OUTLINE_DEPTH`] behind the first glyph sprite.
 ///
 /// # Returns
 /// The glyph sprites and the outline sprites, each with its transform, in
@@ -298,6 +303,7 @@ fn text_sprites(
     #[cfg(feature = "gizmos")]
     image_font_text_data.gizmo_data.clear();
 
+    let mut glyph_depth = 0.0;
     for (line_index, line) in render_context.lines().iter().enumerate() {
         let mut x_pos = 0.;
         let mut characters = line.filtered_chars().peekable();
@@ -314,7 +320,10 @@ fn text_sprites(
                 outline_transform.translation.z -= OUTLINE_DEPTH;
                 outline_sprites.push((outline_sprite, outline_transform));
             }
-            glyph_sprites.push((render_context.glyph_sprite(character), transform));
+            let mut glyph_transform = transform;
+            glyph_transform.translation.z += glyph_depth;
+            glyph_depth += GLYPH_DEPTH;
+            glyph_sprites.push((render_context.glyph_sprite(character), glyph_transform));
 
             #[cfg(feature = "gizmos")]
             gizmos::record_character_dimensions(

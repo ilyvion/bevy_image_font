@@ -507,7 +507,10 @@ fn update(
     app_exit_writer: MessageWriter<AppExit>,
 ) {
     match scene_controller.state {
-        SceneState::BuildScene => {}
+        // The render world sends a frame every frame, so frames are discarded
+        // until the scene is rendered, to keep them from piling up while the
+        // assets load.
+        SceneState::BuildScene => clear_receiver(&receiver),
         SceneState::AssetsLoaded => {
             clear_receiver(&receiver);
             scene_controller.state = SceneState::Render;
@@ -929,6 +932,31 @@ mod tests {
         fs::write(&failed.work_new, "x").unwrap();
         failed.publish_failure_images();
         assert!(!failed.work_new.parent().unwrap().exists());
+    }
+
+    #[test]
+    fn frames_sent_while_the_assets_load_are_discarded() {
+        use bevy::ecs::message::Messages;
+        use bevy::ecs::system::RunSystemOnce as _;
+
+        let (sender, receiver) = crossbeam_channel::unbounded();
+        let mut world = World::new();
+        world.insert_resource(MainWorldReceiver(receiver));
+        world.insert_resource(SceneController::new(
+            1,
+            1,
+            String::from("rendered"),
+            String::from("sizes"),
+        ));
+        world.init_resource::<Assets<Image>>();
+        world.init_resource::<Messages<AppExit>>();
+
+        for _ in 0..3 {
+            sender.send(vec![0; 4]).unwrap();
+            world.run_system_once(update).unwrap();
+        }
+
+        assert!(sender.is_empty(), "{} frames were kept", sender.len());
     }
 
     #[test]

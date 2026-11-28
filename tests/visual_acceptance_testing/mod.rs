@@ -1,5 +1,6 @@
 #![allow(unused, reason = "not all items are used in every test case")]
 
+use bevy::color::palettes::tailwind;
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
 use bevy_asset_loader::asset_collection::AssetCollection;
@@ -368,8 +369,297 @@ pub(crate) fn setup_sprites_spacing(mut commands: Commands, assets: Res<TestAsse
     }
 }
 
+/// How a text entity in a test scene is drawn, independent of its render mode.
+#[derive(Clone, Copy)]
+struct Style {
+    anchor: Anchor,
+    color: Color,
+    outline_color: Option<Color>,
+}
+
+impl Style {
+    fn top_left() -> Self {
+        Self::anchored(Anchor::TOP_LEFT)
+    }
+
+    fn anchored(anchor: Anchor) -> Self {
+        Self {
+            anchor,
+            color: Color::WHITE,
+            outline_color: None,
+        }
+    }
+
+    fn color(self, color: impl Into<Color>) -> Self {
+        Self {
+            color: color.into(),
+            ..self
+        }
+    }
+
+    fn outline_color(self, outline_color: impl Into<Color>) -> Self {
+        Self {
+            outline_color: Some(outline_color.into()),
+            ..self
+        }
+    }
+}
+
+fn rendered_components(style: Style) -> impl Bundle {
+    (
+        ImageFontPreRenderedText::default()
+            .color(style.color)
+            .outline_color(style.outline_color),
+        style.anchor,
+    )
+}
+
+#[cfg(feature = "atlas_sprites")]
+fn sprite_components(style: Style) -> impl Bundle {
+    ImageFontSpriteText::default()
+        .anchor(style.anchor)
+        .color(style.color)
+        .outline_color(style.outline_color)
+}
+
+#[cfg(feature = "bmf")]
+pub(crate) fn setup_rendered_bmfont(commands: Commands, assets: Res<TestAssets>) {
+    setup_bmfont(commands, assets, rendered_components);
+}
+
+#[cfg(all(feature = "bmf", feature = "atlas_sprites"))]
+pub(crate) fn setup_sprites_bmfont(commands: Commands, assets: Res<TestAssets>) {
+    setup_bmfont(commands, assets, sprite_components);
+}
+
+/// Draws a `BMFont` font, whose glyphs have their own offsets and advances, are
+/// spread over several texture pages and are kerned, at its native height and
+/// scaled up.
+#[cfg(feature = "bmf")]
+fn setup_bmfont<B: Bundle>(
+    mut commands: Commands,
+    assets: Res<TestAssets>,
+    setup_component: impl Fn(Style) -> B,
+) {
+    const NATIVE_HEIGHT: f32 = 36.;
+
+    let lines = [
+        ("The quick brown fox jumps over the lazy dog", None),
+        (
+            "Victor jagt zwölf Boxkämpfer quer über den großen Sylter Deich",
+            None,
+        ),
+        ("Høj bly gom vandt fræk sexquiz på wc", None),
+        ("Pchnąć w tę łódź jeża lub ośm skrzyń fig", None),
+        (
+            "Съешь же ещё этих мягких французских булок, да выпей чаю",
+            None,
+        ),
+        (
+            "Τάχιστη αλώπηξ βαφής ψημένη γη, δρασκελίζει υπέρ νωθρού κυνός",
+            None,
+        ),
+        ("AVATAR LYNX WAVE F. Ta To Ty Yo", None),
+        ("AVATAR LYNX WAVE F. Ta To Ty Yo", Some(NATIVE_HEIGHT * 2.)),
+        ("jumpy quiz", Some(NATIVE_HEIGHT * 4.)),
+    ];
+
+    let mut y = 0.;
+    for (text, font_height) in lines {
+        let mut font_text = ImageFontText::default()
+            .text(text)
+            .font(assets.bmf_txt.clone());
+        if let Some(font_height) = font_height {
+            font_text = font_text.font_height(font_height);
+        }
+
+        commands.spawn((
+            setup_component(Style::top_left()),
+            font_text,
+            Transform::from_translation((TOP_LEFT_ORIGIN + Vec2::new(0., -y)).extend(0.)),
+        ));
+
+        y += font_height.unwrap_or(NATIVE_HEIGHT) + 8.;
+    }
+}
+
+#[cfg(feature = "bmf")]
+pub(crate) fn setup_rendered_packed_channels(commands: Commands, assets: Res<TestAssets>) {
+    setup_packed_channels(commands, assets, rendered_components);
+}
+
+#[cfg(all(feature = "bmf", feature = "atlas_sprites"))]
+pub(crate) fn setup_sprites_packed_channels(commands: Commands, assets: Res<TestAssets>) {
+    setup_packed_channels(commands, assets, sprite_components);
+}
+
+/// Draws a `BMFont` font whose glyphs are packed into the four channels of its
+/// texture, uncolored, in several colors and scaled up.
+#[cfg(feature = "bmf")]
+fn setup_packed_channels<B: Bundle>(
+    commands: Commands,
+    assets: Res<TestAssets>,
+    setup_component: impl Fn(Style) -> B,
+) {
+    let font = assets.bmf_packed.clone();
+    setup_style_lines(
+        commands,
+        &font,
+        setup_component,
+        &[
+            (Style::top_left(), None),
+            (Style::top_left().color(tailwind::YELLOW_300), None),
+            (Style::top_left().color(tailwind::SKY_300), None),
+            (Style::top_left().color(tailwind::RED_500), Some(72.)),
+        ],
+    );
+}
+
+#[cfg(feature = "bmf")]
+pub(crate) fn setup_rendered_outline_colors(commands: Commands, assets: Res<TestAssets>) {
+    setup_outline_colors(commands, assets, rendered_components);
+}
+
+#[cfg(all(feature = "bmf", feature = "atlas_sprites"))]
+pub(crate) fn setup_sprites_outline_colors(commands: Commands, assets: Res<TestAssets>) {
+    setup_outline_colors(commands, assets, sprite_components);
+}
+
+/// Draws a `BMFont` font whose texture channels each hold a glyph together with
+/// its outline, with the outline in its texture color and in outline colors of
+/// its own, at native height and scaled up.
+#[cfg(feature = "bmf")]
+fn setup_outline_colors<B: Bundle>(
+    commands: Commands,
+    assets: Res<TestAssets>,
+    setup_component: impl Fn(Style) -> B,
+) {
+    let font = assets.bmf_packed_outline.clone();
+    setup_style_lines(
+        commands,
+        &font,
+        setup_component,
+        &[
+            (Style::top_left(), None),
+            (Style::top_left().color(tailwind::YELLOW_300), None),
+            (
+                Style::top_left()
+                    .color(tailwind::YELLOW_300)
+                    .outline_color(tailwind::RED_700),
+                None,
+            ),
+            (
+                Style::top_left()
+                    .color(tailwind::SKY_300)
+                    .outline_color(tailwind::INDIGO_900),
+                None,
+            ),
+            (
+                Style::top_left()
+                    .color(Color::BLACK)
+                    .outline_color(Color::WHITE),
+                None,
+            ),
+            (
+                Style::top_left()
+                    .color(tailwind::GREEN_300)
+                    .outline_color(tailwind::VIOLET_700),
+                Some(90.),
+            ),
+        ],
+    );
+}
+
+/// Draws a pangram once per style, one line below the other, at the given font
+/// height or the font's native height of 36 pixels.
+#[cfg(feature = "bmf")]
+fn setup_style_lines<B: Bundle>(
+    mut commands: Commands,
+    font: &Handle<ImageFont>,
+    setup_component: impl Fn(Style) -> B,
+    lines: &[(Style, Option<f32>)],
+) {
+    const NATIVE_HEIGHT: f32 = 36.;
+
+    let mut y = 0.;
+    for &(style, font_height) in lines {
+        let mut font_text = ImageFontText::default()
+            .text("The quick brown fox jumps over the lazy dog")
+            .font(font.clone());
+        if let Some(font_height) = font_height {
+            font_text = font_text.font_height(font_height);
+        }
+
+        commands.spawn((
+            setup_component(style),
+            font_text,
+            Transform::from_translation((TOP_LEFT_ORIGIN + Vec2::new(0., -y)).extend(0.)),
+        ));
+
+        y += font_height.unwrap_or(NATIVE_HEIGHT) + 8.;
+    }
+}
+
+pub(crate) fn setup_rendered_multi_line(commands: Commands, assets: Res<TestAssets>) {
+    setup_multi_line(commands, assets, rendered_components);
+}
+
+#[cfg(feature = "atlas_sprites")]
+pub(crate) fn setup_sprites_multi_line(commands: Commands, assets: Res<TestAssets>) {
+    setup_multi_line(commands, assets, sprite_components);
+}
+
+/// Draws text split over several lines, including an empty line and Windows
+/// line endings, with several anchors that each position the whole block.
+fn setup_multi_line<B: Bundle>(
+    mut commands: Commands,
+    assets: Res<TestAssets>,
+    setup_component: impl Fn(Style) -> B,
+) {
+    const TEXT: &str = "Sphinx of\nblack quartz,\n\njudge my vow!";
+
+    let anchors = [Anchor::TOP_LEFT, Anchor::CENTER, Anchor::BOTTOM_RIGHT];
+
+    let mut fonts = vec![(assets.image_font.clone(), Some(36.), 270.)];
+    #[cfg(feature = "bmf")]
+    fonts.push((assets.bmf_txt.clone(), None, -270.));
+
+    for (font, font_height, y) in fonts {
+        for (column, anchor) in anchors.into_iter().enumerate() {
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "the magnitude of the numbers we're working on here are too small to \
+                    lose anything"
+            )]
+            let x = (column as f32 - 1.) * 600.;
+
+            let mut font_text = ImageFontText::default()
+                .text(TEXT.replace('\n', if column == 1 { "\r\n" } else { "\n" }))
+                .font(font.clone());
+            if let Some(font_height) = font_height {
+                font_text = font_text.font_height(font_height);
+            }
+
+            commands.spawn((
+                setup_component(Style::anchored(anchor)),
+                font_text,
+                Transform::from_translation(Vec3::new(x, y, 0.)),
+            ));
+        }
+    }
+}
+
 #[derive(AssetCollection, Resource)]
 pub(crate) struct TestAssets {
     #[asset(path = "example_font.image_font.ron")]
     image_font: Handle<ImageFont>,
+    #[cfg(feature = "bmf")]
+    #[asset(path = "bmf.txt.fnt")]
+    bmf_txt: Handle<ImageFont>,
+    #[cfg(feature = "bmf")]
+    #[asset(path = "bmf_packed.txt.fnt")]
+    bmf_packed: Handle<ImageFont>,
+    #[cfg(feature = "bmf")]
+    #[asset(path = "bmf_packed_outline.txt.fnt")]
+    bmf_packed_outline: Handle<ImageFont>,
 }

@@ -70,6 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text spawned before its font has finished loading, such as text spawned in `Startup` with a font from `AssetServer::load`, no longer logs an error, for both sprite text and pre-rendered text. The font not being loaded yet is logged at debug level instead, and the text is rendered once the font loads, as before.
 - `ImageFontSpriteText` now requires `Transform`, so text spawned without one, as in the README's example, gets a transform its characters follow. Its characters used to ignore the text's position, and Bevy warned about the text missing a `GlobalTransform` (B0004).
 - The character sprites of `ImageFontSpriteText` now have a z scale of 1 instead of 0, so their `Transform` and `GlobalTransform` can be inverted. Inverting them, as when converting a point into a character's local space, gave NaN or infinite values.
+- `ImageFontPreRenderedText` whose glyphs reach past the edges of the text, such as a `j` that hangs to the left or the outline of an outlined BMFont font, is now positioned by its `Anchor` the same way as `ImageFontSpriteText`. It used to be shifted by the overhanging part, a few pixels at native size and more when scaled by `font_height`. The plugin now updates the entity's `Anchor` to the matching point of the rendered image, so reading `Anchor` back gives that adjusted value; setting a new `Anchor` still anchors the text as usual.
+- `ImageFontSpriteText` now draws each character in front of the ones before it, so where characters overlap, such as an outline reaching into the previous character, the later one is drawn on top, as in pre-rendered text. Which one ended up on top used to be unpredictable.
 
 ### Removed
 

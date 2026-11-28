@@ -7,7 +7,7 @@
 use bevy_app::{App, Plugin, PostUpdate};
 #[cfg(feature = "rendered")]
 use bevy_asset::Assets;
-use bevy_asset::{Asset, AssetApp as _, AssetEvent, AssetId, Handle};
+use bevy_asset::{Asset, AssetApp as _, AssetEvent, AssetEventSystems, AssetId, Handle};
 use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
     change_detection::DetectChangesMut as _,
@@ -89,7 +89,9 @@ impl Plugin for ImageFontPlugin {
             .register_type::<ImageFontText>()
             .add_systems(
                 PostUpdate,
-                sync_texts_with_font_changes.in_set(ImageFontSystems),
+                sync_texts_with_font_changes
+                    .before(AssetEventSystems)
+                    .in_set(ImageFontSystems),
             );
 
         #[cfg(any(feature = "atlas_sprites", feature = "rendered"))]
@@ -370,6 +372,9 @@ pub struct ImageFontText {
 
 /// Marks any text where the underlying [`ImageFont`] asset has changed as
 /// changed, which will cause it to be re-rendered.
+///
+/// It runs before [`AssetEventSystems`], so a font change made in one frame
+/// re-renders its texts in the next.
 #[expect(
     private_interfaces,
     reason = "Systems are only `pub` for the sake of allowing dependent crates to use them for ordering"

@@ -1,7 +1,7 @@
 use std::marker::PhantomData;
 
 use bevy::asset::AssetIndex;
-use bevy::ecs::system::SystemState;
+use bevy::ecs::system::{IntoSystem as _, SystemState};
 use bevy_app::Update;
 use bevy_ecs::change_detection::DetectChanges as _;
 use bevy_ecs::world::Ref;
@@ -156,6 +156,33 @@ fn not_changed_when_ui_scale_changes() {
     with_image_font_text(&mut app, &mut system_state, |image_font_text| {
         assert!(!image_font_text.is_changed());
     });
+}
+
+/// The font events are written by `AssetEventSystems` in the same schedule,
+/// so the frame in which a font change reaches its texts depends on the order
+/// of the two.
+#[test]
+fn runs_in_a_set_order_with_writing_font_events() {
+    let (mut app, _) = initialize_app_with_example_font(ExampleFont::Monospace);
+    let system_type = sync_texts_with_font_changes.system_type_id();
+
+    app.world_mut()
+        .schedule_scope(PostUpdate, |world, schedule| {
+            schedule.initialize(world).unwrap();
+            let (sync_key, _) = schedule
+                .systems()
+                .unwrap()
+                .find(|&(_, system)| system.system_type() == system_type)
+                .unwrap();
+            let unordered_conflicts: Vec<_> = schedule
+                .graph()
+                .conflicting_systems()
+                .0
+                .iter()
+                .filter(|&&(first, second, _)| first == sync_key || second == sync_key)
+                .collect();
+            assert!(unordered_conflicts.is_empty(), "{unordered_conflicts:?}");
+        });
 }
 
 /// The plugin runs in apps without `UiPlugin`, which have no `UiScale`
