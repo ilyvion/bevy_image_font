@@ -20,8 +20,6 @@
 #[cfg(feature = "gizmos")]
 pub mod gizmos;
 
-use std::fmt::Debug;
-
 use bevy_app::{App, Last, Plugin, PostUpdate};
 use bevy_asset::Assets;
 use bevy_camera::visibility::Visibility;
@@ -48,7 +46,7 @@ use crate::atlas_sprites::gizmos::ImageFontTextGizmoData;
 use crate::render_context::{RenderConfig, RenderContext};
 use crate::{
     ImageFont, ImageFontScalingMode, ImageFontSystems, ImageFontText, LetterSpacing,
-    sync_texts_with_font_changes,
+    log_font_not_loaded, sync_texts_with_font_changes,
 };
 
 /// Internal plugin for conveniently organizing the code related to this
@@ -132,32 +130,14 @@ pub struct ImageFontSpriteText {
 
 /// Stores a mapping between characters and their corresponding sprite entities.
 /// This is used to manage text rendering at the entity level.
-#[derive(Debug, Clone, Component)]
+#[derive(Debug, Clone, Default, Component)]
 struct ImageFontTextData {
-    /// The entity that owns this `ImageFontTextData` component.
-    self_entity: Entity,
-
     /// Basically a map between character index and character sprite
     sprites: Vec<Entity>,
 
     /// The outline sprites of the characters drawn with an outline color, in
     /// text order.
     outline_sprites: Vec<Entity>,
-
-    /// Tracks whether a missing font asset has already been reported for this
-    /// entity.
-    ///
-    /// This flag prevents repeated error messages when an `ImageFontText`
-    /// component references a font asset that has not been loaded. Once an
-    /// error is logged for a missing font, subsequent frames will not log
-    /// additional errors for the same entity until its font is found again.
-    ///
-    /// # Default Behavior
-    /// - Initially set to `false`, meaning no missing font error has been
-    ///   reported.
-    /// - Set to `true` after the first error message is logged.
-    /// - Set back to `false` whenever the font is found.
-    has_reported_missing_font: bool,
 
     /// Stores debugging information for visualizing `ImageFontSpriteText` in
     /// the scene.
@@ -167,30 +147,6 @@ struct ImageFontTextData {
     /// debug gizmos, such as bounding boxes and anchor points.
     #[cfg(feature = "gizmos")]
     gizmo_data: ImageFontTextGizmoData,
-}
-impl ImageFontTextData {
-    /// Creates a new `ImageFontTextData` instance for a given entity.
-    ///
-    /// This function initializes an empty `ImageFontTextData` struct and
-    /// associates it with the provided entity. It ensures that newly
-    /// created text data always has a reference to its owning entity.
-    ///
-    /// # Parameters
-    /// - `self_entity`: The entity that this `ImageFontTextData` belongs to.
-    ///
-    /// # Returns
-    /// A new instance of `ImageFontTextData` with an empty sprite list and the
-    /// specified `self_entity`.
-    fn new(entity: Entity) -> Self {
-        Self {
-            self_entity: entity,
-            sprites: Vec::default(),
-            outline_sprites: Vec::default(),
-            has_reported_missing_font: false,
-            #[cfg(feature = "gizmos")]
-            gizmo_data: ImageFontTextGizmoData::default(),
-        }
-    }
 }
 
 /// System that renders each [`ImageFontText`] as child [`Sprite`] entities,
@@ -224,7 +180,7 @@ pub fn set_up_sprites(
         {
             &mut *image_font_text_data
         } else {
-            maybe_new_image_font_text_data.insert(ImageFontTextData::new(entity))
+            maybe_new_image_font_text_data.insert(ImageFontTextData::default())
         };
 
         let render_config = RenderConfig {
@@ -237,20 +193,8 @@ pub fn set_up_sprites(
             text_anchor: image_font_sprite_text.anchor,
         };
 
-        let font_handle = &image_font_text.font;
-        let Some(image_font) = image_fonts.get(font_handle) else {
-            if !image_font_text_data.has_reported_missing_font {
-                let font_handle_detail: &dyn Debug = if let Some(font_path) = font_handle.path() {
-                    font_path
-                } else {
-                    &font_handle.id()
-                };
-                bevy_log::error!(
-                    "ImageFont asset {font_handle_detail:?} is not loaded; can't render text for entity: {}",
-                    image_font_text_data.self_entity
-                );
-                image_font_text_data.has_reported_missing_font = true;
-            }
+        let Some(image_font) = image_fonts.get(&image_font_text.font) else {
+            log_font_not_loaded(image_font_text);
             maybe_insert_new_image_font_text_data(
                 &mut commands,
                 entity,
@@ -258,7 +202,6 @@ pub fn set_up_sprites(
             );
             continue;
         };
-        image_font_text_data.has_reported_missing_font = false;
 
         let Some(render_context) = RenderContext::new(
             image_font,

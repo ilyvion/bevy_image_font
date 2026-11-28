@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ImageFontSpriteText` with `letter_spacing` now draws each character where its spacing places it, so the text lines up with its anchor and matches pre-rendered text with the same spacing. Each character used to be shifted right by half the letter spacing. With the `gizmos` feature, the character bounding boxes no longer include the letter spacing.
 - Pre-rendering text with a font texture that has no pixel data in `Assets<Image>`, such as one loaded with only `RenderAssetUsages::RENDER_WORLD`, or less data than its size needs, now reports the new `ImageFontRenderError::MissingTextureData` error instead of `ImageFontRenderError::UnknownError`.
 - Pre-rendered text (`ImageFontPreRenderedText`, `ImageFontPreRenderedUiText`) now uses the font's `image_sampler`, like sprite text already did. A font loaded with a linear sampler draws smooth pre-rendered text, both when the text is scaled by `font_height` and when the image is scaled or rotated on screen; before, pre-rendered text was always drawn with a nearest sampler. A font with `ImageSampler::Default` follows the default sampler of the app's `ImagePlugin`. See the new `samplers` example.
+- Text spawned before its font has finished loading, such as text spawned in `Startup` with a font from `AssetServer::load`, no longer logs an error, for both sprite text and pre-rendered text. The font not being loaded yet is logged at debug level instead, and the text is rendered once the font loads, as before.
 
 ### Removed
 

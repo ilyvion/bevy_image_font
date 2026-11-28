@@ -379,6 +379,27 @@ pub fn sync_texts_with_font_changes(
     changed_fonts.clear();
 }
 
+/// Logs, at debug level, that `image_font_text` can't be rendered yet because
+/// its font is not in `Assets<ImageFont>`. The text is rendered once the font
+/// loads, through [`sync_texts_with_font_changes`]; a font that fails to load is
+/// reported by the asset server.
+#[cfg(any(feature = "atlas_sprites", feature = "rendered"))]
+fn log_font_not_loaded(image_font_text: &ImageFontText) {
+    let font = &image_font_text.font;
+    if let Some(path) = font.path() {
+        bevy_log::debug!(
+            "Image font {path} is not loaded yet; rendering [{}] once it is",
+            image_font_text.text
+        );
+    } else {
+        bevy_log::debug!(
+            "Image font {} is not loaded yet; rendering [{}] once it is",
+            font.id(),
+            image_font_text.text
+        );
+    }
+}
+
 /// Extracts the asset ID from an [`AssetEvent`] for an [`ImageFont`] asset.
 ///
 /// This helper function processes asset events and retrieves the relevant

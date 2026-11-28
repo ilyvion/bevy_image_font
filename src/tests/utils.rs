@@ -4,18 +4,45 @@
 )]
 
 use std::any::type_name;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock, Mutex};
 
 use bevy::time::TimePlugin;
 use bevy_asset::{AssetLoadError, AssetPlugin, AssetServer, LoadState};
 use bevy_ecs::schedule::ScheduleLabel;
 use bevy_ecs::system::IntoSystem;
 use bevy_image::{CompressedImageFormats, ImageLoader};
-use bevy_log::LogPlugin;
+use bevy_log::tracing::{Event, Subscriber, subscriber};
+use bevy_log::tracing_subscriber::{
+    self, Layer,
+    layer::{Context, SubscriberExt as _},
+};
+use bevy_log::{Level, LogPlugin};
 use bevy_platform::collections::HashMap;
 use camino::Utf8Path;
 
 use super::*;
+
+/// A tracing layer that records the level of every event logged by this
+/// crate.
+#[derive(Clone, Default)]
+struct LevelRecorder(Arc<Mutex<Vec<Level>>>);
+
+impl<S: Subscriber> Layer<S> for LevelRecorder {
+    fn on_event(&self, event: &Event<'_>, _context: Context<'_, S>) {
+        if event.metadata().target().starts_with("bevy_image_font") {
+            self.0.lock().unwrap().push(*event.metadata().level());
+        }
+    }
+}
+
+/// Runs `run` on the current thread and returns the levels of the events this
+/// crate logs while it runs.
+pub(crate) fn levels_logged(run: impl FnOnce()) -> Vec<Level> {
+    let recorder = LevelRecorder::default();
+    let recording_subscriber = tracing_subscriber::registry().with(recorder.clone());
+    subscriber::with_default(recording_subscriber, run);
+    recorder.0.lock().unwrap().clone()
+}
 
 pub(crate) fn initialize_app_with_example_font(font: ExampleFont) -> (App, Handle<ImageFont>) {
     let font = match font {

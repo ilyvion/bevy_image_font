@@ -39,7 +39,8 @@ use thiserror::Error;
 
 use crate::render_context::{RenderConfig, RenderContext};
 use crate::{
-    ImageFont, ImageFontSystems, ImageFontText, LetterSpacing, sync_texts_with_font_changes,
+    ImageFont, ImageFontSystems, ImageFontText, LetterSpacing, log_font_not_loaded,
+    sync_texts_with_font_changes,
 };
 
 /// Internal plugin for conveniently organizing the code related to this
@@ -314,9 +315,10 @@ pub fn render_text_to_image_node(
 /// the handle to the newly created image.
 ///
 /// # Errors
-/// If text rendering fails for an item (e.g., due to missing font assets
-/// or invalid texture layouts), an error message is logged, and the
-/// corresponding holder is not updated.
+/// If text rendering fails for an item, the corresponding holder is not
+/// updated. A font that is not loaded yet is logged at debug level, since the
+/// text is rendered again once it loads; every other failure is logged as an
+/// error.
 fn render_text_to_image_holder<'borrow>(
     font_text_to_image_iter: impl Iterator<
         Item = (
@@ -342,6 +344,9 @@ fn render_text_to_image_holder<'borrow>(
         ) {
             Ok(image) => {
                 image_handle_holder.set_image_handle(images.add(image));
+            }
+            Err(ImageFontRenderError::MissingImageFontAsset) => {
+                log_font_not_loaded(image_font_text);
             }
             Err(error) => {
                 bevy_log::error!(
@@ -779,14 +784,14 @@ fn prepare_context<'assets, 'image>(
 pub enum ImageFontRenderError {
     /// The `ImageFont` asset required for rendering was not loaded. Ensure
     /// that the font asset is correctly loaded into the Bevy app. This should
-    /// happend automatically when using the `AssetLoader` to load the font
+    /// happen automatically when using the `AssetLoader` to load the font
     /// asset.
     #[error("ImageFont asset not loaded")]
     MissingImageFontAsset,
 
     /// The texture asset associated with the `ImageFont` was not loaded. This
     /// could indicate an issue with the asset pipeline or a missing dependency.
-    /// This should happend automatically when using the `AssetLoader` to
+    /// This should happen automatically when using the `AssetLoader` to
     /// load the font asset.
     #[error("Font texture asset not loaded")]
     MissingTextureAsset,
@@ -840,14 +845,17 @@ impl ImageHandleHolder for ImageNode {
 mod tests {
     #![allow(clippy::unwrap_used, reason = "test code panics to indicate errors")]
 
+    use core::iter;
+
     use bevy_app::App;
     use bevy_color::palettes::css;
+    use bevy_log::Level;
     use image::RgbaImage;
 
     use super::*;
     use crate::tests::utils::{
         ExampleFont, initialize_app_with_font, initialize_app_with_loaded_example_font,
-        wait_until_loaded,
+        levels_logged, wait_until_loaded,
     };
 
     fn render(
@@ -1602,6 +1610,43 @@ mod tests {
             app.world().get::<Sprite>(entity).unwrap().image,
             first_image
         );
+    }
+
+    /// Runs [`render_text_to_image_holder`] on `image_font_text` with no
+    /// fonts loaded, and returns the levels of the events it logs.
+    fn levels_logged_rendering_without_fonts(image_font_text: &ImageFontText) -> Vec<Level> {
+        let mut sprite = Sprite::default();
+        let levels = levels_logged(|| {
+            render_text_to_image_holder(
+                iter::once((image_font_text, TextStyle::default(), &mut sprite)),
+                &Assets::default(),
+                &mut Assets::default(),
+                &Assets::default(),
+                &ImageSamplerDescriptor::default(),
+            );
+        });
+        assert_eq!(sprite.image, Handle::default());
+        levels
+    }
+
+    #[test]
+    fn font_that_is_not_loaded_yet_is_not_logged_as_an_error() {
+        let levels = levels_logged_rendering_without_fonts(&ImageFontText::default().text("Hello"));
+
+        assert!(levels.contains(&Level::DEBUG), "{levels:?}");
+        assert!(
+            levels.iter().all(|level| *level > Level::WARN),
+            "{levels:?}"
+        );
+    }
+
+    #[test]
+    fn render_failure_other_than_a_loading_font_is_logged_as_an_error() {
+        let levels = levels_logged_rendering_without_fonts(
+            &ImageFontText::default().text("Hello").font_height(0.0),
+        );
+
+        assert!(levels.contains(&Level::ERROR), "{levels:?}");
     }
 
     #[test]

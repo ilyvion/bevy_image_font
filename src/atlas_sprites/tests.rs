@@ -6,11 +6,14 @@ use bevy_asset::Handle;
 use bevy_color::palettes::css;
 use bevy_ecs::hierarchy::Children;
 use bevy_ecs::query::Added;
+use bevy_ecs::system::RunSystemOnce as _;
+use bevy_log::Level;
 use bevy_transform::components::GlobalTransform;
 
 use super::*;
 use crate::tests::utils::{
-    assert_in_image_font_set, initialize_app_with_font, wait_until_failed, wait_until_loaded,
+    assert_in_image_font_set, initialize_app_with_font, levels_logged, wait_until_failed,
+    wait_until_loaded,
 };
 
 /// Loads the font at `path` and spawns sprite text using it.
@@ -356,7 +359,6 @@ mod gizmos {
     use bevy_color::LinearRgba;
     use bevy_ecs::hierarchy::Children;
     use bevy_ecs::query::Without;
-    use bevy_ecs::system::RunSystemOnce as _;
     use bevy_gizmos::config::GizmoConfigStore;
     use bevy_gizmos::{GizmoAsset, GizmoHandles};
     use bevy_math::{Isometry2d, Quat, Rot2, Vec2};
@@ -699,64 +701,54 @@ mod gizmos {
     }
 }
 
-/// Whether a missing font has been reported for the text entity, or `None`
-/// if it has no `ImageFontTextData`.
-fn has_reported_missing_font(app: &App, entity: Entity) -> Option<bool> {
-    app.world()
-        .get::<ImageFontTextData>(entity)
-        .map(|data| data.has_reported_missing_font)
+/// Runs [`set_up_sprites`] on the current thread and returns the levels of
+/// the events it logs.
+fn levels_logged_setting_up_sprites(app: &mut App) -> Vec<Level> {
+    levels_logged(|| app.world_mut().run_system_once(set_up_sprites).unwrap())
+}
+
+/// Asserts that `levels` has a debug event and nothing logged as a warning or
+/// an error.
+fn assert_logged_only_at_debug_level(levels: &[Level]) {
+    assert!(levels.contains(&Level::DEBUG), "{levels:?}");
+    assert!(
+        levels.iter().all(|level| *level > Level::WARN),
+        "{levels:?}"
+    );
 }
 
 #[test]
-fn a_missing_font_is_reported_once_until_the_font_is_found_again() {
+fn a_font_that_is_not_loaded_yet_is_logged_at_debug_level_whenever_the_text_changes() {
     let (mut app, font): (App, Handle<ImageFont>) = initialize_app_with_font("bmf.txt.fnt");
-    wait_until_loaded(&mut app, &font);
-    let missing_font = Handle::<ImageFont>::default();
-
     let entity = app
         .world_mut()
         .spawn((
-            ImageFontText::default()
-                .text("A")
-                .font(missing_font.clone()),
+            ImageFontText::default().text("A").font(font),
             ImageFontSpriteText::default(),
         ))
         .id();
-    app.update();
-    assert_eq!(has_reported_missing_font(&app, entity), Some(true));
+    assert_logged_only_at_debug_level(&levels_logged_setting_up_sprites(&mut app));
 
     app.world_mut()
         .get_mut::<ImageFontText>(entity)
         .unwrap()
-        .font = font;
-    app.update();
-    assert_eq!(has_reported_missing_font(&app, entity), Some(false));
-
-    app.world_mut()
-        .get_mut::<ImageFontText>(entity)
-        .unwrap()
-        .font = missing_font;
-    app.update();
-    assert_eq!(has_reported_missing_font(&app, entity), Some(true));
+        .text = String::from("B");
+    assert_logged_only_at_debug_level(&levels_logged_setting_up_sprites(&mut app));
 }
 
 #[test]
-fn a_font_that_failed_to_load_is_reported_as_missing() {
+fn a_font_that_failed_to_load_is_logged_at_debug_level() {
     let (mut app, missing_font): (App, Handle<ImageFont>) =
         initialize_app_with_font("does_not_exist.fnt");
     wait_until_failed(&mut app, &missing_font);
     assert!(missing_font.path().is_some());
 
-    let entity = app
-        .world_mut()
-        .spawn((
-            ImageFontText::default().text("A").font(missing_font),
-            ImageFontSpriteText::default(),
-        ))
-        .id();
-    app.update();
+    app.world_mut().spawn((
+        ImageFontText::default().text("A").font(missing_font),
+        ImageFontSpriteText::default(),
+    ));
 
-    assert_eq!(has_reported_missing_font(&app, entity), Some(true));
+    assert_logged_only_at_debug_level(&levels_logged_setting_up_sprites(&mut app));
 }
 
 #[test]
