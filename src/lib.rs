@@ -385,6 +385,10 @@ pub fn sync_texts_with_font_changes(
         changed_fonts.insert(id);
     }
 
+    if changed_fonts.is_empty() {
+        return;
+    }
+
     // Update query for affected fonts
     for mut image_font_text in &mut query {
         if changed_fonts.contains(&image_font_text.font.id()) {
