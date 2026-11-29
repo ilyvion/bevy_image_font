@@ -44,3 +44,31 @@ mod sprites {
     test_case!(sprites, justify);
     test_case!(sprites, wrapping);
 }
+
+#[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+mod ui {
+    test_case!(ui, base_alignment);
+    test_case!(ui, sizes);
+    test_case!(ui, spacing);
+    test_case!(ui, multi_line);
+    test_case!(ui, justify);
+}
+
+#[cfg(all(feature = "atlas_sprites", feature = "ui", feature = "bmf"))]
+mod ui_bmf {
+    test_case!(ui, outline_colors);
+}
+
+#[cfg(feature = "ui")]
+mod rendered_ui {
+    test_case!(rendered_ui, base_alignment);
+    test_case!(rendered_ui, sizes);
+    test_case!(rendered_ui, spacing);
+    test_case!(rendered_ui, multi_line);
+    test_case!(rendered_ui, justify);
+}
+
+#[cfg(all(feature = "ui", feature = "bmf"))]
+mod rendered_ui_bmf {
+    test_case!(rendered_ui, outline_colors);
+}

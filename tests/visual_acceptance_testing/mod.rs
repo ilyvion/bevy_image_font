@@ -6,7 +6,11 @@ use bevy::sprite::Anchor;
 use bevy_asset_loader::asset_collection::AssetCollection;
 #[cfg(feature = "atlas_sprites")]
 use bevy_image_font::atlas_sprites::ImageFontSpriteText;
+#[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+use bevy_image_font::atlas_sprites::ImageFontUiText;
 use bevy_image_font::rendered::ImageFontPreRenderedText;
+#[cfg(feature = "ui")]
+use bevy_image_font::rendered::ImageFontPreRenderedUiText;
 use bevy_image_font::{ImageFont, ImageFontText, LetterSpacing, LongWordWrap, TextJustify};
 use itertools::Itertools as _;
 
@@ -39,46 +43,212 @@ macro_rules! test_case {
     };
 }
 
-enum AnchorWithFormat {
-    Custom(Anchor),
-    Named(Anchor),
+/// What the texts of a test scene are drawn with.
+#[derive(Clone, Copy)]
+enum Renderer {
+    /// `ImageFontPreRenderedText`.
+    PreRendered,
+    /// `ImageFontSpriteText`.
+    #[cfg(feature = "atlas_sprites")]
+    Sprites,
+    /// `ImageFontUiText`.
+    #[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+    Ui,
+    /// `ImageFontPreRenderedUiText`.
+    #[cfg(feature = "ui")]
+    PreRenderedUi,
 }
 
-impl AnchorWithFormat {
-    fn as_vec(&self) -> Vec2 {
-        #[expect(
-            clippy::match_same_arms,
-            reason = "the arms represent different types of anchors"
-        )]
-        match *self {
-            AnchorWithFormat::Custom(anchor) => anchor.as_vec(),
-            AnchorWithFormat::Named(anchor) => anchor.as_vec(),
+/// How a text entity in a test scene is drawn, independent of its renderer.
+#[derive(Clone, Copy)]
+struct Style {
+    anchor: Anchor,
+    color: Color,
+    outline_color: Option<Color>,
+    letter_spacing: LetterSpacing,
+}
+
+impl Style {
+    fn top_left() -> Self {
+        Self::anchored(Anchor::TOP_LEFT)
+    }
+
+    fn anchored(anchor: Anchor) -> Self {
+        Self {
+            anchor,
+            color: Color::WHITE,
+            outline_color: None,
+            letter_spacing: LetterSpacing::default(),
+        }
+    }
+
+    fn color(self, color: impl Into<Color>) -> Self {
+        Self {
+            color: color.into(),
+            ..self
+        }
+    }
+
+    fn outline_color(self, outline_color: impl Into<Color>) -> Self {
+        Self {
+            outline_color: Some(outline_color.into()),
+            ..self
+        }
+    }
+
+    fn letter_spacing(self, letter_spacing: LetterSpacing) -> Self {
+        Self {
+            letter_spacing,
+            ..self
         }
     }
 }
 
+/// Spawns `text` drawn by `renderer` in `style`, with its anchor at
+/// `position`, in world coordinates with the origin at the center of the
+/// screen and y pointing up.
+///
+/// UI text has no anchor. It is placed in a node of zero size at `position`,
+/// which aligns the text's matching edges with that point.
+fn spawn_text(
+    commands: &mut Commands,
+    renderer: Renderer,
+    style: Style,
+    text: ImageFontText,
+    position: Vec2,
+) {
+    let transform = Transform::from_translation(position.extend(0.));
+    match renderer {
+        Renderer::PreRendered => {
+            commands.spawn((
+                ImageFontPreRenderedText::default()
+                    .color(style.color)
+                    .outline_color(style.outline_color)
+                    .letter_spacing(style.letter_spacing),
+                style.anchor,
+                text,
+                transform,
+            ));
+        }
+        #[cfg(feature = "atlas_sprites")]
+        Renderer::Sprites => {
+            commands.spawn((
+                ImageFontSpriteText::default()
+                    .anchor(style.anchor)
+                    .color(style.color)
+                    .outline_color(style.outline_color)
+                    .letter_spacing(style.letter_spacing),
+                text,
+                transform,
+            ));
+        }
+        #[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+        Renderer::Ui => {
+            commands
+                .spawn(ui_anchor_node(style.anchor, position))
+                .with_child((
+                    ImageFontUiText::default()
+                        .color(style.color)
+                        .outline_color(style.outline_color)
+                        .letter_spacing(style.letter_spacing),
+                    text,
+                    ui_text_node(),
+                ));
+        }
+        #[cfg(feature = "ui")]
+        Renderer::PreRenderedUi => {
+            commands
+                .spawn(ui_anchor_node(style.anchor, position))
+                .with_child((
+                    ImageFontPreRenderedUiText::default()
+                        .color(style.color)
+                        .outline_color(style.outline_color)
+                        .letter_spacing(style.letter_spacing),
+                    text,
+                    ui_text_node(),
+                ));
+        }
+    }
+}
+
+/// A node of zero size at `position`, in world coordinates, that aligns its
+/// child's edges with that point as `anchor` aligns a sprite's.
+///
+/// # Panics
+///
+/// Panics if `anchor` isn't one of the named anchors.
+#[cfg(feature = "ui")]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "the magnitude of the numbers we're working on here are too small to lose \
+        anything"
+)]
+fn ui_anchor_node(anchor: Anchor, position: Vec2) -> Node {
+    let anchor = anchor.as_vec();
+    assert!(
+        [anchor.x, anchor.y]
+            .iter()
+            .all(|coordinate| [-0.5, 0., 0.5].contains(coordinate)),
+        "UI text can only be placed with a named anchor, not {anchor:?}"
+    );
+
+    let justify_content = if anchor.x < 0. {
+        JustifyContent::FlexStart
+    } else if anchor.x > 0. {
+        JustifyContent::FlexEnd
+    } else {
+        JustifyContent::Center
+    };
+    let align_items = if anchor.y > 0. {
+        AlignItems::FlexStart
+    } else if anchor.y < 0. {
+        AlignItems::FlexEnd
+    } else {
+        AlignItems::Center
+    };
+
+    Node {
+        position_type: PositionType::Absolute,
+        left: Val::Px(position.x + SCREENSHOT_WIDTH as f32 / 2.),
+        top: Val::Px(SCREENSHOT_HEIGHT as f32 / 2. - position.y),
+        width: Val::Px(0.),
+        height: Val::Px(0.),
+        justify_content,
+        align_items,
+        ..default()
+    }
+}
+
+/// The node of a UI text in the zero-size node of `ui_anchor_node`, which
+/// keeps its text's size there instead of shrinking to fit.
+#[cfg(feature = "ui")]
+fn ui_text_node() -> Node {
+    Node {
+        flex_shrink: 0.,
+        ..default()
+    }
+}
+
 pub(crate) fn setup_rendered_base_alignment(commands: Commands, assets: Res<TestAssets>) {
-    setup_base_alignment(commands, assets, |anchor| {
-        (
-            ImageFontPreRenderedText::default(),
-            anchor,
-            Sprite::default(),
-        )
-    });
+    setup_base_alignment(commands, assets, Renderer::PreRendered);
 }
 
 #[cfg(feature = "atlas_sprites")]
 pub(crate) fn setup_sprites_base_alignment(commands: Commands, assets: Res<TestAssets>) {
-    setup_base_alignment(commands, assets, |anchor| {
-        ImageFontSpriteText::default().anchor(anchor)
-    });
+    setup_base_alignment(commands, assets, Renderer::Sprites);
 }
 
-fn setup_base_alignment<B: Bundle>(
-    mut commands: Commands,
-    assets: Res<TestAssets>,
-    mut setup_component: impl FnMut(Anchor) -> B,
-) {
+#[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+pub(crate) fn setup_ui_base_alignment(commands: Commands, assets: Res<TestAssets>) {
+    setup_base_alignment(commands, assets, Renderer::Ui);
+}
+
+#[cfg(feature = "ui")]
+pub(crate) fn setup_rendered_ui_base_alignment(commands: Commands, assets: Res<TestAssets>) {
+    setup_base_alignment(commands, assets, Renderer::PreRenderedUi);
+}
+
+fn setup_base_alignment(mut commands: Commands, assets: Res<TestAssets>, renderer: Renderer) {
     for anchor in [
         Anchor::CENTER,
         Anchor::BOTTOM_LEFT,
@@ -94,7 +264,7 @@ fn setup_base_alignment<B: Bundle>(
             &mut commands,
             &assets,
             AnchorWithFormat::Named(anchor),
-            setup_component(anchor),
+            renderer,
         );
     }
 }
@@ -104,13 +274,7 @@ pub(crate) fn setup_rendered_custom_alignment(
     commands: Commands,
     assets: Res<TestAssets>,
 ) {
-    setup_custom_alignment(steps.0, commands, assets, |anchor| {
-        (
-            ImageFontPreRenderedText::default(),
-            anchor,
-            Sprite::default(),
-        )
-    });
+    setup_custom_alignment(steps.0, commands, assets, Renderer::PreRendered);
 }
 
 #[cfg(feature = "atlas_sprites")]
@@ -119,23 +283,21 @@ pub(crate) fn setup_sprites_custom_alignment(
     commands: Commands,
     assets: Res<TestAssets>,
 ) {
-    setup_custom_alignment(steps.0, commands, assets, |anchor| {
-        ImageFontSpriteText::default().anchor(anchor)
-    });
+    setup_custom_alignment(steps.0, commands, assets, Renderer::Sprites);
 }
 
-fn setup_custom_alignment<B: Bundle>(
+fn setup_custom_alignment(
     steps: i8,
     mut commands: Commands,
     assets: Res<TestAssets>,
-    setup_component: impl Fn(Anchor) -> B,
+    renderer: Renderer,
 ) {
     for anchor in custom(steps) {
         setup_anchored_text(
             &mut commands,
             &assets,
             AnchorWithFormat::Custom(anchor),
-            setup_component(anchor),
+            renderer,
         );
     }
 }
@@ -149,13 +311,33 @@ fn custom(steps: i8) -> impl Iterator<Item = Anchor> {
     })
 }
 
+enum AnchorWithFormat {
+    Custom(Anchor),
+    Named(Anchor),
+}
+
+impl AnchorWithFormat {
+    fn anchor(&self) -> Anchor {
+        #[expect(
+            clippy::match_same_arms,
+            reason = "the arms represent different types of anchors"
+        )]
+        match *self {
+            AnchorWithFormat::Custom(anchor) => anchor,
+            AnchorWithFormat::Named(anchor) => anchor,
+        }
+    }
+}
+
+/// Spawns a text naming `anchor`, anchored with it at the point of the screen
+/// it names.
 fn setup_anchored_text(
     commands: &mut Commands,
     assets: &TestAssets,
     anchor: AnchorWithFormat,
-    text_render_components: impl Bundle,
+    renderer: Renderer,
 ) {
-    let anchor_vec = anchor.as_vec();
+    let anchor_vec = anchor.anchor().as_vec();
     let text = match anchor {
         AnchorWithFormat::Named(anchor) => match anchor {
             Anchor::CENTER => "Center".to_owned(),
@@ -172,22 +354,25 @@ fn setup_anchored_text(
         AnchorWithFormat::Custom(_anchor) => format!("({:.2}, {:.2})", anchor_vec.x, anchor_vec.y),
     };
 
-    commands.spawn((
-        text_render_components,
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "the magnitude of the numbers we're working on here are too small to lose \
+            anything"
+    )]
+    let position = Vec2::new(
+        (anchor_vec.x * SCREENSHOT_WIDTH as f32).round(),
+        (anchor_vec.y * SCREENSHOT_HEIGHT as f32).round(),
+    );
+
+    spawn_text(
+        commands,
+        renderer,
+        Style::anchored(anchor.anchor()),
         ImageFontText::default()
             .text(text)
             .font(assets.image_font.clone()),
-        #[expect(
-            clippy::cast_precision_loss,
-            reason = "the magnitude of the numbers we're working on here are too small to lose \
-                anything"
-        )]
-        Transform::from_translation(Vec3::new(
-            (anchor_vec.x * SCREENSHOT_WIDTH as f32).round(),
-            (anchor_vec.y * SCREENSHOT_HEIGHT as f32).round(),
-            0.0,
-        )),
-    ));
+        position,
+    );
 }
 
 pub(crate) const SCREENSHOT_WIDTH: u32 = 1920;
@@ -265,182 +450,115 @@ pub(crate) fn setup_sprites_manual_positioning(mut commands: Commands, assets: R
     }
 }
 
+pub(crate) fn setup_rendered_sizes(commands: Commands, assets: Res<TestAssets>) {
+    setup_sizes(commands, assets, Renderer::PreRendered);
+}
+
+#[cfg(feature = "atlas_sprites")]
+pub(crate) fn setup_sprites_sizes(commands: Commands, assets: Res<TestAssets>) {
+    setup_sizes(commands, assets, Renderer::Sprites);
+}
+
+#[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+pub(crate) fn setup_ui_sizes(commands: Commands, assets: Res<TestAssets>) {
+    setup_sizes(commands, assets, Renderer::Ui);
+}
+
+#[cfg(feature = "ui")]
+pub(crate) fn setup_rendered_ui_sizes(commands: Commands, assets: Res<TestAssets>) {
+    setup_sizes(commands, assets, Renderer::PreRenderedUi);
+}
+
+/// Draws a line of text at each multiple of the font's height, one below the
+/// other.
 #[expect(
     clippy::cast_precision_loss,
     reason = "the magnitude of the numbers we're working on here are too small to lose \
         anything"
 )]
-pub(crate) fn setup_rendered_sizes(mut commands: Commands, assets: Res<TestAssets>) {
+fn setup_sizes(mut commands: Commands, assets: Res<TestAssets>, renderer: Renderer) {
     let mut y = 0.;
     for size_multiplier in 1..14 {
         let size = CHARACTER_HEIGHT * size_multiplier;
         let text = format!("This text is size {size}");
 
-        commands.spawn((
-            ImageFontPreRenderedText::default(),
+        spawn_text(
+            &mut commands,
+            renderer,
+            Style::top_left(),
             ImageFontText::default()
                 .text(text)
                 .font(assets.image_font.clone())
                 .font_height(size as f32),
-            Anchor::TOP_LEFT,
-            Sprite::default(),
-            Transform::from_translation((TOP_LEFT_ORIGIN + Vec2::new(0., -y)).extend(0.)),
-        ));
+            TOP_LEFT_ORIGIN + Vec2::new(0., -y),
+        );
 
         y += size as f32 + 2.;
     }
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "the magnitude of the numbers we're working on here are too small to lose \
-        anything"
-)]
-#[cfg(feature = "atlas_sprites")]
-pub(crate) fn setup_sprites_sizes(mut commands: Commands, assets: Res<TestAssets>) {
-    let mut y = 0.;
-    for size_multiplier in 1..14 {
-        let size = CHARACTER_HEIGHT * size_multiplier;
-        let text = format!("This text is size {size}");
-
-        commands.spawn((
-            ImageFontSpriteText::default().anchor(Anchor::TOP_LEFT),
-            ImageFontText::default()
-                .text(text)
-                .font(assets.image_font.clone())
-                .font_height(size as f32),
-            Transform::from_translation((TOP_LEFT_ORIGIN + Vec2::new(0., -y)).extend(0.)),
-        ));
-
-        y += size as f32 + 2.;
-    }
+pub(crate) fn setup_rendered_spacing(commands: Commands, assets: Res<TestAssets>) {
+    setup_spacing(commands, assets, Renderer::PreRendered);
 }
 
+#[cfg(feature = "atlas_sprites")]
+pub(crate) fn setup_sprites_spacing(commands: Commands, assets: Res<TestAssets>) {
+    setup_spacing(commands, assets, Renderer::Sprites);
+}
+
+#[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+pub(crate) fn setup_ui_spacing(commands: Commands, assets: Res<TestAssets>) {
+    setup_spacing(commands, assets, Renderer::Ui);
+}
+
+#[cfg(feature = "ui")]
+pub(crate) fn setup_rendered_ui_spacing(commands: Commands, assets: Res<TestAssets>) {
+    setup_spacing(commands, assets, Renderer::PreRenderedUi);
+}
+
+/// Draws a line of scaled-up text with each letter spacing from 0 to 15
+/// pixels, one below the other.
 #[expect(
     clippy::cast_precision_loss,
     reason = "the magnitude of the numbers we're working on here are too small to lose \
         anything"
 )]
-pub(crate) fn setup_rendered_spacing(mut commands: Commands, assets: Res<TestAssets>) {
+fn setup_spacing(mut commands: Commands, assets: Res<TestAssets>, renderer: Renderer) {
     let mut y = 0.;
     for spacing in 0..16 {
         let size = CHARACTER_HEIGHT * 4;
         let text = format!("This text has spacing {spacing}");
 
-        commands.spawn((
-            ImageFontPreRenderedText::default().letter_spacing(LetterSpacing::Pixel(spacing)),
+        spawn_text(
+            &mut commands,
+            renderer,
+            Style::top_left().letter_spacing(LetterSpacing::Pixel(spacing)),
             ImageFontText::default()
                 .text(text)
                 .font(assets.image_font.clone())
                 .font_height(size as f32),
-            Anchor::TOP_LEFT,
-            Sprite::default(),
-            Transform::from_translation((TOP_LEFT_ORIGIN + Vec2::new(0., -y)).extend(0.)),
-        ));
+            TOP_LEFT_ORIGIN + Vec2::new(0., -y),
+        );
 
         y += size as f32 + 20.;
     }
-}
-
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "the magnitude of the numbers we're working on here are too small to lose \
-        anything"
-)]
-#[cfg(feature = "atlas_sprites")]
-pub(crate) fn setup_sprites_spacing(mut commands: Commands, assets: Res<TestAssets>) {
-    let mut y = 0.;
-    for spacing in 0..16 {
-        let size = CHARACTER_HEIGHT * 4;
-        let text = format!("This text has spacing {spacing}");
-
-        commands.spawn((
-            ImageFontSpriteText::default()
-                .anchor(Anchor::TOP_LEFT)
-                .letter_spacing(LetterSpacing::Pixel(spacing)),
-            ImageFontText::default()
-                .text(text)
-                .font(assets.image_font.clone())
-                .font_height(size as f32),
-            Transform::from_translation((TOP_LEFT_ORIGIN + Vec2::new(0., -y)).extend(0.)),
-        ));
-
-        y += size as f32 + 20.;
-    }
-}
-
-/// How a text entity in a test scene is drawn, independent of its render mode.
-#[derive(Clone, Copy)]
-struct Style {
-    anchor: Anchor,
-    color: Color,
-    outline_color: Option<Color>,
-}
-
-impl Style {
-    fn top_left() -> Self {
-        Self::anchored(Anchor::TOP_LEFT)
-    }
-
-    fn anchored(anchor: Anchor) -> Self {
-        Self {
-            anchor,
-            color: Color::WHITE,
-            outline_color: None,
-        }
-    }
-
-    fn color(self, color: impl Into<Color>) -> Self {
-        Self {
-            color: color.into(),
-            ..self
-        }
-    }
-
-    fn outline_color(self, outline_color: impl Into<Color>) -> Self {
-        Self {
-            outline_color: Some(outline_color.into()),
-            ..self
-        }
-    }
-}
-
-fn rendered_components(style: Style) -> impl Bundle {
-    (
-        ImageFontPreRenderedText::default()
-            .color(style.color)
-            .outline_color(style.outline_color),
-        style.anchor,
-    )
-}
-
-#[cfg(feature = "atlas_sprites")]
-fn sprite_components(style: Style) -> impl Bundle {
-    ImageFontSpriteText::default()
-        .anchor(style.anchor)
-        .color(style.color)
-        .outline_color(style.outline_color)
 }
 
 #[cfg(feature = "bmf")]
 pub(crate) fn setup_rendered_bmfont(commands: Commands, assets: Res<TestAssets>) {
-    setup_bmfont(commands, assets, rendered_components);
+    setup_bmfont(commands, assets, Renderer::PreRendered);
 }
 
 #[cfg(all(feature = "bmf", feature = "atlas_sprites"))]
 pub(crate) fn setup_sprites_bmfont(commands: Commands, assets: Res<TestAssets>) {
-    setup_bmfont(commands, assets, sprite_components);
+    setup_bmfont(commands, assets, Renderer::Sprites);
 }
 
 /// Draws a `BMFont` font, whose glyphs have their own offsets and advances, are
 /// spread over several texture pages and are kerned, at its native height and
 /// scaled up.
 #[cfg(feature = "bmf")]
-fn setup_bmfont<B: Bundle>(
-    mut commands: Commands,
-    assets: Res<TestAssets>,
-    setup_component: impl Fn(Style) -> B,
-) {
+fn setup_bmfont(mut commands: Commands, assets: Res<TestAssets>, renderer: Renderer) {
     const NATIVE_HEIGHT: f32 = 36.;
 
     let lines = [
@@ -473,11 +591,13 @@ fn setup_bmfont<B: Bundle>(
             font_text = font_text.font_height(font_height);
         }
 
-        commands.spawn((
-            setup_component(Style::top_left()),
+        spawn_text(
+            &mut commands,
+            renderer,
+            Style::top_left(),
             font_text,
-            Transform::from_translation((TOP_LEFT_ORIGIN + Vec2::new(0., -y)).extend(0.)),
-        ));
+            TOP_LEFT_ORIGIN + Vec2::new(0., -y),
+        );
 
         y += font_height.unwrap_or(NATIVE_HEIGHT) + 8.;
     }
@@ -485,27 +605,23 @@ fn setup_bmfont<B: Bundle>(
 
 #[cfg(feature = "bmf")]
 pub(crate) fn setup_rendered_packed_channels(commands: Commands, assets: Res<TestAssets>) {
-    setup_packed_channels(commands, assets, rendered_components);
+    setup_packed_channels(commands, assets, Renderer::PreRendered);
 }
 
 #[cfg(all(feature = "bmf", feature = "atlas_sprites"))]
 pub(crate) fn setup_sprites_packed_channels(commands: Commands, assets: Res<TestAssets>) {
-    setup_packed_channels(commands, assets, sprite_components);
+    setup_packed_channels(commands, assets, Renderer::Sprites);
 }
 
 /// Draws a `BMFont` font whose glyphs are packed into the four channels of its
 /// texture, uncolored, in several colors and scaled up.
 #[cfg(feature = "bmf")]
-fn setup_packed_channels<B: Bundle>(
-    commands: Commands,
-    assets: Res<TestAssets>,
-    setup_component: impl Fn(Style) -> B,
-) {
+fn setup_packed_channels(commands: Commands, assets: Res<TestAssets>, renderer: Renderer) {
     let font = assets.bmf_packed.clone();
     setup_style_lines(
         commands,
         &font,
-        setup_component,
+        renderer,
         &[
             (Style::top_left(), None),
             (Style::top_left().color(tailwind::YELLOW_300), None),
@@ -517,28 +633,34 @@ fn setup_packed_channels<B: Bundle>(
 
 #[cfg(feature = "bmf")]
 pub(crate) fn setup_rendered_outline_colors(commands: Commands, assets: Res<TestAssets>) {
-    setup_outline_colors(commands, assets, rendered_components);
+    setup_outline_colors(commands, assets, Renderer::PreRendered);
 }
 
 #[cfg(all(feature = "bmf", feature = "atlas_sprites"))]
 pub(crate) fn setup_sprites_outline_colors(commands: Commands, assets: Res<TestAssets>) {
-    setup_outline_colors(commands, assets, sprite_components);
+    setup_outline_colors(commands, assets, Renderer::Sprites);
+}
+
+#[cfg(all(feature = "bmf", feature = "atlas_sprites", feature = "ui"))]
+pub(crate) fn setup_ui_outline_colors(commands: Commands, assets: Res<TestAssets>) {
+    setup_outline_colors(commands, assets, Renderer::Ui);
+}
+
+#[cfg(all(feature = "bmf", feature = "ui"))]
+pub(crate) fn setup_rendered_ui_outline_colors(commands: Commands, assets: Res<TestAssets>) {
+    setup_outline_colors(commands, assets, Renderer::PreRenderedUi);
 }
 
 /// Draws a `BMFont` font whose texture channels each hold a glyph together with
 /// its outline, with the outline in its texture color and in outline colors of
 /// its own, at native height and scaled up.
 #[cfg(feature = "bmf")]
-fn setup_outline_colors<B: Bundle>(
-    commands: Commands,
-    assets: Res<TestAssets>,
-    setup_component: impl Fn(Style) -> B,
-) {
+fn setup_outline_colors(commands: Commands, assets: Res<TestAssets>, renderer: Renderer) {
     let font = assets.bmf_packed_outline.clone();
     setup_style_lines(
         commands,
         &font,
-        setup_component,
+        renderer,
         &[
             (Style::top_left(), None),
             (Style::top_left().color(tailwind::YELLOW_300), None),
@@ -573,10 +695,10 @@ fn setup_outline_colors<B: Bundle>(
 /// Draws a pangram once per style, one line below the other, at the given font
 /// height or the font's native height of 36 pixels.
 #[cfg(feature = "bmf")]
-fn setup_style_lines<B: Bundle>(
+fn setup_style_lines(
     mut commands: Commands,
     font: &Handle<ImageFont>,
-    setup_component: impl Fn(Style) -> B,
+    renderer: Renderer,
     lines: &[(Style, Option<f32>)],
 ) {
     const NATIVE_HEIGHT: f32 = 36.;
@@ -590,32 +712,40 @@ fn setup_style_lines<B: Bundle>(
             font_text = font_text.font_height(font_height);
         }
 
-        commands.spawn((
-            setup_component(style),
+        spawn_text(
+            &mut commands,
+            renderer,
+            style,
             font_text,
-            Transform::from_translation((TOP_LEFT_ORIGIN + Vec2::new(0., -y)).extend(0.)),
-        ));
+            TOP_LEFT_ORIGIN + Vec2::new(0., -y),
+        );
 
         y += font_height.unwrap_or(NATIVE_HEIGHT) + 8.;
     }
 }
 
 pub(crate) fn setup_rendered_multi_line(commands: Commands, assets: Res<TestAssets>) {
-    setup_multi_line(commands, assets, rendered_components);
+    setup_multi_line(commands, assets, Renderer::PreRendered);
 }
 
 #[cfg(feature = "atlas_sprites")]
 pub(crate) fn setup_sprites_multi_line(commands: Commands, assets: Res<TestAssets>) {
-    setup_multi_line(commands, assets, sprite_components);
+    setup_multi_line(commands, assets, Renderer::Sprites);
+}
+
+#[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+pub(crate) fn setup_ui_multi_line(commands: Commands, assets: Res<TestAssets>) {
+    setup_multi_line(commands, assets, Renderer::Ui);
+}
+
+#[cfg(feature = "ui")]
+pub(crate) fn setup_rendered_ui_multi_line(commands: Commands, assets: Res<TestAssets>) {
+    setup_multi_line(commands, assets, Renderer::PreRenderedUi);
 }
 
 /// Draws text split over several lines, including an empty line and Windows
 /// line endings, with several anchors that each position the whole block.
-fn setup_multi_line<B: Bundle>(
-    mut commands: Commands,
-    assets: Res<TestAssets>,
-    setup_component: impl Fn(Style) -> B,
-) {
+fn setup_multi_line(mut commands: Commands, assets: Res<TestAssets>, renderer: Renderer) {
     const TEXT: &str = "Sphinx of\nblack quartz,\n\njudge my vow!";
 
     let anchors = [Anchor::TOP_LEFT, Anchor::CENTER, Anchor::BOTTOM_RIGHT];
@@ -640,31 +770,39 @@ fn setup_multi_line<B: Bundle>(
                 font_text = font_text.font_height(font_height);
             }
 
-            commands.spawn((
-                setup_component(Style::anchored(anchor)),
+            spawn_text(
+                &mut commands,
+                renderer,
+                Style::anchored(anchor),
                 font_text,
-                Transform::from_translation(Vec3::new(x, y, 0.)),
-            ));
+                Vec2::new(x, y),
+            );
         }
     }
 }
 
 pub(crate) fn setup_rendered_justify(commands: Commands, assets: Res<TestAssets>) {
-    setup_justify(commands, assets, rendered_components);
+    setup_justify(commands, assets, Renderer::PreRendered);
 }
 
 #[cfg(feature = "atlas_sprites")]
 pub(crate) fn setup_sprites_justify(commands: Commands, assets: Res<TestAssets>) {
-    setup_justify(commands, assets, sprite_components);
+    setup_justify(commands, assets, Renderer::Sprites);
+}
+
+#[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+pub(crate) fn setup_ui_justify(commands: Commands, assets: Res<TestAssets>) {
+    setup_justify(commands, assets, Renderer::Ui);
+}
+
+#[cfg(feature = "ui")]
+pub(crate) fn setup_rendered_ui_justify(commands: Commands, assets: Res<TestAssets>) {
+    setup_justify(commands, assets, Renderer::PreRenderedUi);
 }
 
 /// Draws multi-line text left-justified, centered and right-justified, one
 /// column each, with the `BMFont` font's text wrapped at a maximum width.
-fn setup_justify<B: Bundle>(
-    mut commands: Commands,
-    assets: Res<TestAssets>,
-    setup_component: impl Fn(Style) -> B,
-) {
+fn setup_justify(mut commands: Commands, assets: Res<TestAssets>, renderer: Renderer) {
     let justifications = [TextJustify::Left, TextJustify::Center, TextJustify::Right];
 
     let mut texts = vec![(
@@ -692,32 +830,30 @@ fn setup_justify<B: Bundle>(
             )]
             let x = (column as f32 - 1.) * 600.;
 
-            commands.spawn((
-                setup_component(Style::anchored(Anchor::CENTER)),
+            spawn_text(
+                &mut commands,
+                renderer,
+                Style::anchored(Anchor::CENTER),
                 font_text.clone().justify(justify),
-                Transform::from_translation(Vec3::new(x, y, 0.)),
-            ));
+                Vec2::new(x, y),
+            );
         }
     }
 }
 
 pub(crate) fn setup_rendered_wrapping(commands: Commands, assets: Res<TestAssets>) {
-    setup_wrapping(commands, assets, rendered_components);
+    setup_wrapping(commands, assets, Renderer::PreRendered);
 }
 
 #[cfg(feature = "atlas_sprites")]
 pub(crate) fn setup_sprites_wrapping(commands: Commands, assets: Res<TestAssets>) {
-    setup_wrapping(commands, assets, sprite_components);
+    setup_wrapping(commands, assets, Renderer::Sprites);
 }
 
 /// Draws text wrapped at a maximum width, once with its long word broken
 /// between characters and once with it kept whole, each over a box as wide as
 /// that maximum width.
-fn setup_wrapping<B: Bundle>(
-    mut commands: Commands,
-    assets: Res<TestAssets>,
-    setup_component: impl Fn(Style) -> B,
-) {
+fn setup_wrapping(mut commands: Commands, assets: Res<TestAssets>, renderer: Renderer) {
     const TEXT: &str = "Sphinx of black quartz, judge my vow! The five boxing wizards jump \
                         quickly. Supercalifragilisticexpialidocious";
     const MAX_WIDTH: f32 = 300.;
@@ -731,16 +867,18 @@ fn setup_wrapping<B: Bundle>(
             Transform::from_translation(Vec3::new(left, TOP, -1.)),
         ));
 
-        commands.spawn((
-            setup_component(Style::top_left()),
+        spawn_text(
+            &mut commands,
+            renderer,
+            Style::top_left(),
             ImageFontText::default()
                 .text(TEXT)
                 .font(assets.image_font.clone())
                 .font_height(24.)
                 .max_width(MAX_WIDTH)
                 .long_word_wrap(long_word_wrap),
-            Transform::from_translation(Vec3::new(left, TOP, 0.)),
-        ));
+            Vec2::new(left, TOP),
+        );
     }
 }
 

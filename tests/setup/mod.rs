@@ -235,7 +235,14 @@ fn setup(
         "main_scene".into(),
     );
 
-    commands.spawn((Camera2d, render_target, Tonemapping::None));
+    // UI is only drawn to a camera rendering to an image if it's the default
+    // UI camera.
+    commands.spawn((
+        Camera2d,
+        render_target,
+        Tonemapping::None,
+        IsDefaultUiCamera,
+    ));
 }
 
 /// Plugin for Render world part of work
