@@ -14,7 +14,7 @@ use crate::tests::utils::{
 };
 
 mod sync_texts_with_font_changes;
-#[cfg(feature = "ui")]
+#[cfg(all(feature = "rendered", feature = "ui"))]
 mod ui_scale;
 pub(crate) mod utils;
 
@@ -105,6 +105,8 @@ fn public_components_are_reflected_as_components() {
     assert_reflects_component_and_default::<rendered::ImageFontPreRenderedUiText>(&app);
     #[cfg(feature = "atlas_sprites")]
     assert_reflects_component_and_default::<atlas_sprites::ImageFontSpriteText>(&app);
+    #[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+    assert_reflects_component_and_default::<atlas_sprites::ImageFontUiText>(&app);
     #[cfg(feature = "gizmos")]
     assert_reflects_component_and_default::<atlas_sprites::gizmos::ShowAtlasSpritesGizmos>(&app);
 }

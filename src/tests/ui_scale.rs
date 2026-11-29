@@ -1,38 +1,13 @@
-use bevy::camera::{Camera, Camera2d, ComputedCameraValues, RenderTargetInfo};
-use bevy::input::InputPlugin;
-use bevy::text::TextPlugin;
-use bevy::transform::TransformPlugin;
-use bevy_app::App;
 use bevy_math::UVec2;
 use bevy_ui::widget::ImageNode;
-use bevy_ui::{ComputedNode, Node, UiPlugin, UiScale};
+use bevy_ui::{ComputedNode, Node, UiScale};
 
 use crate::ImageFontText;
 use crate::rendered::ImageFontPreRenderedUiText;
 use crate::tests::utils::{
-    ExampleFont, MONOSPACE_FONT_HEIGHT, MONOSPACE_FONT_WIDTH,
+    ExampleFont, MONOSPACE_FONT_HEIGHT, MONOSPACE_FONT_WIDTH, add_ui_layout,
     initialize_app_with_loaded_example_font,
 };
-
-/// Adds `UiPlugin` and the plugins it depends on, and a camera whose render
-/// target has a scale factor of 1.
-fn add_ui_layout(app: &mut App) {
-    app.add_plugins((InputPlugin, TransformPlugin, TextPlugin, UiPlugin));
-
-    app.world_mut().spawn((
-        Camera2d,
-        Camera {
-            computed: ComputedCameraValues {
-                target_info: Some(RenderTargetInfo {
-                    physical_size: UVec2::new(800, 600),
-                    scale_factor: 1.,
-                }),
-                ..Default::default()
-            },
-            ..Default::default()
-        },
-    ));
-}
 
 /// Issue #17: pre-rendered UI text keeps its size in logical pixels when
 /// `UiScale` changes, so its node grows with the scale, without the text being

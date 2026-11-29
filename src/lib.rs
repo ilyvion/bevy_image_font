@@ -62,10 +62,12 @@ pub mod atlas_sprites;
 /// The plugin conditionally includes additional functionality based on enabled
 /// features:
 /// - `rendered`: Enables support for rendering image fonts.
-/// - `ui`: Enables rendering text onto UI `ImageNode`s with
-///   `ImageFontPreRenderedUiText`. It enables `rendered`.
 /// - `atlas_sprites`: Enables support for more advanced atlas-based sprite
 ///   functionality.
+/// - `ui`: Enables UI text for the other features it is enabled with: text
+///   drawn as one UI `ImageNode` per glyph with `ImageFontUiText`, with
+///   `atlas_sprites`, and text rendered onto a UI `ImageNode` with
+///   `ImageFontPreRenderedUiText`, with `rendered`.
 /// - `gizmos`: Draws debug gizmos for `ImageFontSpriteText`. It enables
 ///   `atlas_sprites`.
 /// - `bmf`: Registers the loader for `BMFont` fonts.
@@ -464,8 +466,7 @@ pub struct ImageFontText {
     /// The default value is [`TextJustify::Left`].
     pub justify: TextJustify,
     /// What the text's anchor positions vertically: the box of its lines, or
-    /// its first line's baseline. Pre-rendered UI text has no anchor and
-    /// ignores this.
+    /// its first line's baseline. UI text has no anchor and ignores this.
     ///
     /// The default value is [`VerticalAnchor::LineBox`].
     pub vertical_anchor: VerticalAnchor,

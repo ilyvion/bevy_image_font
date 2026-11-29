@@ -55,7 +55,6 @@ rendered = [
     "dep:image",
 ]
 ui = [
-    "rendered",
     "dep:bevy_ui",
     "bevy/bevy_ui",
 ]
@@ -133,6 +132,11 @@ doc-scrape-examples = true
 [[example]]
 name = "atlased_sprite"
 required-features = ["atlas_sprites"]
+doc-scrape-examples = true
+
+[[example]]
+name = "atlased_ui"
+required-features = ["atlas_sprites", "bmf", "ui"]
 doc-scrape-examples = true
 
 [[example]]

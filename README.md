@@ -58,7 +58,8 @@ Add an `ImageFontText` component to an entity along with:
 
 - A `Sprite` and a `ImageFontPreRenderedText` components to render the text onto the associated `Sprite`, or
 - A `ImageNode` and `ImageFontPreRenderedUiText` components to render the text onto the associated `ImageNode`, or
-- A `ImageFontSpriteText` component for atlas-based text rendering.
+- A `ImageFontSpriteText` component for atlas-based text rendering, or
+- A `ImageFontUiText` component for atlas-based UI text rendering.
 
 #### Minimal Example
 
@@ -97,6 +98,7 @@ See examples for more details:
 - [Rendered sprite example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/rendered_sprite.rs): Using pixel fonts for in-world text like damage numbers.
 - [Rendered UI example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/rendered_ui.rs): Using `bevy_asset_loader` for texture and font handling.
 - [Atlased Sprite Example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/atlased_sprite.rs): Demonstrates rendering text with a texture atlas, including animations for dynamic text display and changing colors.
+- [Atlased UI example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/atlased_ui.rs): Lays out atlased UI text in a column of nodes, with an outlined title and a counter whose glyphs bounce one at a time through their `UiTransform`.
 - [Transformed sprite example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/transformed_sprite.rs): Rotates and scales atlased sprite text through its `Transform`; with the `gizmos` feature, the debug gizmos follow the text.
 - [Samplers example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/samplers.rs): Switches scaled pre-rendered and atlased sprite text between a font loaded with a nearest sampler and one loaded with a linear sampler (set in a `.meta` file) with a key press.
 - [Newlines example](https://github.com/ilyvion/bevy_image_font/blob/main/examples/newlines.rs): Draws multi-line text as atlased sprites, as a pre-rendered sprite, and with a `BMFont` font.
@@ -113,9 +115,9 @@ Text renders crisp when its edges lie on whole pixels. `ImageFontSpriteText` sna
 
 ### Optional Features
 
-- You can disable the default `atlas_sprites` feature if you don't use `ImageFontSpriteText`.
+- You can disable the default `atlas_sprites` feature if you don't use `ImageFontSpriteText` or `ImageFontUiText`.
 - You can disable the default `rendered` feature if you don't use `ImageFontPreRenderedText` or `ImageFontPreRenderedUiText`. This removes the dependency on the `image` crate.
-- You can disable the default `ui` feature if you don't use `ImageFontPreRenderedUiText` to remove a dependency on the `bevy/bevy_ui` feature.
+- You can disable the default `ui` feature if you don't use `ImageFontUiText` or `ImageFontPreRenderedUiText` to remove a dependency on the `bevy/bevy_ui` feature. It adds UI text to the features you enable it with: `ImageFontUiText` with `atlas_sprites`, and `ImageFontPreRenderedUiText` with `rendered`; on its own, it adds nothing.
 - You can disable the default `bmf` feature if you don't load `BMFont` fonts. This removes the `BMFont` loader and its dependencies.
 - Enable the `gizmos` feature to draw debug gizmos for `ImageFontSpriteText`, showing the text's and each glyph's anchor and each glyph's bounding box. It enables `atlas_sprites`.
 - Enable the `bmf_charsets` feature to load non-Unicode `BMFont` fonts, whose character ids are in a Windows code page such as Shift JIS or Windows-1251. The `ANSI` and `OEM` charsets depend on the system the font was exported on; set `bmf_ansi_code_page` and `bmf_oem_code_page` in the loader settings if yours weren't 1252 and 437.

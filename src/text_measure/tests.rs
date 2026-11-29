@@ -200,6 +200,21 @@ fn sprite_text_is_measured_with_its_scaling_mode_and_letter_spacing() {
     );
 }
 
+#[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+#[test]
+fn ui_text_is_measured_with_its_scaling_mode_and_letter_spacing() {
+    let ui_text = ImageFontUiText::default()
+        .scaling_mode(ImageFontScalingMode::Truncated)
+        .letter_spacing(LetterSpacing::Pixel(3));
+
+    assert_eq!(
+        TextMeasureSettings::from(&ui_text),
+        TextMeasureSettings::default()
+            .letter_spacing(LetterSpacing::Pixel(3))
+            .scaling_mode(ImageFontScalingMode::Truncated)
+    );
+}
+
 #[cfg(feature = "rendered")]
 #[test]
 fn pre_rendered_text_is_measured_with_its_letter_spacing_scaled_as_a_whole() {
@@ -212,7 +227,7 @@ fn pre_rendered_text_is_measured_with_its_letter_spacing_scaled_as_a_whole() {
     );
 }
 
-#[cfg(feature = "ui")]
+#[cfg(all(feature = "rendered", feature = "ui"))]
 #[test]
 fn pre_rendered_ui_text_is_measured_with_its_letter_spacing_scaled_as_a_whole() {
     let pre_rendered_ui_text =

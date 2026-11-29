@@ -498,7 +498,7 @@ fn atlas_sprites_systems_are_in_image_font_set() {
     let (mut app, _) = initialize_app_with_font("bmf.txt.fnt");
 
     assert_in_image_font_set(&mut app, PostUpdate, set_up_sprites);
-    assert_in_image_font_set(&mut app, Last, despawn_excess_sprites);
+    assert_in_image_font_set(&mut app, Last, despawn_excess_glyphs);
 }
 
 #[cfg(feature = "gizmos")]

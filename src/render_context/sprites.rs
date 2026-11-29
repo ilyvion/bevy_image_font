@@ -172,13 +172,33 @@ impl RenderContext<'_> {
     ///
     /// # Returns
     /// A [`Transform`] representing the position and scale of the sprite.
+    #[cfg(test)]
+    #[inline]
+    pub(crate) fn transform(
+        &self,
+        line_index: usize,
+        x_pos: &mut f32,
+        character: char,
+        next_character: Option<char>,
+    ) -> Transform {
+        self.transform_with_offsets(
+            self.anchor_offsets(),
+            line_index,
+            x_pos,
+            character,
+            next_character,
+        )
+    }
+
+    /// Computes the transform for positioning and scaling a text sprite, like
+    /// [`Self::transform`], with the text aligned by `anchor_offsets`.
     #[expect(
         clippy::cast_precision_loss,
         reason = "the magnitude of the numbers we're working on here are too small to lose anything"
     )]
-    #[inline]
-    pub(crate) fn transform(
+    fn transform_with_offsets(
         &self,
+        anchor_offsets: AnchorOffsets,
         line_index: usize,
         x_pos: &mut f32,
         character: char,
@@ -199,7 +219,7 @@ impl RenderContext<'_> {
             character_offsets: self.character_offsets(character),
             scale,
         };
-        self.anchor_offsets().compute_transform(params)
+        anchor_offsets.compute_transform(params)
     }
 
     /// Computes the transform for a glyph sprite, like [`Self::transform`],
@@ -229,9 +249,65 @@ impl RenderContext<'_> {
         character: char,
         next_character: Option<char>,
     ) -> Transform {
-        let transform = self.transform(line_index, x_pos, character, next_character);
+        self.snapped_transform(
+            self.anchor_offsets(),
+            line_index,
+            x_pos,
+            character,
+            next_character,
+        )
+    }
+
+    /// Computes the transform for a glyph sprite, like
+    /// [`Self::sprite_transform`], with the text aligned by `anchor_offsets`.
+    fn snapped_transform(
+        &self,
+        anchor_offsets: AnchorOffsets,
+        line_index: usize,
+        x_pos: &mut f32,
+        character: char,
+        next_character: Option<char>,
+    ) -> Transform {
+        let transform = self.transform_with_offsets(
+            anchor_offsets,
+            line_index,
+            x_pos,
+            character,
+            next_character,
+        );
         let glyph_size = self.glyph_rect(character).size().as_vec2();
 
         anchors::snap_to_whole_units(transform, glyph_size * transform.scale.truncate())
+    }
+
+    /// Computes the rectangle a glyph is drawn in within the text's line box,
+    /// with its origin at the top-left corner of the box and y pointing down,
+    /// as UI nodes are placed. The glyph is placed as [`Self::sprite_transform`]
+    /// places it in text anchored at its top-left corner, so its edges lie on
+    /// whole units.
+    ///
+    /// # Parameters
+    /// - `line_index`: The index of the line the character is on.
+    /// - `x_pos`: A mutable reference to the current x-position of the glyph
+    ///   within its line. This value is updated to reflect the position of the
+    ///   next glyph.
+    /// - `character`: The character drawn.
+    /// - `next_character`: The character following this one on the same line,
+    ///   used for kerning.
+    #[cfg(feature = "ui")]
+    pub(crate) fn line_box_glyph_rect(
+        &self,
+        line_index: usize,
+        x_pos: &mut f32,
+        character: char,
+        next_character: Option<char>,
+    ) -> bevy_math::Rect {
+        let anchor_offsets =
+            bevy_sprite::Anchor::TOP_LEFT.to_anchor_offsets(self.render_config().offset_characters);
+        let transform =
+            self.snapped_transform(anchor_offsets, line_index, x_pos, character, next_character);
+        let center = transform.translation.truncate() * bevy_math::Vec2::new(1.0, -1.0);
+        let size = self.glyph_rect(character).size().as_vec2() * transform.scale.truncate();
+        bevy_math::Rect::from_center_size(center, size)
     }
 }

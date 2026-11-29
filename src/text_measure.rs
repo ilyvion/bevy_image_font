@@ -5,9 +5,11 @@ use derive_setters::Setters;
 
 #[cfg(feature = "atlas_sprites")]
 use crate::atlas_sprites::ImageFontSpriteText;
+#[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+use crate::atlas_sprites::ImageFontUiText;
 #[cfg(feature = "rendered")]
 use crate::rendered::ImageFontPreRenderedText;
-#[cfg(feature = "ui")]
+#[cfg(all(feature = "rendered", feature = "ui"))]
 use crate::rendered::ImageFontPreRenderedUiText;
 use crate::{ImageFontScalingMode, LetterSpacing};
 
@@ -17,6 +19,7 @@ use crate::{ImageFontScalingMode, LetterSpacing};
 /// It can be made from the component the text is drawn with, so the text is
 /// measured the way that component draws it:
 /// [`ImageFontSpriteText`](crate::atlas_sprites::ImageFontSpriteText),
+/// [`ImageFontUiText`](crate::atlas_sprites::ImageFontUiText),
 /// [`ImageFontPreRenderedText`](crate::rendered::ImageFontPreRenderedText) or
 /// [`ImageFontPreRenderedUiText`](crate::rendered::ImageFontPreRenderedUiText).
 #[derive(Debug, Clone, Copy, PartialEq, Default, Setters)]
@@ -30,8 +33,8 @@ pub struct TextMeasureSettings {
     pub letter_spacing: LetterSpacing,
     /// How [`ImageFontText::font_height`](crate::ImageFontText::font_height)
     /// scales the text. When `Some`, each character's advance is scaled and
-    /// then truncated, rounded or kept as it is by this mode, as sprite text
-    /// does. When `None`, the text is measured at the font's native height and
+    /// then truncated, rounded or kept as it is by this mode, as sprite and
+    /// atlas-based UI text do. When `None`, the text is measured at the font's native height and
     /// scaled as a whole, as pre-rendered text does.
     ///
     /// The default value is `None`.
@@ -41,6 +44,16 @@ pub struct TextMeasureSettings {
 #[cfg(feature = "atlas_sprites")]
 impl From<&ImageFontSpriteText> for TextMeasureSettings {
     fn from(text: &ImageFontSpriteText) -> Self {
+        Self {
+            letter_spacing: text.letter_spacing,
+            scaling_mode: Some(text.scaling_mode),
+        }
+    }
+}
+
+#[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+impl From<&ImageFontUiText> for TextMeasureSettings {
+    fn from(text: &ImageFontUiText) -> Self {
         Self {
             letter_spacing: text.letter_spacing,
             scaling_mode: Some(text.scaling_mode),
@@ -58,7 +71,7 @@ impl From<&ImageFontPreRenderedText> for TextMeasureSettings {
     }
 }
 
-#[cfg(feature = "ui")]
+#[cfg(all(feature = "rendered", feature = "ui"))]
 impl From<&ImageFontPreRenderedUiText> for TextMeasureSettings {
     fn from(text: &ImageFontPreRenderedUiText) -> Self {
         Self {

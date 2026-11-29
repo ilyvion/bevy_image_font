@@ -160,6 +160,34 @@ fn initialize_app() -> App {
     app
 }
 
+/// Adds `UiPlugin` and the plugins it depends on, and a camera whose render
+/// target has a scale factor of 1.
+#[cfg(feature = "ui")]
+pub(crate) fn add_ui_layout(app: &mut App) {
+    use bevy::camera::{Camera, Camera2d, ComputedCameraValues, RenderTargetInfo};
+    use bevy::input::InputPlugin;
+    use bevy::text::TextPlugin;
+    use bevy::transform::TransformPlugin;
+    use bevy_math::UVec2;
+    use bevy_ui::UiPlugin;
+
+    app.add_plugins((InputPlugin, TransformPlugin, TextPlugin, UiPlugin));
+
+    app.world_mut().spawn((
+        Camera2d,
+        Camera {
+            computed: ComputedCameraValues {
+                target_info: Some(RenderTargetInfo {
+                    physical_size: UVec2::new(800, 600),
+                    scale_factor: 1.,
+                }),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    ));
+}
+
 /// Asserts that `app` runs `system` in its `schedule`, as part of
 /// [`ImageFontSystems`].
 pub(crate) fn assert_in_image_font_set<Marker, S: IntoSystem<(), (), Marker>>(
