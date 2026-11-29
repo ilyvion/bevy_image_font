@@ -982,7 +982,8 @@ fn render_glyphs_to_image(
 }
 
 /// Draws a placed glyph from `source`, tinted with `tint`, blending it over
-/// the output image.
+/// the output image in linear color, the way sprites are blended over each
+/// other. Pixels outside the output image are skipped.
 fn draw_glyph(
     output_image: &mut ImageBuffer<Rgba<u8>, Vec<u8>>,
     source: &ImageBufferRef<'_>,
@@ -992,31 +993,67 @@ fn draw_glyph(
 ) {
     let rect = render_context.glyph_rect(placement.character);
     let glyph = source.view(rect.min.x, rect.min.y, rect.width(), rect.height());
-    let (x, y) = (placement.position.x, placement.position.y);
+    let tint = tint.to_linear();
 
-    if tint == Color::WHITE {
-        imageops::overlay(output_image, &*glyph, x, y);
-    } else {
-        let tint = tint.to_linear();
-        let tinted = image::RgbaImage::from_fn(glyph.width(), glyph.height(), |x, y| {
-            tint_pixel(glyph.get_pixel(x, y), tint)
-        });
-        imageops::overlay(output_image, &tinted, x, y);
+    // `SubImage::pixels` yields pixels of a view that is 0 pixels wide.
+    for glyph_y in 0..glyph.height() {
+        for glyph_x in 0..glyph.width() {
+            let pixel = glyph.get_pixel(glyph_x, glyph_y);
+            if pixel[3] == 0 {
+                continue;
+            }
+            let (Ok(x), Ok(y)) = (
+                u32::try_from(placement.position.x + i64::from(glyph_x)),
+                u32::try_from(placement.position.y + i64::from(glyph_y)),
+            ) else {
+                continue;
+            };
+            if let Some(target) = output_image.get_pixel_mut_checked(x, y) {
+                *target = blend_over(*target, tint_pixel(pixel, tint));
+            }
+        }
     }
+}
+
+/// Converts an sRGB pixel to linear color.
+fn to_linear(pixel: Rgba<u8>) -> LinearRgba {
+    let [red, green, blue, alpha] = pixel.0;
+    LinearRgba::from(Srgba::rgba_u8(red, green, blue, alpha))
 }
 
 /// Multiplies an sRGB pixel by a tint in linear space, the way a sprite's
 /// color tints its image.
-fn tint_pixel(pixel: Rgba<u8>, tint: LinearRgba) -> Rgba<u8> {
-    let [red, green, blue, alpha] = pixel.0;
-    let linear = LinearRgba::from(Srgba::rgba_u8(red, green, blue, alpha));
-    let tinted = LinearRgba::new(
+fn tint_pixel(pixel: Rgba<u8>, tint: LinearRgba) -> LinearRgba {
+    let linear = to_linear(pixel);
+    LinearRgba::new(
         linear.red * tint.red,
         linear.green * tint.green,
         linear.blue * tint.blue,
         linear.alpha * tint.alpha,
+    )
+}
+
+/// Blends `source` over the sRGB pixel `destination` in linear color with
+/// premultiplied alpha, so that blending the result over a background gives
+/// the same color as blending `destination` and then `source` over it.
+fn blend_over(destination: Rgba<u8>, source: LinearRgba) -> Rgba<u8> {
+    let destination = to_linear(destination);
+    let source_alpha = source.alpha.clamp(0.0, 1.0);
+    let destination_weight = destination.alpha * (1.0 - source_alpha);
+    let alpha = source_alpha + destination_weight;
+    if alpha <= 0.0 {
+        return Rgba([0, 0, 0, 0]);
+    }
+    let channel = |source: f32, destination: f32| {
+        (source * source_alpha + destination * destination_weight) / alpha
+    };
+    let blended = LinearRgba::new(
+        channel(source.red, destination.red),
+        channel(source.green, destination.green),
+        channel(source.blue, destination.blue),
+        alpha,
     );
-    Rgba(Srgba::from(tinted).to_u8_array())
+    Rgba(Srgba::from(blended).to_u8_array())
 }
 
 /// Prepares the rendering context for image font text rendering.
@@ -1955,6 +1992,98 @@ mod tests {
             partial[0] > 0 && partial[2] > 0 && partial[3] == 255,
             "{partial:?}"
         );
+    }
+
+    /// Blends `source` over `destination` in linear color the way the GPU
+    /// blends a sprite over what is behind it.
+    fn gpu_blend(destination: LinearRgba, source: LinearRgba) -> LinearRgba {
+        let alpha = source.alpha;
+        let mix = |source: f32, destination: f32| source * alpha + destination * (1.0 - alpha);
+        LinearRgba::new(
+            mix(source.red, destination.red),
+            mix(source.green, destination.green),
+            mix(source.blue, destination.blue),
+            alpha + destination.alpha * (1.0 - alpha),
+        )
+    }
+
+    /// Asserts that two colors are equal within 2/255 per sRGB channel.
+    fn assert_close(actual: LinearRgba, expected: LinearRgba) {
+        let actual = Srgba::from(actual).to_u8_array();
+        let expected = Srgba::from(expected).to_u8_array();
+        assert!(
+            actual
+                .iter()
+                .zip(expected)
+                .all(|(&actual, expected)| actual.abs_diff(expected) <= 2),
+            "{actual:?} != {expected:?}"
+        );
+    }
+
+    #[test]
+    fn blending_layers_together_first_matches_blending_them_one_by_one() {
+        let background = LinearRgba::from(Srgba::rgb_u8(40, 160, 90));
+        let colors = [
+            Srgba::rgba_u8(255, 0, 0, 100),
+            Srgba::rgba_u8(0, 0, 255, 180),
+            Srgba::rgba_u8(255, 255, 255, 30),
+            Srgba::rgba_u8(20, 200, 120, 255),
+            Srgba::rgba_u8(90, 90, 90, 0),
+        ];
+        for bottom in colors {
+            for top in colors {
+                let (bottom, top) = (LinearRgba::from(bottom), LinearRgba::from(top));
+                let one_by_one = gpu_blend(gpu_blend(background, bottom), top);
+
+                let together = blend_over(blend_over(Rgba([0, 0, 0, 0]), bottom), top);
+
+                assert_close(gpu_blend(background, to_linear(together)), one_by_one);
+            }
+        }
+    }
+
+    #[test]
+    fn outline_and_glyph_blend_over_a_background_like_their_sprites() {
+        let (app, font) = outline_font();
+        let (outline_color, color) = (
+            LinearRgba::from(Srgba::new(1.0, 0.0, 0.0, 0.6)),
+            LinearRgba::from(Srgba::new(0.0, 0.0, 1.0, 0.7)),
+        );
+
+        let image = render_with_style(
+            &app,
+            &font,
+            "A",
+            None,
+            TextStyle {
+                color: color.into(),
+                outline_color: Some(outline_color.into()),
+                ..TextStyle::default()
+            },
+        )
+        .unwrap();
+
+        let world = app.world();
+        let layers = world
+            .resource::<Assets<ImageFont>>()
+            .get(&font)
+            .unwrap()
+            .page_outline_layers(0)
+            .unwrap();
+        let layer_pixel = |handle: &Handle<Image>, x, y| {
+            let layer = world.resource::<Assets<Image>>().get(handle).unwrap();
+            *image_buffer(layer).unwrap().get_pixel(x, y)
+        };
+        let background = LinearRgba::from(Srgba::rgb_u8(40, 160, 90));
+        for (x, y) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+            let outline = tint_pixel(layer_pixel(&layers.outline, x, y), outline_color);
+            let glyph = tint_pixel(layer_pixel(&layers.glyph, x, y), color);
+            let sprites = gpu_blend(gpu_blend(background, outline), glyph);
+
+            let rendered = gpu_blend(background, to_linear(*image.get_pixel(x, y)));
+
+            assert_close(rendered, sprites);
+        }
     }
 
     #[test]
