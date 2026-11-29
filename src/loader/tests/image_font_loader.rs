@@ -402,3 +402,97 @@ fn image_sampler_from_meta_file_is_given_to_the_font_and_its_texture() {
         .expect("the texture is loaded");
     assert_eq!(texture.sampler, ImageSampler::linear());
 }
+
+#[tokio::test]
+async fn read_font_descriptor_reads_padding_and_spacing() {
+    let descriptor = read_descriptor(
+        r#"(image: "font.png", layout: Automatic("AV"), padding: (1, 2), spacing: Some(3))"#,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(
+        descriptor.padding(),
+        Some(GridPadding {
+            left: 2,
+            top: 1,
+            right: 2,
+            bottom: 1
+        })
+    );
+    assert_eq!(descriptor.spacing(), Some(GridSpacing { x: 3, y: 3 }));
+}
+
+#[tokio::test]
+async fn read_font_descriptor_defaults_to_no_padding_or_spacing() {
+    let descriptor = read_descriptor(r#"(image: "font.png", layout: Automatic("AV"))"#)
+        .await
+        .unwrap();
+
+    assert_eq!(descriptor.padding(), None);
+    assert_eq!(descriptor.spacing(), None);
+}
+
+#[tokio::test]
+async fn padding_or_spacing_on_a_manual_layout_is_an_error() {
+    for grid in ["padding: 1", "spacing: 1", "padding: 0"] {
+        let result = read_descriptor(&format!(
+            r#"(image: "font.png", layout: Manual({{ 'A': URect(min: (0, 0), max: (1, 1)) }}), {grid})"#
+        ))
+        .await;
+
+        assert!(
+            matches!(
+                result,
+                Err(ImageFontLoadError::DescriptorValidationError(
+                    ImageFontDescriptorValidationError::GridOnManualLayout
+                ))
+            ),
+            "{grid}: {result:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn descriptor_padding_and_spacing_place_the_glyphs() {
+    // A 40x10 image: 1 pixel of padding, 2 cells of 18x8 and 2 pixels between
+    // them.
+    let descriptor = read_descriptor(
+        r#"(image: "font.png", layout: Automatic("AV"), padding: 1, spacing: (2, 0))"#,
+    )
+    .await
+    .unwrap();
+
+    let (character_map, layout) =
+        descriptor_to_character_map_and_layout(descriptor, UVec2::new(40, 10)).unwrap();
+
+    assert_eq!(
+        layout.textures[character_map[&'A'].character_index],
+        URect::new(1, 1, 19, 9)
+    );
+    assert_eq!(
+        layout.textures[character_map[&'V'].character_index],
+        URect::new(21, 1, 39, 9)
+    );
+}
+
+#[tokio::test]
+async fn descriptor_spacing_makes_manual_monospace_coords_cells() {
+    let descriptor = read_descriptor(
+        r#"(
+            image: "font.png",
+            layout: ManualMonospace(size: (4, 8), coords: { 'A': (0, 0), 'V': (1, 0) }),
+            spacing: 2,
+        )"#,
+    )
+    .await
+    .unwrap();
+
+    let (character_map, layout) =
+        descriptor_to_character_map_and_layout(descriptor, UVec2::new(40, 10)).unwrap();
+
+    assert_eq!(
+        layout.textures[character_map[&'V'].character_index],
+        URect::new(6, 0, 10, 8)
+    );
+}

@@ -21,6 +21,10 @@ mod bmf;
 #[cfg(feature = "bmf")]
 pub use bmf::*;
 
+mod grid;
+use grid::LayoutGrid;
+pub use grid::{GridPadding, GridSpacing};
+
 /// Human-readable way to specify where the characters in an image font are.
 #[derive(Debug, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -46,6 +50,10 @@ pub enum ImageFontLayout {
     /// "###;
     /// let layout = ron::from_str::<ImageFontLayout>(s).unwrap();
     /// ```
+    ///
+    /// The descriptor's `padding` and `spacing` leave a margin around the grid
+    /// and gaps between its cells. The image size, less the padding and the
+    /// spacing, must then divide evenly into the cells.
     Automatic(String),
 
     /// Manually specifies the top-left position of each character, where each
@@ -65,6 +73,35 @@ pub enum ImageFontLayout {
     /// "#;
     /// ron::from_str::<ImageFontLayout>(s).unwrap();
     /// ```
+    ///
+    /// When the descriptor sets `padding` or `spacing`, even to 0, `coords`
+    /// are no longer pixel positions but the column and row of each
+    /// character's cell in a grid of `size` cells, counted from 0. The cell in
+    /// column `c` and row `r` then has its top-left corner at
+    /// `(padding.left + c * (size.x + spacing.x), padding.top + r * (size.y +
+    /// spacing.y))`. The right and bottom padding have no effect on these
+    /// layouts.
+    ///
+    /// ```rust
+    /// # use bevy_image_font::loader::*;
+    /// let s = r#"
+    /// (
+    ///     image: "font.png",
+    ///     layout: ManualMonospace(
+    ///         size: (4, 8),
+    ///         coords: {
+    ///             'a': (0, 0), // cell at (1, 1) in the image
+    ///             'b': (1, 0), // cell at (7, 1) in the image
+    ///         },
+    ///     ),
+    ///     padding: 1,
+    ///     spacing: 2,
+    /// )
+    /// "#;
+    /// let options = ron::Options::default()
+    ///     .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME);
+    /// options.from_str::<ImageFontDescriptor>(s).unwrap();
+    /// ```
     ManualMonospace {
         /// The size of each character, specified as a uniform width and height
         /// in pixels. All characters are assumed to have the same dimensions.
@@ -72,11 +109,14 @@ pub enum ImageFontLayout {
 
         /// A mapping from characters to their top-left positions within the
         /// font image. Each position is given in pixel coordinates relative
-        /// to the top-left corner of the image.
+        /// to the top-left corner of the image, or, when the descriptor sets
+        /// `padding` or `spacing`, as the column and row of the character's
+        /// cell.
         coords: HashMap<char, UVec2>,
     },
 
     /// Fully specifies the bounds of each character. The most general case.
+    /// The descriptor can't set `padding` or `spacing` with this layout.
     ///
     /// ```rust
     /// # use bevy_image_font::loader::*;
@@ -120,6 +160,48 @@ pub enum ImageFontLayoutValidationError {
         height: u32,
         /// The number of lines in the layout.
         line_count: u32,
+    },
+
+    /// The image width left for cells after the padding and spacing does not
+    /// divide evenly into the characters per line.
+    #[error(
+        "The {cell_area_width} pixels of image width {width} left for cells after padding and \
+        spacing are not an exact multiple of per-line character count \
+        {per_line_character_count}."
+    )]
+    InvalidGridWidth {
+        /// The width of the image being validated.
+        width: u32,
+        /// The width left for cells after the padding and spacing.
+        cell_area_width: u32,
+        /// The number of characters per line in the layout.
+        per_line_character_count: u32,
+    },
+
+    /// The image height left for cells after the padding and spacing does not
+    /// divide evenly into the lines.
+    #[error(
+        "The {cell_area_height} pixels of image height {height} left for cells after padding \
+        and spacing are not an exact multiple of line count {line_count}."
+    )]
+    InvalidGridHeight {
+        /// The height of the image being validated.
+        height: u32,
+        /// The height left for cells after the padding and spacing.
+        cell_area_height: u32,
+        /// The number of lines in the layout.
+        line_count: u32,
+    },
+
+    /// The padding and spacing of an `Automatic` layout's grid take up more
+    /// than the whole font image.
+    #[error(
+        "The grid's padding and spacing don't fit in the {}x{} font image.",
+        image_size.x, image_size.y
+    )]
+    GridLargerThanImage {
+        /// The size of the font image.
+        image_size: UVec2,
     },
 
     /// A repeated character was found in an `Automatic` layout string.
@@ -171,13 +253,15 @@ pub enum ImageFontLayoutValidationError {
 impl ImageFontLayout {
     /// Given the image size, returns a map from each codepoint to its location.
     ///
-    /// Every rectangle is checked to have its `min` corner at or above-left of
-    /// its `max` corner and to fit inside the image.
+    /// `grid` is the descriptor's padding and spacing, or `None` if it sets
+    /// neither. Every rectangle is checked to have its `min` corner at or
+    /// above-left of its `max` corner and to fit inside the image.
     fn into_character_rect_map(
         self,
         size: UVec2,
+        grid: Option<LayoutGrid>,
     ) -> Result<HashMap<char, URect>, ImageFontLayoutValidationError> {
-        let rect_map = self.into_unchecked_character_rect_map(size)?;
+        let rect_map = self.into_unchecked_character_rect_map(size, grid)?;
         for (&character, &rect) in &rect_map {
             if rect.min.cmpgt(rect.max).any() {
                 return Err(ImageFontLayoutValidationError::InvertedCharacterRect {
@@ -206,6 +290,7 @@ impl ImageFontLayout {
     fn into_unchecked_character_rect_map(
         self,
         size: UVec2,
+        grid: Option<LayoutGrid>,
     ) -> Result<HashMap<char, URect>, ImageFontLayoutValidationError> {
         match self {
             ImageFontLayout::Automatic(str) => {
@@ -226,35 +311,20 @@ impl ImageFontLayout {
                     .max()
                     .expect("can't create character map from an empty string")
                     as u32;
-
-                if !size.x.is_multiple_of(max_chars_per_line) {
-                    return Err(ImageFontLayoutValidationError::InvalidImageWidth {
-                        width: size.x,
-                        per_line_character_count: max_chars_per_line,
-                    });
-                }
                 let line_count = str.lines().count() as u32;
-                if !size.y.is_multiple_of(line_count) {
-                    return Err(ImageFontLayoutValidationError::InvalidImageHeight {
-                        height: size.y,
-                        line_count,
-                    });
-                }
+
+                let cell_size =
+                    automatic_cell_size(size, grid, UVec2::new(max_chars_per_line, line_count))?;
+                let grid = grid.unwrap_or_default();
 
                 let mut rect_map =
                     HashMap::with_capacity((max_chars_per_line * line_count) as usize);
 
-                let rect_width = size.x / max_chars_per_line;
-                let rect_height = size.y / line_count;
-
                 for (row, line) in str.lines().enumerate() {
                     for (column, character) in line.chars().enumerate() {
-                        let rect = URect::new(
-                            rect_width * column as u32,
-                            rect_height * row as u32,
-                            rect_width * (column + 1) as u32,
-                            rect_height * (row + 1) as u32,
-                        );
+                        let top_left =
+                            grid.cell_top_left(cell_size, UVec2::new(column as u32, row as u32));
+                        let rect = URect::from_corners(top_left, top_left + cell_size);
                         if rect_map.insert(character, rect).is_some() {
                             return Err(
                                 ImageFontLayoutValidationError::AutomaticRepeatedCharacter {
@@ -271,7 +341,11 @@ impl ImageFontLayout {
             }
             ImageFontLayout::ManualMonospace { size, coords } => Ok(coords
                 .into_iter()
-                .map(|(character, top_left)| {
+                .map(|(character, coord)| {
+                    let top_left = match grid {
+                        Some(grid) => grid.cell_top_left(size, coord),
+                        None => coord,
+                    };
                     (
                         character,
                         URect::from_corners(top_left, top_left.saturating_add(size)),
@@ -281,6 +355,53 @@ impl ImageFontLayout {
             ImageFontLayout::Manual(urect_map) => Ok(urect_map),
         }
     }
+}
+
+/// The size of each cell of an `Automatic` layout of `cell_counts` columns and
+/// rows in an image of `image_size`, with the padding and spacing of `grid`.
+///
+/// # Errors
+/// Fails if the padding and spacing don't fit in the image, or the rest of the
+/// image doesn't divide evenly into the cells.
+fn automatic_cell_size(
+    image_size: UVec2,
+    grid: Option<LayoutGrid>,
+    cell_counts: UVec2,
+) -> Result<UVec2, ImageFontLayoutValidationError> {
+    let Some(grid) = grid else {
+        if !image_size.x.is_multiple_of(cell_counts.x) {
+            return Err(ImageFontLayoutValidationError::InvalidImageWidth {
+                width: image_size.x,
+                per_line_character_count: cell_counts.x,
+            });
+        }
+        if !image_size.y.is_multiple_of(cell_counts.y) {
+            return Err(ImageFontLayoutValidationError::InvalidImageHeight {
+                height: image_size.y,
+                line_count: cell_counts.y,
+            });
+        }
+        return Ok(image_size / cell_counts);
+    };
+
+    let cell_area = grid
+        .cell_area(image_size, cell_counts)
+        .ok_or(ImageFontLayoutValidationError::GridLargerThanImage { image_size })?;
+    if !cell_area.x.is_multiple_of(cell_counts.x) {
+        return Err(ImageFontLayoutValidationError::InvalidGridWidth {
+            width: image_size.x,
+            cell_area_width: cell_area.x,
+            per_line_character_count: cell_counts.x,
+        });
+    }
+    if !cell_area.y.is_multiple_of(cell_counts.y) {
+        return Err(ImageFontLayoutValidationError::InvalidGridHeight {
+            height: image_size.y,
+            cell_area_height: cell_area.y,
+            line_count: cell_counts.y,
+        });
+    }
+    Ok(cell_area / cell_counts)
 }
 
 /// On-disk representation of an [`ImageFont`], optimized to make it easy for
@@ -317,6 +438,27 @@ impl ImageFontLayout {
 ///
 /// Optional values can be written without `Some(...)`, as above.
 ///
+/// For a font image whose grid of characters has a margin around it or gaps
+/// between its cells, `padding` and `spacing` describe these, in pixels, for
+/// `Automatic` and `ManualMonospace` layouts. See [`GridPadding`] and
+/// [`GridSpacing`] for the forms they can be written in, and
+/// [`ImageFontLayout::ManualMonospace`] for how they change its `coords`:
+///
+/// ```rust
+/// # use bevy_image_font::loader::*;
+/// let s = r#"
+/// (
+///     image: "font.png",
+///     layout: Automatic("ABCD"),
+///     padding: (2, 1), // 2 pixels above and below, 1 left and right
+///     spacing: 1,      // 1 pixel between cells
+/// )
+/// "#;
+/// let options = ron::Options::default()
+///     .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME);
+/// options.from_str::<ImageFontDescriptor>(s).unwrap();
+/// ```
+///
 /// [the example font's RON asset](https://github.com/ilyvion/bevy_image_font/blob/main/assets/example_font.image_font.ron)
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ImageFontDescriptor {
@@ -329,6 +471,15 @@ pub struct ImageFontDescriptor {
     /// regions within the image. This can use any of the variants provided
     /// by [`ImageFontLayout`], allowing flexible configuration.
     layout: ImageFontLayout,
+
+    /// The margin between the edges of the image and the layout's grid of
+    /// cells.
+    #[serde(default)]
+    padding: Option<GridPadding>,
+
+    /// The gap between neighboring cells of the layout's grid.
+    #[serde(default)]
+    spacing: Option<GridSpacing>,
 
     /// The font's [`ImageFont::line_height`].
     #[serde(default)]
@@ -395,6 +546,11 @@ pub enum ImageFontDescriptorValidationError {
         /// The character that is not in the layout.
         character: char,
     },
+
+    /// `padding` or `spacing` is set for a `Manual` layout, which has no grid
+    /// of cells.
+    #[error("Padding and spacing can't be used with a Manual layout.")]
+    GridOnManualLayout,
 }
 
 impl ImageFontDescriptor {
@@ -423,6 +579,8 @@ impl ImageFontDescriptor {
         let value = Self {
             image,
             layout,
+            padding: None,
+            spacing: None,
             line_height: None,
             baseline: None,
             x_advance: None,
@@ -443,6 +601,8 @@ impl ImageFontDescriptor {
     ///   - [`ImageFontDescriptorValidationError::EmptyLayoutString`] if the
     ///     `layout` string for
     ///     `Automatic` is empty.
+    ///   - [`ImageFontDescriptorValidationError::GridOnManualLayout`] if
+    ///     `padding` or `spacing` is set for a `Manual` layout.
     fn validate(&self) -> Result<(), ImageFontDescriptorValidationError> {
         if self.image.as_str().trim().is_empty() {
             return Err(ImageFontDescriptorValidationError::EmptyImagePath);
@@ -451,7 +611,19 @@ impl ImageFontDescriptor {
         {
             return Err(ImageFontDescriptorValidationError::EmptyLayoutString);
         }
+        if matches!(self.layout, ImageFontLayout::Manual(_)) && self.grid().is_some() {
+            return Err(ImageFontDescriptorValidationError::GridOnManualLayout);
+        }
         Ok(())
+    }
+
+    /// The padding and spacing of the layout's grid, or `None` if neither is
+    /// set.
+    fn grid(&self) -> Option<LayoutGrid> {
+        (self.padding.is_some() || self.spacing.is_some()).then(|| LayoutGrid {
+            padding: self.padding.unwrap_or_default(),
+            spacing: self.spacing.unwrap_or_default(),
+        })
     }
 
     /// Gets the path to the image file containing the font glyphs.
@@ -477,6 +649,20 @@ impl ImageFontDescriptor {
     #[must_use]
     pub fn layout(&self) -> &ImageFontLayout {
         &self.layout
+    }
+
+    /// Gets the margin around the layout's grid of cells, the value of the
+    /// `padding` field.
+    #[must_use]
+    pub fn padding(&self) -> Option<GridPadding> {
+        self.padding
+    }
+
+    /// Gets the gap between the cells of the layout's grid, the value of the
+    /// `spacing` field.
+    #[must_use]
+    pub fn spacing(&self) -> Option<GridSpacing> {
+        self.spacing
     }
 
     /// Gets the font's line height, the value of the `line_height` field.
@@ -771,6 +957,7 @@ fn descriptor_to_character_map_and_layout(
     font_descriptor: ImageFontDescriptor,
     image_size: UVec2,
 ) -> Result<(HashMap<char, ImageFontCharacter>, TextureAtlasLayout), ImageFontLoadError> {
+    let grid = font_descriptor.grid();
     let ImageFontDescriptor {
         layout,
         x_advance,
@@ -779,7 +966,7 @@ fn descriptor_to_character_map_and_layout(
         ..
     } = font_descriptor;
 
-    let rect_character_map = layout.into_character_rect_map(image_size)?;
+    let rect_character_map = layout.into_character_rect_map(image_size, grid)?;
     let (mut atlas_character_map, layout) =
         ImageFont::mapped_atlas_layout_from_char_map(0, image_size, rect_character_map.into_iter());
 

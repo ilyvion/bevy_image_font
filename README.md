@@ -18,6 +18,7 @@
 - Unicode (single codepoints)
 - Defining character coordinates via strings (see example asset)
 - Manual specification of rectangles (including non-uniform sizes)
+- Padding around a grid of characters and spacing between its cells (`padding` and `spacing` in the font's RON file)
 - Line height, baseline, character advances, glyph offsets and kerning pairs (see `ImageFontDescriptor`)
 - Inline newlines in strings (`\n` or `\r\n`)
 - Word wrapping at a maximum width (`ImageFontText::max_width`), with words too long for a line either broken between characters or left to overflow (`ImageFontText::long_word_wrap`)
@@ -26,10 +27,6 @@
 - Measuring the size of text before drawing it (`ImageFont::measure`)
 - A fallback character drawn in place of characters the font has no glyph for, set per font (`fallback_character` in the font's RON file or its `.meta` loader settings) or per text (`ImageFontText::fallback_character`). Without one, those characters are left out. Either way, a warning is logged the first time each one is drawn with the font.
 - [`BMFont`](https://www.angelcode.com/products/bmfont/) fonts in text, XML or binary format (`.txt.fnt`, `.xml.fnt` or `.bin.fnt`), including kerning pairs, multiple texture pages, glyphs packed into a texture's color channels, and baked outlines that can be drawn in their own color with `outline_color`
-
-### Planned Enhancements
-
-- Padding and offsets for texture layouts
 
 ### Out of Scope
 
