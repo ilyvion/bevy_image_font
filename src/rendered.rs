@@ -228,9 +228,10 @@ impl From<&ImageFontPreRenderedUiText> for TextStyle {
     }
 }
 
-/// System that renders each [`ImageFontText`] into its [`Sprite`], with the
-/// settings of its [`ImageFontPreRenderedText`]. This system only runs when the
-/// `ImageFontText` or the `ImageFontPreRenderedText` changes.
+/// System that renders the [`ImageFontText`] of each entity with an
+/// [`ImageFontPreRenderedText`] into its [`Sprite`], with the settings of its
+/// `ImageFontPreRenderedText`. This system only runs when the `ImageFontText`
+/// or the `ImageFontPreRenderedText` changes.
 #[expect(
     private_interfaces,
     reason = "Systems are only `pub` for the sake of allowing dependent crates to use them for ordering"
@@ -239,7 +240,7 @@ pub fn render_text_to_sprite(
     mut query: Query<
         (
             &ImageFontText,
-            Option<&ImageFontPreRenderedText>,
+            &ImageFontPreRenderedText,
             &mut Sprite,
             Option<&mut RenderedImage>,
             Option<&mut LineBoxAnchor>,
@@ -257,7 +258,7 @@ pub fn render_text_to_sprite(
             |(image_font_text, pre_rendered, sprite, rendered_image, line_box_anchor)| {
                 (
                     image_font_text,
-                    pre_rendered.map_or_else(TextStyle::default, TextStyle::from),
+                    TextStyle::from(pre_rendered),
                     sprite.into_inner(),
                     rendered_image.map(Mut::into_inner),
                     line_box_anchor,
@@ -273,9 +274,10 @@ pub fn render_text_to_sprite(
 }
 
 #[cfg(feature = "ui")]
-/// System that renders each [`ImageFontText`] into its [`ImageNode`], with the
-/// settings of its [`ImageFontPreRenderedUiText`]. This system only runs when
-/// the `ImageFontText` or the `ImageFontPreRenderedUiText` changes.
+/// System that renders the [`ImageFontText`] of each entity with an
+/// [`ImageFontPreRenderedUiText`] into its [`ImageNode`], with the settings of
+/// its `ImageFontPreRenderedUiText`. This system only runs when the
+/// `ImageFontText` or the `ImageFontPreRenderedUiText` changes.
 #[expect(
     private_interfaces,
     reason = "Systems are only `pub` for the sake of allowing dependent crates to use them for ordering"
@@ -284,7 +286,7 @@ pub fn render_text_to_image_node(
     mut query: Query<
         (
             &ImageFontText,
-            Option<&ImageFontPreRenderedUiText>,
+            &ImageFontPreRenderedUiText,
             &mut ImageNode,
             Option<&mut RenderedImage>,
         ),
@@ -301,7 +303,7 @@ pub fn render_text_to_image_node(
             |(image_font_text, pre_rendered, image_node, rendered_image)| {
                 (
                     image_font_text,
-                    pre_rendered.map_or_else(TextStyle::default, TextStyle::from),
+                    TextStyle::from(pre_rendered),
                     image_node.into_inner(),
                     rendered_image.map(Mut::into_inner),
                     None,
@@ -1557,6 +1559,45 @@ mod tests {
         let image = &world.get::<ImageNode>(entity).unwrap().image;
         let image = world.resource::<Assets<Image>>().get(image).unwrap();
         assert_eq!(image.size(), UVec2::new(26, 36));
+    }
+
+    #[test]
+    fn sprite_without_pre_rendered_text_is_not_rendered_onto() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let entity = app
+            .world_mut()
+            .spawn((
+                Sprite::default(),
+                ImageFontText::default().text("..").font(font),
+            ))
+            .id();
+        app.update();
+
+        let world = app.world();
+        assert_eq!(
+            world.get::<Sprite>(entity).unwrap().image,
+            Sprite::default().image
+        );
+    }
+
+    #[cfg(feature = "ui")]
+    #[test]
+    fn image_node_without_pre_rendered_ui_text_is_not_rendered_onto() {
+        let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let entity = app
+            .world_mut()
+            .spawn((
+                ImageNode::default(),
+                ImageFontText::default().text("..").font(font),
+            ))
+            .id();
+        app.update();
+
+        let world = app.world();
+        assert_eq!(
+            world.get::<ImageNode>(entity).unwrap().image,
+            ImageNode::default().image
+        );
     }
 
     #[test]

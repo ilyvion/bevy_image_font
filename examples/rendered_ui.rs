@@ -88,6 +88,7 @@ fn spawn_ui(mut commands: Commands, assets: Res<DemoAssets>) {
             right: Val::Px(0.0),
             ..default()
         },
+        ImageFontPreRenderedUiText::default(),
         ImageFontText::default()
             .font(assets.example.clone())
             .font_height(72.0),
