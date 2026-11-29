@@ -21,7 +21,7 @@ use std::{
         Arc,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use bevy::app::ScheduleRunnerPlugin;
@@ -43,7 +43,7 @@ use bevy::render::texture::GpuImage;
 use bevy::render::{Extract, Render, RenderApp, RenderPlugin, RenderSystems};
 use bevy::window::ExitCondition;
 use bevy::winit::WinitPlugin;
-use bevy_asset_loader::asset_collection::AssetCollectionApp as _;
+use bevy_asset_loader::asset_collection::AssetCollectionWorld as _;
 use bevy_asset_loader::loading_state::config::ConfigureLoadingState as _;
 use bevy_asset_loader::loading_state::{LoadingState, LoadingStateAppExt as _};
 use bevy_image_font::ImageFontPlugin;
@@ -135,9 +135,13 @@ fn setup_plugins(app: &mut App, bindless: bool) {
     .add_plugins(ImageFontPlugin);
 }
 
+/// Inserts `TestAssets` and loads the assets in a loading state.
+///
+/// `App::init_collection` can't be used: it drops the handles of untyped loads
+/// it starts, which can cancel an asset's load and leave it loading forever.
 fn setup_asset_loading(app: &mut App) {
-    app.init_collection::<TestAssets>()
-        .init_state::<AssetLoadState>()
+    app.world_mut().init_collection::<TestAssets>();
+    app.init_state::<AssetLoadState>()
         .add_loading_state(
             LoadingState::new(AssetLoadState::Loading)
                 .load_collection::<TestAssets>()
@@ -153,8 +157,7 @@ fn setup_rendering(app: &mut App) {
         .add_plugins(CaptureFramePlugin)
         .add_plugins(ScheduleRunnerPlugin::run_loop(Duration::from_secs_f64(
             FRAME_RATE,
-        )))
-        .init_resource::<SceneController>();
+        )));
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq, States)]
@@ -168,8 +171,13 @@ fn transition_to_assets_loaded(mut scene_controller: ResMut<SceneController>) {
     scene_controller.state = SceneState::AssetsLoaded;
 }
 
+/// How long a visual test may run before it panics with the state it is stuck
+/// in. Shorter than the `slow-timeout` in `.config/nextest.toml`, so the test
+/// reports that state before nextest kills it.
+const TEST_TIMEOUT: Duration = Duration::from_secs(60);
+
 /// Capture image settings and state
-#[derive(Debug, Default, Resource)]
+#[derive(Debug, Resource)]
 struct SceneController {
     state: SceneState,
     name: String,
@@ -177,6 +185,12 @@ struct SceneController {
     height: u32,
     test_category: String,
     test_name: String,
+    /// When `fail_when_stuck` panics.
+    deadline: Instant,
+    /// Frames the main world has run.
+    frames_run: u32,
+    /// Frames received from the render world.
+    frames_received: usize,
 }
 
 impl SceneController {
@@ -188,6 +202,9 @@ impl SceneController {
             height,
             test_category,
             test_name,
+            deadline: Instant::now() + TEST_TIMEOUT,
+            frames_run: 0,
+            frames_received: 0,
         }
     }
 }
@@ -295,8 +312,50 @@ pub(crate) struct CaptureFramePlugin;
 impl Plugin for CaptureFramePlugin {
     fn build(&self, app: &mut App) {
         info!("Adding CaptureFramePlugin");
-        app.add_systems(PostUpdate, update);
+        app.add_systems(PostUpdate, (update, fail_when_stuck).chain());
     }
+}
+
+/// Panics with the scene's state, the asset loading state and each font's
+/// load states once the test has run past `SceneController::deadline`.
+fn fail_when_stuck(
+    mut scene_controller: ResMut<SceneController>,
+    asset_load_state: Option<Res<State<AssetLoadState>>>,
+    test_assets: Option<Res<TestAssets>>,
+    asset_server: Option<Res<AssetServer>>,
+) {
+    scene_controller.frames_run += 1;
+    if Instant::now() < scene_controller.deadline {
+        return;
+    }
+
+    let font_load_states = if let (Some(test_assets), Some(asset_server)) =
+        (test_assets, asset_server)
+    {
+        test_assets
+            .fonts()
+            .into_iter()
+            .map(|(path, handle)| format!("\n  {path}: {:?}", asset_server.get_load_states(handle)))
+            .collect::<Vec<_>>()
+            .concat()
+    } else {
+        String::from(" unavailable")
+    };
+
+    panic!(
+        "Visual test `{}/{}` didn't finish within {TEST_TIMEOUT:?}.\n\
+         Scene state: {:?}\n\
+         Asset loading state: {:?}\n\
+         Frames run: {}\n\
+         Frames received from the render world: {}\n\
+         Font load states (asset, dependencies, recursive dependencies):{font_load_states}",
+        scene_controller.test_category,
+        scene_controller.test_name,
+        scene_controller.state,
+        asset_load_state.map(|state| *state.get()),
+        scene_controller.frames_run,
+        scene_controller.frames_received,
+    );
 }
 
 /// `ImageCopier` aggregator in `RenderWorld`
@@ -510,9 +569,11 @@ fn update(
         // The render world sends a frame every frame, so frames are discarded
         // until the scene is rendered, to keep them from piling up while the
         // assets load.
-        SceneState::BuildScene => clear_receiver(&receiver),
+        SceneState::BuildScene => {
+            scene_controller.frames_received += clear_receiver(&receiver);
+        }
         SceneState::AssetsLoaded => {
-            clear_receiver(&receiver);
+            scene_controller.frames_received += clear_receiver(&receiver);
             scene_controller.state = SceneState::Render;
         }
         SceneState::Render => render_scene(
@@ -525,10 +586,9 @@ fn update(
     }
 }
 
-fn clear_receiver(receiver: &Res<MainWorldReceiver>) {
-    for _ in receiver.try_iter() {
-        // Do nothing, just consume messages
-    }
+/// Discards the frames waiting in `receiver` and returns how many there were.
+fn clear_receiver(receiver: &Res<MainWorldReceiver>) -> usize {
+    receiver.try_iter().count()
 }
 
 #[expect(
@@ -539,10 +599,10 @@ fn render_scene(
     images_to_save: Query<&ImageToSave>,
     receiver: Res<MainWorldReceiver>,
     mut images: ResMut<Assets<Image>>,
-    scene_controller: ResMut<SceneController>,
+    mut scene_controller: ResMut<SceneController>,
     app_exit_writer: MessageWriter<AppExit>,
 ) {
-    let image_data = fetch_latest_image_data(&receiver);
+    let image_data = fetch_latest_image_data(&receiver, &mut scene_controller.frames_received);
     if image_data.is_empty() {
         return;
     }
@@ -623,11 +683,15 @@ fn compare_images(paths: &ImagePaths, mut app_exit_writer: MessageWriter<AppExit
     app_exit_writer.write(AppExit::Success);
 }
 
-fn fetch_latest_image_data(receiver: &MainWorldReceiver) -> Vec<u8> {
+fn fetch_latest_image_data(receiver: &MainWorldReceiver, frames_received: &mut usize) -> Vec<u8> {
     // We don't want to block the main world on this, so we use try_iter which
     // receives without blocking. Image generation could be faster than saving to
     // fs, that's why use only the last of them.
-    receiver.try_iter().last().unwrap_or_default()
+    receiver
+        .try_iter()
+        .inspect(|_| *frames_received += 1)
+        .last()
+        .unwrap_or_default()
 }
 
 #[expect(
@@ -957,6 +1021,114 @@ mod tests {
         }
 
         assert!(sender.is_empty(), "{} frames were kept", sender.len());
+    }
+
+    /// Runs `fail_when_stuck` once in a world whose scene is still being
+    /// built and has a deadline of `deadline`, returning the panic message
+    /// if it panicked.
+    fn run_fail_when_stuck(deadline: Instant) -> Option<String> {
+        use std::panic::{AssertUnwindSafe, catch_unwind};
+
+        use bevy::ecs::system::RunSystemOnce as _;
+
+        let mut world = World::new();
+        let mut scene_controller =
+            SceneController::new(1, 1, String::from("rendered"), String::from("sizes"));
+        scene_controller.deadline = deadline;
+        scene_controller.frames_received = 7;
+        world.insert_resource(scene_controller);
+
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            world.run_system_once(fail_when_stuck).unwrap();
+        }));
+        result.err().map(|payload| {
+            payload
+                .downcast_ref::<String>()
+                .cloned()
+                .unwrap_or_default()
+        })
+    }
+
+    #[test]
+    fn a_test_past_its_deadline_panics_with_its_state() {
+        let Some(message) = run_fail_when_stuck(Instant::now()) else {
+            panic!("fail_when_stuck didn't panic past the deadline");
+        };
+
+        for expected in [
+            "`rendered/sizes`",
+            "Scene state: BuildScene",
+            "Frames run: 1",
+            "Frames received from the render world: 7",
+        ] {
+            assert!(
+                message.contains(expected),
+                "{expected:?} missing from: {message}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_test_before_its_deadline_keeps_running() {
+        assert_eq!(run_fail_when_stuck(Instant::now() + TEST_TIMEOUT), None);
+    }
+
+    #[test]
+    fn frames_received_are_counted() {
+        let (sender, receiver) = crossbeam_channel::unbounded();
+        let receiver = MainWorldReceiver(receiver);
+        let mut frames_received = 0;
+
+        for frame in 1..=3 {
+            sender.send(vec![frame]).unwrap();
+        }
+
+        assert_eq!(
+            fetch_latest_image_data(&receiver, &mut frames_received),
+            vec![3]
+        );
+        assert_eq!(frames_received, 3);
+    }
+
+    #[test]
+    fn the_test_timeout_is_shorter_than_nextests() {
+        let config = fs::read_to_string(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join(".config")
+                .join("nextest.toml"),
+        )
+        .unwrap();
+        // The `slow-timeout` below terminates a test after 2 × 60 s.
+        let nextest_terminates_after = Duration::from_secs(120);
+
+        assert!(
+            config.contains(r#"slow-timeout = { period = "60s", terminate-after = 2 }"#),
+            "nextest's slow-timeout was changed; update this test to match. Config:\n{config}"
+        );
+        assert!(TEST_TIMEOUT < nextest_terminates_after);
+    }
+
+    #[test]
+    fn setting_up_asset_loading_starts_no_untyped_loads() {
+        use bevy::asset::AssetPath;
+        use bevy::state::app::StatesPlugin;
+        use bevy_image_font::ImageFont;
+
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default(), StatesPlugin))
+            .init_asset::<ImageFont>();
+
+        setup_asset_loading(&mut app);
+
+        let asset_server = app.world().resource::<AssetServer>();
+        for (path, _) in app.world().resource::<TestAssets>().fonts() {
+            // `AssetServer::load_untyped` loads `path` under this source.
+            let untyped_path = AssetPath::from(path).with_source("--untyped");
+            assert!(
+                asset_server.get_path_ids(&untyped_path).is_empty(),
+                "an untyped load of {path} was started"
+            );
+        }
     }
 
     #[test]

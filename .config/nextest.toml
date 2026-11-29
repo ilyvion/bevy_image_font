@@ -1,0 +1,5 @@
+[profile.default]
+# Terminates a test that runs for 2 × 60 s. Visual tests panic with the state
+# they are stuck in after `TEST_TIMEOUT` in `tests/setup/mod.rs`, which must be
+# shorter.
+slow-timeout = { period = "60s", terminate-after = 2 }

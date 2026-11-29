@@ -715,3 +715,18 @@ pub(crate) struct TestAssets {
     #[asset(path = "bmf_packed_outline.txt.fnt")]
     bmf_packed_outline: Handle<ImageFont>,
 }
+
+impl TestAssets {
+    /// Each font's asset path and handle.
+    pub(crate) fn fonts(&self) -> Vec<(&'static str, &Handle<ImageFont>)> {
+        vec![
+            ("example_font.image_font.ron", &self.image_font),
+            #[cfg(feature = "bmf")]
+            ("bmf.txt.fnt", &self.bmf_txt),
+            #[cfg(feature = "bmf")]
+            ("bmf_packed.txt.fnt", &self.bmf_packed),
+            #[cfg(feature = "bmf")]
+            ("bmf_packed_outline.txt.fnt", &self.bmf_packed_outline),
+        ]
+    }
+}
