@@ -7,7 +7,7 @@ use bevy_asset_loader::asset_collection::AssetCollection;
 #[cfg(feature = "atlas_sprites")]
 use bevy_image_font::atlas_sprites::ImageFontSpriteText;
 use bevy_image_font::rendered::ImageFontPreRenderedText;
-use bevy_image_font::{ImageFont, ImageFontText, LetterSpacing, TextJustify};
+use bevy_image_font::{ImageFont, ImageFontText, LetterSpacing, LongWordWrap, TextJustify};
 use itertools::Itertools as _;
 
 macro_rules! test_case {
@@ -698,6 +698,49 @@ fn setup_justify<B: Bundle>(
                 Transform::from_translation(Vec3::new(x, y, 0.)),
             ));
         }
+    }
+}
+
+pub(crate) fn setup_rendered_wrapping(commands: Commands, assets: Res<TestAssets>) {
+    setup_wrapping(commands, assets, rendered_components);
+}
+
+#[cfg(feature = "atlas_sprites")]
+pub(crate) fn setup_sprites_wrapping(commands: Commands, assets: Res<TestAssets>) {
+    setup_wrapping(commands, assets, sprite_components);
+}
+
+/// Draws text wrapped at a maximum width, once with its long word broken
+/// between characters and once with it kept whole, each over a box as wide as
+/// that maximum width.
+fn setup_wrapping<B: Bundle>(
+    mut commands: Commands,
+    assets: Res<TestAssets>,
+    setup_component: impl Fn(Style) -> B,
+) {
+    const TEXT: &str = "Sphinx of black quartz, judge my vow! The five boxing wizards jump \
+                        quickly. Supercalifragilisticexpialidocious";
+    const MAX_WIDTH: f32 = 300.;
+    const BOX_HEIGHT: f32 = 140.;
+    const TOP: f32 = 200.;
+
+    for (long_word_wrap, left) in [(LongWordWrap::Break, -500.), (LongWordWrap::Overflow, 100.)] {
+        commands.spawn((
+            Sprite::from_color(Color::srgb(0.1, 0.1, 0.1), Vec2::new(MAX_WIDTH, BOX_HEIGHT)),
+            Anchor::TOP_LEFT,
+            Transform::from_translation(Vec3::new(left, TOP, -1.)),
+        ));
+
+        commands.spawn((
+            setup_component(Style::top_left()),
+            ImageFontText::default()
+                .text(TEXT)
+                .font(assets.image_font.clone())
+                .font_height(24.)
+                .max_width(MAX_WIDTH)
+                .long_word_wrap(long_word_wrap),
+            Transform::from_translation(Vec3::new(left, TOP, 0.)),
+        ));
     }
 }
 
