@@ -147,10 +147,10 @@ pub struct ImageFont {
     /// `nearest`, which scales an image without blurring, keeping the text
     /// crisp and pixellated.
     ///
-    /// Pre-rendered text images get this sampler, and text scaled by
-    /// [`ImageFontText::font_height`] is resized with its filters. Sprite
-    /// glyphs are sampled from the font's textures, which the loaders give
-    /// this sampler.
+    /// Pre-rendered text images get this sampler, and the glyphs of
+    /// pre-rendered text scaled by [`ImageFontText::font_height`] are sampled
+    /// from the font's textures with its filters. Sprite glyphs are sampled
+    /// from the font's textures, which the loaders give this sampler.
     pub image_sampler: ImageSampler,
     /// The height of a line of text at the font's native size, in pixels, and
     /// the distance between the lines of multi-line text. Glyph vertical
@@ -305,13 +305,6 @@ impl ImageFont {
         texture_atlas_layouts: &Assets<TextureAtlasLayout>,
     ) -> Option<Vec2> {
         let settings = settings.into();
-        #[cfg_attr(
-            not(feature = "atlas_sprites"),
-            expect(
-                clippy::needless_update,
-                reason = "the update sets the fields only sprite text has"
-            )
-        )]
         let render_config = render_context::RenderConfig {
             letter_spacing: settings.letter_spacing.to_f32(),
             apply_scaling: settings.scaling_mode.is_some(),

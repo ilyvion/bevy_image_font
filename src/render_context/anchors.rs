@@ -228,7 +228,6 @@ fn finalize_transform(translation: Vec2, scale: f32) -> Transform {
 ///
 /// # Returns
 /// The transform with its translation adjusted.
-#[cfg(feature = "atlas_sprites")]
 pub(crate) fn snap_to_whole_units(mut transform: Transform, quad_size: Vec2) -> Transform {
     let half_size = quad_size / 2.;
     let bottom_left = transform.translation.truncate() - half_size;
@@ -399,7 +398,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "atlas_sprites")]
     fn snap_to_whole_units_moves_half_unit_edges_toward_bottom_left() {
         // An odd-sized quad centered on whole units has its edges on half units.
         let transform = Transform::from_translation(Vec3::new(10.0, -20.0, 3.0))
@@ -412,7 +410,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "atlas_sprites")]
     fn snap_to_whole_units_rounds_to_nearest_whole_unit() {
         let transform = Transform::from_translation(Vec3::new(10.3, 4.8, 0.0));
         let snapped = snap_to_whole_units(transform, Vec2::new(4.0, 6.0));
@@ -422,7 +419,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "atlas_sprites")]
     fn snap_to_whole_units_keeps_aligned_quads_in_place() {
         let transform = Transform::from_translation(Vec3::new(2.5, -3.0, 0.0));
         let snapped = snap_to_whole_units(transform, Vec2::new(5.0, 12.0));
@@ -431,7 +427,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "atlas_sprites")]
     fn snap_to_whole_units_uses_scaled_size() {
         // A 5x5 glyph scaled by 1.5 is 7.5 wide; centered at 0, its left edge
         // is at -3.75 and snaps to -4.

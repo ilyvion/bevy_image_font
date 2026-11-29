@@ -217,24 +217,30 @@ fn ui_text_is_measured_with_its_scaling_mode_and_letter_spacing() {
 
 #[cfg(feature = "rendered")]
 #[test]
-fn pre_rendered_text_is_measured_with_its_letter_spacing_scaled_as_a_whole() {
-    let pre_rendered_text =
-        ImageFontPreRenderedText::default().letter_spacing(LetterSpacing::Pixel(3));
+fn pre_rendered_text_is_measured_with_its_scaling_mode_and_letter_spacing() {
+    let pre_rendered_text = ImageFontPreRenderedText::default()
+        .scaling_mode(ImageFontScalingMode::Truncated)
+        .letter_spacing(LetterSpacing::Pixel(3));
 
     assert_eq!(
         TextMeasureSettings::from(&pre_rendered_text),
-        TextMeasureSettings::default().letter_spacing(LetterSpacing::Pixel(3))
+        TextMeasureSettings::default()
+            .letter_spacing(LetterSpacing::Pixel(3))
+            .scaling_mode(ImageFontScalingMode::Truncated)
     );
 }
 
 #[cfg(all(feature = "rendered", feature = "ui"))]
 #[test]
-fn pre_rendered_ui_text_is_measured_with_its_letter_spacing_scaled_as_a_whole() {
-    let pre_rendered_ui_text =
-        ImageFontPreRenderedUiText::default().letter_spacing(LetterSpacing::Pixel(3));
+fn pre_rendered_ui_text_is_measured_with_its_scaling_mode_and_letter_spacing() {
+    let pre_rendered_ui_text = ImageFontPreRenderedUiText::default()
+        .scaling_mode(ImageFontScalingMode::Truncated)
+        .letter_spacing(LetterSpacing::Pixel(3));
 
     assert_eq!(
         TextMeasureSettings::from(&pre_rendered_ui_text),
-        TextMeasureSettings::default().letter_spacing(LetterSpacing::Pixel(3))
+        TextMeasureSettings::default()
+            .letter_spacing(LetterSpacing::Pixel(3))
+            .scaling_mode(ImageFontScalingMode::Truncated)
     );
 }

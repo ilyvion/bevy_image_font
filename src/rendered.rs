@@ -12,9 +12,9 @@
 
 use bevy_app::{App, Plugin, PostUpdate};
 use bevy_asset::{AssetId, Assets, Handle, RenderAssetUsages};
-use bevy_color::{Color, ColorToPacked as _, LinearRgba, Srgba};
+use bevy_color::{Color, ColorToComponents as _, ColorToPacked as _, LinearRgba, Srgba};
 use bevy_ecs::{
-    change_detection::{DetectChangesMut as _, Mut},
+    change_detection::{DetectChanges as _, DetectChangesMut as _, Mut, Ref},
     component::Component,
     query::{Changed, Or},
     reflect::ReflectComponent,
@@ -25,23 +25,21 @@ use bevy_ecs::{
 use bevy_image::{
     Image, ImageFilterMode, ImagePlugin, ImageSampler, ImageSamplerDescriptor, TextureAtlasLayout,
 };
-use bevy_math::{I64Vec2, Rect, UVec2, Vec2};
+use bevy_math::{IRect, IVec2, Rect, URect, UVec2, Vec2};
 use bevy_reflect::{Reflect, prelude::ReflectDefault};
 use bevy_render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy_sprite::{Anchor, Sprite};
 #[cfg(feature = "ui")]
 use bevy_ui::widget::ImageNode;
 use derive_setters::Setters;
-use image::{
-    GenericImageView as _, ImageBuffer, Rgba,
-    imageops::{self, FilterType},
-};
+use image::{ImageBuffer, Rgba};
 use thiserror::Error;
 
 use crate::render_context::{RenderConfig, RenderContext};
 use crate::{
-    ImageFont, ImageFontSystems, ImageFontText, LetterSpacing, ReportedMissingCharacters,
-    log_font_not_loaded, report_missing_characters, sync_texts_with_font_changes,
+    ImageFont, ImageFontScalingMode, ImageFontSystems, ImageFontText, LetterSpacing,
+    ReportedMissingCharacters, log_font_not_loaded, report_missing_characters,
+    sync_texts_with_font_changes,
 };
 
 /// Internal plugin for conveniently organizing the code related to this
@@ -125,6 +123,15 @@ pub struct ImageFontPreRenderedText {
     /// The default value is `LetterSpacing::Pixel(0)`.
     pub letter_spacing: LetterSpacing,
 
+    /// Determines how fractional values are handled when the text is scaled
+    /// to [`ImageFontText::font_height`]: each character's advance and glyph
+    /// size are scaled and then truncated, rounded or kept as they are, and
+    /// each glyph is drawn scaled at its place, as `ImageFontSpriteText` draws
+    /// it.
+    ///
+    /// The default value is `ImageFontScalingMode::Rounded`.
+    pub scaling_mode: ImageFontScalingMode,
+
     /// Whether the entity's [`Anchor`] is moved to the nearest whole pixel of
     /// the rendered image, so the image's edges lie on whole units whenever
     /// the entity's translation does. An image edge between two pixels makes
@@ -141,6 +148,7 @@ impl Default for ImageFontPreRenderedText {
             color: Color::WHITE,
             outline_color: None,
             letter_spacing: LetterSpacing::default(),
+            scaling_mode: ImageFontScalingMode::default(),
             pixel_snap: true,
         }
     }
@@ -171,6 +179,10 @@ pub struct ImageFontPreRenderedUiText {
     /// The spacing between characters. See
     /// [`ImageFontPreRenderedText::letter_spacing`].
     pub letter_spacing: LetterSpacing,
+
+    /// How the text is scaled to its font height. See
+    /// [`ImageFontPreRenderedText::scaling_mode`].
+    pub scaling_mode: ImageFontScalingMode,
 }
 
 #[cfg(feature = "ui")]
@@ -180,6 +192,7 @@ impl Default for ImageFontPreRenderedUiText {
             color: Color::WHITE,
             outline_color: None,
             letter_spacing: LetterSpacing::default(),
+            scaling_mode: ImageFontScalingMode::default(),
         }
     }
 }
@@ -195,6 +208,9 @@ struct TextStyle {
     /// The spacing added to every character's advance, at the font's native
     /// size.
     letter_spacing: LetterSpacing,
+    /// How fractional values are handled when the text is scaled to its font
+    /// height.
+    scaling_mode: ImageFontScalingMode,
 }
 
 impl Default for TextStyle {
@@ -203,6 +219,7 @@ impl Default for TextStyle {
             color: Color::WHITE,
             outline_color: None,
             letter_spacing: LetterSpacing::default(),
+            scaling_mode: ImageFontScalingMode::default(),
         }
     }
 }
@@ -213,6 +230,7 @@ impl From<&ImageFontPreRenderedText> for TextStyle {
             color: text.color,
             outline_color: text.outline_color,
             letter_spacing: text.letter_spacing,
+            scaling_mode: text.scaling_mode,
         }
     }
 }
@@ -224,6 +242,7 @@ impl From<&ImageFontPreRenderedUiText> for TextStyle {
             color: text.color,
             outline_color: text.outline_color,
             letter_spacing: text.letter_spacing,
+            scaling_mode: text.scaling_mode,
         }
     }
 }
@@ -231,7 +250,8 @@ impl From<&ImageFontPreRenderedUiText> for TextStyle {
 /// System that renders the [`ImageFontText`] of each entity with an
 /// [`ImageFontPreRenderedText`] into its [`Sprite`], with the settings of its
 /// `ImageFontPreRenderedText`. This system only runs when the `ImageFontText`
-/// or the `ImageFontPreRenderedText` changes.
+/// or the `ImageFontPreRenderedText` changes, or when the [`Anchor`] of the
+/// text's line box changes, since the glyphs are snapped to whole pixels by it.
 #[expect(
     private_interfaces,
     reason = "Systems are only `pub` for the sake of allowing dependent crates to use them for ordering"
@@ -239,13 +259,18 @@ impl From<&ImageFontPreRenderedUiText> for TextStyle {
 pub fn render_text_to_sprite(
     mut query: Query<
         (
-            &ImageFontText,
-            &ImageFontPreRenderedText,
+            Ref<ImageFontText>,
+            Ref<ImageFontPreRenderedText>,
             &mut Sprite,
             Option<&mut RenderedImage>,
-            Option<&mut LineBoxAnchor>,
+            Mut<LineBoxAnchor>,
+            &Anchor,
         ),
-        Or<(Changed<ImageFontText>, Changed<ImageFontPreRenderedText>)>,
+        Or<(
+            Changed<ImageFontText>,
+            Changed<ImageFontPreRenderedText>,
+            Changed<Anchor>,
+        )>,
     >,
     image_fonts: Res<Assets<ImageFont>>,
     mut images: ResMut<Assets<Image>>,
@@ -254,15 +279,26 @@ pub fn render_text_to_sprite(
     mut reported_missing_characters: ResMut<ReportedMissingCharacters>,
 ) {
     render_text_to_image_holder(
-        query.iter_mut().map(
-            |(image_font_text, pre_rendered, sprite, rendered_image, line_box_anchor)| {
-                (
-                    image_font_text,
-                    TextStyle::from(pre_rendered),
+        query.iter_mut().filter_map(
+            |(image_font_text, pre_rendered, sprite, rendered_image, line_box_anchor, anchor)| {
+                let line_box_anchor_value = line_box_anchor.line_box_anchor(*anchor);
+                let rendered_for_anchor = line_box_anchor
+                    .snapped_anchor_point
+                    .is_some_and(|(anchor, _)| anchor == line_box_anchor_value);
+                if !image_font_text.is_changed()
+                    && !pre_rendered.is_changed()
+                    && rendered_for_anchor
+                {
+                    return None;
+                }
+                Some((
+                    image_font_text.into_inner(),
+                    TextStyle::from(pre_rendered.into_inner()),
+                    line_box_anchor_value,
                     sprite.into_inner(),
                     rendered_image.map(Mut::into_inner),
-                    line_box_anchor,
-                )
+                    Some(line_box_anchor),
+                ))
             },
         ),
         &image_fonts,
@@ -304,6 +340,7 @@ pub fn render_text_to_image_node(
                 (
                     image_font_text,
                     TextStyle::from(pre_rendered),
+                    Anchor::TOP_LEFT,
                     image_node.into_inner(),
                     rendered_image.map(Mut::into_inner),
                     None,
@@ -327,9 +364,11 @@ pub fn render_text_to_image_node(
 ///
 /// # Parameters
 /// - `font_text_to_image_iter`: An iterator over each [`ImageFontText`], the
-///   style to draw it with, a mutable reference to the object implementing
-///   [`ImageHandleHolder`] that receives the rendered image, and the
-///   [`RenderedImage`] of its entity, if it has one.
+///   style to draw it with, the anchor of its line box that its glyphs are
+///   snapped by, a mutable reference to the object implementing
+///   [`ImageHandleHolder`] that receives the rendered image, the
+///   [`RenderedImage`] of its entity, if it has one, and its
+///   [`LineBoxAnchor`], if it has one.
 /// - `image_fonts`: A reference to the font assets used for rendering.
 /// - `images`: A mutable reference to the collection of image assets. This is
 ///   used to store the rendered images.
@@ -352,6 +391,7 @@ fn render_text_to_image_holder<'borrow>(
         Item = (
             &'borrow ImageFontText,
             TextStyle,
+            Anchor,
             &'borrow mut (impl ImageHandleHolder + 'borrow),
             Option<&'borrow mut RenderedImage>,
             Option<Mut<'borrow, LineBoxAnchor>>,
@@ -363,7 +403,7 @@ fn render_text_to_image_holder<'borrow>(
     default_sampler: &ImageSamplerDescriptor,
     reported_missing_characters: &mut ReportedMissingCharacters,
 ) {
-    for (image_font_text, style, image_handle_holder, rendered_image, line_box_anchor) in
+    for (image_font_text, style, anchor, image_handle_holder, rendered_image, line_box_anchor) in
         font_text_to_image_iter
     {
         bevy_log::debug!("Rendering [{}]", image_font_text.text);
@@ -373,6 +413,7 @@ fn render_text_to_image_holder<'borrow>(
         match render_text_to_image(
             image_font_text,
             style,
+            anchor,
             image_fonts,
             images,
             layouts,
@@ -382,17 +423,22 @@ fn render_text_to_image_holder<'borrow>(
                 image,
                 line_box,
                 baseline_anchor_y,
+                snapped_anchor_point,
             }) => {
                 let image_size = image.size();
                 store_rendered_image(image, image_handle_holder, rendered_image, images);
-                if let Some(mut line_box_anchor) = line_box_anchor
-                    && (line_box_anchor.line_box != line_box
+                if let Some(mut line_box_anchor) = line_box_anchor {
+                    let snapped_anchor_point = Some((anchor, snapped_anchor_point));
+                    if line_box_anchor.line_box != line_box
                         || line_box_anchor.image_size != image_size
-                        || line_box_anchor.baseline_anchor_y != baseline_anchor_y)
-                {
-                    line_box_anchor.line_box = line_box;
-                    line_box_anchor.image_size = image_size;
-                    line_box_anchor.baseline_anchor_y = baseline_anchor_y;
+                        || line_box_anchor.baseline_anchor_y != baseline_anchor_y
+                        || line_box_anchor.snapped_anchor_point != snapped_anchor_point
+                    {
+                        line_box_anchor.line_box = line_box;
+                        line_box_anchor.image_size = image_size;
+                        line_box_anchor.baseline_anchor_y = baseline_anchor_y;
+                        line_box_anchor.snapped_anchor_point = snapped_anchor_point;
+                    }
                 }
             }
             Err(ImageFontRenderError::MissingImageFontAsset) => {
@@ -432,6 +478,11 @@ pub(crate) struct LineBoxAnchor {
     anchor: Anchor,
     /// The anchor last set on the entity's [`Anchor`], if any.
     image_anchor: Option<Anchor>,
+    /// The line box anchor the image's glyphs were snapped to whole pixels by,
+    /// and the point of the image, in whole pixels from its top-left corner,
+    /// that a pixel-snapped image places at that anchor. `None` before the
+    /// text is rendered.
+    snapped_anchor_point: Option<(Anchor, Vec2)>,
 }
 
 impl Default for LineBoxAnchor {
@@ -442,11 +493,22 @@ impl Default for LineBoxAnchor {
             baseline_anchor_y: None,
             anchor: Anchor::default(),
             image_anchor: None,
+            snapped_anchor_point: None,
         }
     }
 }
 
 impl LineBoxAnchor {
+    /// The anchor of the line box when the entity's [`Anchor`] is `anchor`:
+    /// `anchor` itself, unless it is the anchor [`anchor_line_boxes`] last set.
+    fn line_box_anchor(&self, anchor: Anchor) -> Anchor {
+        if self.image_anchor == Some(anchor) {
+            self.anchor
+        } else {
+            anchor
+        }
+    }
+
     /// The point of the image that lies at the line box's anchor, as an
     /// anchor of the image. The anchor's vertical part is
     /// [`Self::baseline_anchor_y`] if it is set. An axis along which the line
@@ -488,7 +550,16 @@ impl LineBoxAnchor {
     /// pixel of the image. An anchor halfway between two pixels moves to the
     /// one toward the top right, which moves the image toward the bottom
     /// left. An axis along which the image has no pixels yet is left as is.
+    ///
+    /// When the image's glyphs were snapped by the line box's anchor, the
+    /// anchor is the [`Self::snapped_anchor_point`] they were snapped to.
     fn snapped_image_anchor(&self) -> Anchor {
+        if let Some((anchor, point)) = self.snapped_anchor_point
+            && anchor == self.anchor
+        {
+            let size = self.image_size.as_vec2();
+            return Anchor(Vec2::new(point.x / size.x - 0.5, 0.5 - point.y / size.y));
+        }
         let anchor = self.image_anchor().0;
         let size = self.image_size.as_vec2();
         // Anchors are relative to the image's center, pixels to its bottom left.
@@ -528,9 +599,7 @@ pub fn anchor_line_boxes(
 ) {
     for (pre_rendered_text, mut anchor, mut line_box_anchor) in &mut query {
         let line_box_anchor = line_box_anchor.bypass_change_detection();
-        if line_box_anchor.image_anchor != Some(*anchor) {
-            line_box_anchor.anchor = *anchor;
-        }
+        line_box_anchor.anchor = line_box_anchor.line_box_anchor(*anchor);
         let image_anchor = if pre_rendered_text.pixel_snap {
             line_box_anchor.snapped_image_anchor()
         } else {
@@ -595,7 +664,10 @@ fn store_rendered_image(
 ///
 /// # Parameters
 /// - `image_font_text`: The text to render, along with its associated font.
-/// - `style`: The colors and letter spacing to draw the text with.
+/// - `style`: The colors, letter spacing and scaling mode to draw the text
+///   with.
+/// - `anchor`: The anchor of the text's line box, which the glyphs are snapped
+///   to whole pixels by as sprite text with that anchor snaps them.
 /// - `image_fonts`: The collection of available font assets.
 /// - `images`: The collection of image assets used to retrieve font textures.
 /// - `layouts`: The texture atlas layouts defining character positioning.
@@ -614,7 +686,9 @@ fn store_rendered_image(
 ///   tall.
 /// - Text whose glyphs take up no space gives an image at least 1 pixel wide
 ///   and tall.
-/// - Text scaled by its font height is resized with the filter of the font's
+/// - Each glyph is placed and scaled to the text's font height as
+///   `ImageFontSpriteText` places and scales it, and sampled from the font
+///   texture in linear color with the filter of the font's
 ///   [`ImageFont::image_sampler`]: its magnification filter when the text
 ///   grows, and its minification filter when it shrinks.
 /// - The image gets the font's [`ImageFont::image_sampler`].
@@ -623,6 +697,7 @@ fn store_rendered_image(
 fn render_text_to_image(
     image_font_text: &ImageFontText,
     style: TextStyle,
+    mut anchor: Anchor,
     image_fonts: &Assets<ImageFont>,
     images: &Assets<Image>,
     layouts: &Assets<TextureAtlasLayout>,
@@ -634,13 +709,12 @@ fn render_text_to_image(
         return Err(ImageFontRenderError::InvalidFontHeight(font_height));
     }
 
-    let (image_font, textures, render_context) = prepare_context(
-        image_font_text,
-        style.letter_spacing,
-        image_fonts,
-        images,
-        layouts,
-    )?;
+    let (image_font, textures, render_context) =
+        prepare_context(image_font_text, style, image_fonts, images, layouts)?;
+
+    if let Some(y) = render_context.baseline_anchor_y() {
+        anchor.0.y = y;
+    }
 
     if render_context.is_empty() {
         // Can't make a 0x0 image, so make a 1x1 transparent black pixel
@@ -658,6 +732,7 @@ fn render_text_to_image(
             ),
             line_box: UNIT_RECT,
             baseline_anchor_y: render_context.baseline_anchor_y(),
+            snapped_anchor_point: Vec2::new((anchor.x + 1.0).floor(), (-anchor.y).ceil()),
         });
     }
 
@@ -665,7 +740,8 @@ fn render_text_to_image(
         placements,
         size,
         line_box,
-    } = layout_glyphs(&render_context);
+        snapped_anchor_point,
+    } = layout_glyphs(&render_context, anchor);
     // A texture must be at least 1×1.
     let size = size.max(UVec2::ONE);
     let line_box = Rect {
@@ -674,35 +750,20 @@ fn render_text_to_image(
     };
     let mut output_image = image::RgbaImage::new(size.x, size.y);
     let pages = page_buffers(image_font, &textures, images, style)?;
+    let filter = sample_filter(
+        &image_font.image_sampler,
+        default_sampler,
+        render_context.scale(),
+    );
 
     render_glyphs_to_image(
         image_font,
-        &render_context,
         &placements,
         &mut output_image,
         &pages,
         style,
+        filter,
     );
-
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_precision_loss,
-        reason = "the magnitude of the numbers we're working on here are too small to lose anything"
-    )]
-    if let Some(font_height) = image_font_text.font_height {
-        let line_height = render_context.max_height() as f32;
-        let scale = font_height / line_height;
-        // A texture must be at least 1×1.
-        let scale_dimension = |dimension: u32| ((dimension as f32 * scale) as u32).max(1);
-
-        output_image = imageops::resize(
-            &output_image,
-            scale_dimension(size.x),
-            scale_dimension(size.y),
-            resize_filter(&image_font.image_sampler, default_sampler, scale),
-        );
-    }
 
     let mut bevy_image = Image::new(
         Extent3d {
@@ -721,6 +782,7 @@ fn render_text_to_image(
         image: bevy_image,
         line_box,
         baseline_anchor_y: render_context.baseline_anchor_y(),
+        snapped_anchor_point,
     })
 }
 
@@ -743,43 +805,44 @@ struct RenderedText {
     /// if the text is anchored on its baseline (see
     /// [`RenderContext::baseline_anchor_y`]).
     baseline_anchor_y: Option<f32>,
+    /// The point of the image, in whole pixels from its top-left corner, that
+    /// a pixel-snapped image places at the anchor its glyphs were snapped by.
+    snapped_anchor_point: Vec2,
 }
 
-/// The filter that resizes text by `scale` the way `sampler` scales a
-/// texture: with its magnification filter when `scale` is above 1, and its
+/// The filter that samples a font texture scaled by `scale` the way `sampler`
+/// filters a texture: its magnification filter when `scale` is above 1, and its
 /// minification filter otherwise. [`ImageSampler::Default`] stands for
 /// `default_sampler`.
-fn resize_filter(
+fn sample_filter(
     sampler: &ImageSampler,
     default_sampler: &ImageSamplerDescriptor,
     scale: f32,
-) -> FilterType {
+) -> ImageFilterMode {
     let descriptor = match *sampler {
         ImageSampler::Default => default_sampler,
         ImageSampler::Descriptor(ref descriptor) => descriptor,
     };
-    let filter = if scale > 1.0 {
+    if scale > 1.0 {
         descriptor.mag_filter
     } else {
         descriptor.min_filter
-    };
-    match filter {
-        ImageFilterMode::Nearest => FilterType::Nearest,
-        ImageFilterMode::Linear => FilterType::Triangle,
     }
 }
 
-/// The position of a glyph's top-left corner in the rendered text image, at
-/// the font's native size.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Where a glyph is drawn in the rendered text image.
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct GlyphPlacement {
     /// The character whose glyph is drawn.
     character: char,
-    /// The glyph's position, in pixels from the image's top-left corner.
-    position: I64Vec2,
+    /// The glyph's region of its font texture.
+    texture_rect: URect,
+    /// The rectangle the glyph is drawn in, in pixels from the image's
+    /// top-left corner.
+    rect: Rect,
 }
 
-/// The glyphs of a text laid out at the font's native size.
+/// The glyphs of a text laid out at the text's font height.
 #[derive(Debug, Clone, PartialEq)]
 struct GlyphLayout {
     /// Where each glyph is drawn.
@@ -790,68 +853,77 @@ struct GlyphLayout {
     /// count times the line height, in pixels from the image's top-left
     /// corner.
     line_box: Rect,
+    /// The point of the image that a pixel-snapped image places at the anchor
+    /// the glyphs were snapped by, in whole pixels from its top-left corner.
+    snapped_anchor_point: Vec2,
 }
 
-/// Positions every glyph of the filtered text at the font's native size.
+/// Positions every glyph of the filtered text, scaled to the text's font
+/// height, where `ImageFontSpriteText` anchored at `anchor` places it relative
+/// to its line box.
 ///
-/// Each line starts where the text's justification places it, one line height
-/// below the line before it. Each glyph is drawn at the pen position plus its
-/// offsets, and the pen then moves by the character's advance. The image
-/// covers the line box as well as any glyph that extends past it.
+/// The image covers the line box as well as every pixel of any glyph that
+/// extends past it, and its top-left corner lies on a whole pixel of the line
+/// box's coordinates.
 ///
 /// # Parameters
 /// - `render_context`: The context providing the filtered text and font
 ///   metrics.
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    reason = "the magnitude of the numbers we're working on here are too small to lose anything"
-)]
-fn layout_glyphs(render_context: &RenderContext<'_>) -> GlyphLayout {
+/// - `anchor`: The anchor of the line box, with the baseline applied, that the
+///   glyphs are snapped to whole pixels by.
+fn layout_glyphs(render_context: &RenderContext<'_>, anchor: Anchor) -> GlyphLayout {
     let mut placements = Vec::new();
-    let line_height = i64::from(render_context.max_height());
-    let mut min = I64Vec2::ZERO;
-    let mut max = I64Vec2::new(0, i64::from(render_context.text_height()));
-    let line_box_width = render_context.text_width();
+    let line_box_size = render_context.line_box_size();
+    let mut min = IVec2::ZERO;
+    let mut max = line_box_size.ceil().as_ivec2();
 
     for (line_index, line) in render_context.lines().iter().enumerate() {
-        let line_top = line_index as i64 * line_height;
         let mut pen = render_context.line_start(line_index);
 
         let mut characters = line.filtered_chars().peekable();
         while let Some(character) = characters.next() {
-            let offsets = render_context.character_offsets(character);
-            let position = I64Vec2::new(
-                (pen + offsets.x).round() as i64,
-                line_top + (-offsets.y).round() as i64,
+            let rect = render_context.line_box_glyph_rect(
+                anchor,
+                line_index,
+                &mut pen,
+                character,
+                characters.peek().copied(),
             );
-            let size = render_context.glyph_rect(character).size().as_i64vec2();
-
-            min = min.min(position);
-            max = max.max(position + size);
+            let pixels = covered_pixels(rect);
+            if !pixels.is_empty() {
+                min = min.min(pixels.min);
+                max = max.max(pixels.max);
+            }
             placements.push(GlyphPlacement {
                 character,
-                position,
+                texture_rect: render_context.glyph_rect(character),
+                rect,
             });
-
-            pen += render_context.character_advance(character, characters.peek().copied());
         }
-        max.x = max.x.max(pen.round() as i64);
     }
 
+    let offset = -min.as_vec2();
     for placement in &mut placements {
-        placement.position -= min;
+        placement.rect = Rect {
+            min: placement.rect.min + offset,
+            max: placement.rect.max + offset,
+        };
     }
 
-    let line_box_min = (-min).as_vec2();
     GlyphLayout {
         placements,
         size: (max - min).as_uvec2(),
-        line_box: Rect::from_corners(
-            line_box_min,
-            line_box_min + Vec2::new(line_box_width, render_context.text_height() as f32),
-        ),
+        line_box: Rect::from_corners(offset, offset + line_box_size),
+        snapped_anchor_point: offset + render_context.snapped_anchor_point(anchor),
+    }
+}
+
+/// The pixels whose centers lie in `rect`, which are the pixels the GPU draws
+/// for a quad covering `rect`.
+fn covered_pixels(rect: Rect) -> IRect {
+    IRect {
+        min: (rect.min - 0.5).ceil().as_ivec2(),
+        max: (rect.max - 0.5).ceil().as_ivec2(),
     }
 }
 
@@ -944,18 +1016,18 @@ struct OutlineLayerBuffers<'image> {
 ///
 /// # Parameters
 /// - `image_font`: The font asset containing glyph metadata and character maps.
-/// - `render_context`: The context providing glyph texture regions.
 /// - `placements`: Where to draw each glyph, from [`layout_glyphs`].
 /// - `output_image`: The image buffer to which glyphs are rendered.
 /// - `pages`: The images to draw from, one per font texture.
 /// - `style`: The colors to draw the text in.
+/// - `filter`: The filter the font textures are sampled with.
 fn render_glyphs_to_image(
     image_font: &ImageFont,
-    render_context: &RenderContext<'_>,
     placements: &[GlyphPlacement],
     output_image: &mut ImageBuffer<Rgba<u8>, Vec<u8>>,
     pages: &[PageBuffers<'_>],
     style: TextStyle,
+    filter: ImageFilterMode,
 ) {
     if let Some(outline_color) = style.outline_color {
         for placement in placements {
@@ -964,9 +1036,9 @@ fn render_glyphs_to_image(
                 draw_glyph(
                     output_image,
                     &layers.outline,
-                    render_context,
                     placement,
                     outline_color,
+                    filter,
                 );
             }
         }
@@ -979,40 +1051,93 @@ fn render_glyphs_to_image(
             .outline_layers
             .as_ref()
             .map_or(&page.texture, |layers| &layers.glyph);
-        draw_glyph(output_image, source, render_context, placement, style.color);
+        draw_glyph(output_image, source, placement, style.color, filter);
     }
 }
 
 /// Draws a placed glyph from `source`, tinted with `tint`, blending it over
 /// the output image in linear color, the way sprites are blended over each
-/// other. Pixels outside the output image are skipped.
+/// other. Each pixel whose center lies in the glyph's rectangle is sampled
+/// from `source` with `filter`, as the GPU samples a sprite's texture. Pixels
+/// outside the output image are skipped.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "the magnitude of the numbers we're working on here are too small to lose anything"
+)]
 fn draw_glyph(
     output_image: &mut ImageBuffer<Rgba<u8>, Vec<u8>>,
     source: &ImageBufferRef<'_>,
-    render_context: &RenderContext<'_>,
     placement: &GlyphPlacement,
     tint: Color,
+    filter: ImageFilterMode,
 ) {
-    let rect = render_context.glyph_rect(placement.character);
-    let glyph = source.view(rect.min.x, rect.min.y, rect.width(), rect.height());
     let tint = tint.to_linear();
+    let texture_rect = placement.texture_rect.as_rect();
+    let texels_per_pixel = texture_rect.size() / placement.rect.size();
+    let pixels = covered_pixels(placement.rect);
 
-    // `SubImage::pixels` yields pixels of a view that is 0 pixels wide.
-    for glyph_y in 0..glyph.height() {
-        for glyph_x in 0..glyph.width() {
-            let pixel = glyph.get_pixel(glyph_x, glyph_y);
-            if pixel[3] == 0 {
-                continue;
-            }
-            let (Ok(x), Ok(y)) = (
-                u32::try_from(placement.position.x + i64::from(glyph_x)),
-                u32::try_from(placement.position.y + i64::from(glyph_y)),
-            ) else {
+    for y in pixels.min.y..pixels.max.y {
+        for x in pixels.min.x..pixels.max.x {
+            let (Ok(target_x), Ok(target_y)) = (u32::try_from(x), u32::try_from(y)) else {
                 continue;
             };
-            if let Some(target) = output_image.get_pixel_mut_checked(x, y) {
-                *target = blend_over(*target, tint_pixel(pixel, tint));
+            let Some(target) = output_image.get_pixel_mut_checked(target_x, target_y) else {
+                continue;
+            };
+            let center = Vec2::new(x as f32 + 0.5, y as f32 + 0.5);
+            let texel = texture_rect.min + (center - placement.rect.min) * texels_per_pixel;
+            let sample = sample_texture(source, texel, filter);
+            if sample.alpha <= 0.0 {
+                continue;
             }
+            *target = blend_over(*target, tint_color(sample, tint));
+        }
+    }
+}
+
+/// Samples `source` at `position`, in texels from its top-left corner, in
+/// linear color without premultiplying alpha, as the GPU samples an sRGB
+/// texture whose sampler clamps to its edges.
+fn sample_texture(
+    source: &ImageBufferRef<'_>,
+    position: Vec2,
+    filter: ImageFilterMode,
+) -> LinearRgba {
+    let clamp = |coordinate: i32, length: u32| {
+        u32::try_from(coordinate)
+            .unwrap_or(0)
+            .min(length.saturating_sub(1))
+    };
+    let texel = |texel: IVec2| {
+        to_linear(*source.get_pixel(
+            clamp(texel.x, source.width()),
+            clamp(texel.y, source.height()),
+        ))
+    };
+
+    match filter {
+        ImageFilterMode::Nearest => texel(position.floor().as_ivec2()),
+        ImageFilterMode::Linear => {
+            let position = position - 0.5;
+            let top_left = position.floor();
+            let weight = position - top_left;
+            let top_left = top_left.as_ivec2();
+            let mut sum = [0.0_f32; 4];
+            for (offset, weight) in [
+                (IVec2::new(0, 0), (1.0 - weight.x) * (1.0 - weight.y)),
+                (IVec2::new(1, 0), weight.x * (1.0 - weight.y)),
+                (IVec2::new(0, 1), (1.0 - weight.x) * weight.y),
+                (IVec2::new(1, 1), weight.x * weight.y),
+            ] {
+                if weight <= 0.0 {
+                    continue;
+                }
+                let color = texel(top_left + offset).to_f32_array();
+                for (sum, channel) in sum.iter_mut().zip(color) {
+                    *sum += channel * weight;
+                }
+            }
+            LinearRgba::from_f32_array(sum)
         }
     }
 }
@@ -1023,10 +1148,9 @@ fn to_linear(pixel: Rgba<u8>) -> LinearRgba {
     LinearRgba::from(Srgba::rgba_u8(red, green, blue, alpha))
 }
 
-/// Multiplies an sRGB pixel by a tint in linear space, the way a sprite's
-/// color tints its image.
-fn tint_pixel(pixel: Rgba<u8>, tint: LinearRgba) -> LinearRgba {
-    let linear = to_linear(pixel);
+/// Multiplies a linear color by a tint, the way a sprite's color tints its
+/// image.
+fn tint_color(linear: LinearRgba, tint: LinearRgba) -> LinearRgba {
     LinearRgba::new(
         linear.red * tint.red,
         linear.green * tint.green,
@@ -1067,7 +1191,7 @@ fn blend_over(destination: Rgba<u8>, source: LinearRgba) -> Rgba<u8> {
 ///
 /// # Parameters
 /// - `image_font_text`: The text and font information to render.
-/// - `letter_spacing`: The spacing added to every character's advance.
+/// - `style`: The letter spacing and scaling mode the text is laid out with.
 /// - `image_fonts`: The collection of available font assets.
 /// - `images`: The collection of image assets used to retrieve font textures.
 /// - `layouts`: The texture atlas layouts defining character positioning.
@@ -1082,7 +1206,7 @@ fn blend_over(destination: Rgba<u8>, source: LinearRgba) -> Rgba<u8> {
 /// Returns an error if the font asset or required texture assets are missing.
 fn prepare_context<'assets, 'image>(
     image_font_text: &'assets ImageFontText,
-    letter_spacing: LetterSpacing,
+    style: TextStyle,
     image_fonts: &'assets Assets<ImageFont>,
     images: &'image Assets<Image>,
     layouts: &'assets Assets<TextureAtlasLayout>,
@@ -1098,8 +1222,18 @@ fn prepare_context<'assets, 'image>(
         .get(&image_font_text.font)
         .ok_or(ImageFontRenderError::MissingImageFontAsset)?;
     let textures = image_font.textures(images)?;
+    #[cfg_attr(
+        not(feature = "atlas_sprites"),
+        expect(
+            clippy::needless_update,
+            reason = "the update sets the fields only sprite text has"
+        )
+    )]
     let render_config = RenderConfig {
-        letter_spacing: letter_spacing.to_f32(),
+        letter_spacing: style.letter_spacing.to_f32(),
+        offset_characters: true,
+        apply_scaling: true,
+        scaling_mode: style.scaling_mode,
         ..RenderConfig::default()
     };
     let render_context = RenderContext::new(image_font, image_font_text, render_config, layouts)
@@ -1191,7 +1325,7 @@ mod tests {
     use bevy_color::palettes::css;
     use bevy_ecs::{entity::Entity, system::RunSystemOnce as _};
     use bevy_log::Level;
-    use image::RgbaImage;
+    use image::{RgbaImage, imageops};
 
     use super::*;
     use crate::tests::utils::{
@@ -1244,6 +1378,7 @@ mod tests {
         render_text_to_image(
             image_font_text,
             style,
+            Anchor::TOP_LEFT,
             world.resource::<Assets<ImageFont>>(),
             world.resource::<Assets<Image>>(),
             world.resource::<Assets<TextureAtlasLayout>>(),
@@ -1319,7 +1454,7 @@ mod tests {
     }
 
     #[test]
-    fn font_height_resizes_with_the_font_sampler_filters() {
+    fn font_height_samples_with_the_font_sampler_filters() {
         use ImageFilterMode::{Linear, Nearest};
 
         let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
@@ -1346,7 +1481,7 @@ mod tests {
     }
 
     #[test]
-    fn default_sampler_resizes_with_the_image_plugin_default_sampler() {
+    fn default_sampler_samples_with_the_image_plugin_default_sampler() {
         let (mut app, font) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
         let native = render(&app, &font, "ABC", None).unwrap();
         let line_height = f32::from(u16::try_from(native.height()).unwrap());
@@ -1359,6 +1494,303 @@ mod tests {
         app.insert_resource(DefaultSampler(ImageSamplerDescriptor::nearest()));
         let image = render_with_sampler(&mut app, &font, "ABC", font_height, ImageSampler::Default);
         assert!(!has_blended_pixels(&image));
+    }
+
+    /// A 2×1 texture of an opaque white texel and a transparent black one.
+    fn white_and_transparent_texture() -> RgbaImage {
+        RgbaImage::from_raw(2, 1, vec![255, 255, 255, 255, 0, 0, 0, 0]).unwrap()
+    }
+
+    fn sample(texture: &RgbaImage, position: Vec2, filter: ImageFilterMode) -> LinearRgba {
+        let source = ImageBufferRef::from_raw(
+            texture.width(),
+            texture.height(),
+            texture.as_raw().as_slice(),
+        )
+        .unwrap();
+        sample_texture(&source, position, filter)
+    }
+
+    #[test]
+    fn linear_sampling_filters_in_linear_color_without_premultiplied_alpha() {
+        let texture = white_and_transparent_texture();
+
+        // Halfway between the centers of the two texels.
+        let sampled = sample(&texture, Vec2::new(1.0, 0.5), ImageFilterMode::Linear);
+
+        assert_eq!(sampled, LinearRgba::new(0.5, 0.5, 0.5, 0.5));
+    }
+
+    #[test]
+    fn linear_sampling_clamps_to_the_texture_edges() {
+        let texture = white_and_transparent_texture();
+
+        let left = sample(&texture, Vec2::new(0.2, 0.5), ImageFilterMode::Linear);
+        let right = sample(&texture, Vec2::new(1.8, 0.5), ImageFilterMode::Linear);
+
+        assert_eq!(left, LinearRgba::WHITE);
+        assert_eq!(right, LinearRgba::NONE);
+    }
+
+    #[test]
+    fn nearest_sampling_takes_the_texel_under_the_position() {
+        let texture = white_and_transparent_texture();
+
+        let left = sample(&texture, Vec2::new(0.9, 0.5), ImageFilterMode::Nearest);
+        let right = sample(&texture, Vec2::new(1.1, 0.5), ImageFilterMode::Nearest);
+
+        assert_eq!(left, LinearRgba::WHITE);
+        assert_eq!(right, LinearRgba::NONE);
+    }
+
+    #[test]
+    fn font_height_scales_each_advance_by_the_scaling_mode() {
+        let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::Monospace);
+        let image_font_text = ImageFontText::default()
+            .text("AAAA")
+            .font(font.clone())
+            .font_height(15.0);
+
+        // The glyphs advance 5 pixels plus the spacing of 1, scaled by 1.25 to
+        // 7.5, which is truncated to 7, rounded to 8 or kept as it is.
+        for (scaling_mode, width) in [
+            (ImageFontScalingMode::Truncated, 28),
+            (ImageFontScalingMode::Rounded, 32),
+            (ImageFontScalingMode::Smooth, 30),
+        ] {
+            let pre_rendered_text = ImageFontPreRenderedText::default()
+                .letter_spacing(LetterSpacing::Pixel(1))
+                .scaling_mode(scaling_mode);
+            let image =
+                render_bevy_image(&app, &image_font_text, TextStyle::from(&pre_rendered_text))
+                    .unwrap();
+            assert_eq!(image.size(), UVec2::new(width, 15), "{scaling_mode:?}");
+
+            let world = app.world();
+            let measured = world
+                .resource::<Assets<ImageFont>>()
+                .get(&font)
+                .unwrap()
+                .measure(
+                    &image_font_text,
+                    &pre_rendered_text,
+                    world.resource::<Assets<TextureAtlasLayout>>(),
+                )
+                .unwrap();
+            assert_eq!(measured, image.size().as_vec2(), "{scaling_mode:?}");
+        }
+    }
+
+    /// Checks that each glyph of `image_font_text`, pre-rendered for a line
+    /// box anchored at `anchor`, lies where sprite text anchored at `anchor`
+    /// places it, relative to the point of the image that a pixel-snapped
+    /// image places at the anchor.
+    #[cfg(feature = "atlas_sprites")]
+    fn assert_glyphs_placed_as_sprite_text(
+        app: &App,
+        image_font_text: &ImageFontText,
+        style: TextStyle,
+        anchor: Anchor,
+    ) {
+        let world = app.world();
+        let image_fonts = world.resource::<Assets<ImageFont>>();
+        let images = world.resource::<Assets<Image>>();
+        let layouts = world.resource::<Assets<TextureAtlasLayout>>();
+
+        let (_, _, rendered_context) =
+            prepare_context(image_font_text, style, image_fonts, images, layouts).unwrap();
+        let mut snapped_anchor = anchor;
+        if let Some(y) = rendered_context.baseline_anchor_y() {
+            snapped_anchor.0.y = y;
+        }
+        let layout = layout_glyphs(&rendered_context, snapped_anchor);
+
+        let image_font = image_fonts.get(&image_font_text.font).unwrap();
+        let sprite_context = RenderContext::new(
+            image_font,
+            image_font_text,
+            RenderConfig {
+                text_anchor: anchor,
+                offset_characters: true,
+                apply_scaling: true,
+                scaling_mode: style.scaling_mode,
+                letter_spacing: style.letter_spacing.to_f32(),
+                ..RenderConfig::default()
+            },
+            layouts,
+        )
+        .unwrap();
+
+        let mut placements = layout.placements.iter();
+        for (line_index, line) in sprite_context.lines().iter().enumerate() {
+            let mut x_pos = sprite_context.line_start(line_index);
+            let mut characters = line.filtered_chars().peekable();
+            while let Some(character) = characters.next() {
+                let transform = sprite_context.sprite_transform(
+                    line_index,
+                    &mut x_pos,
+                    character,
+                    characters.peek().copied(),
+                );
+                let size = sprite_context.glyph_rect(character).size().as_vec2()
+                    * transform.scale.truncate();
+                let sprite_bottom_left = transform.translation.truncate() - size / 2.0;
+
+                let rect = placements.next().unwrap().rect;
+                let rendered_bottom_left = Vec2::new(
+                    rect.min.x - layout.snapped_anchor_point.x,
+                    layout.snapped_anchor_point.y - rect.max.y,
+                );
+                assert!(
+                    rendered_bottom_left.abs_diff_eq(sprite_bottom_left, 1e-4),
+                    "{character:?} of {:?} at {:?} anchored at {anchor:?} with {:?}: \
+                     {rendered_bottom_left} != {sprite_bottom_left}",
+                    image_font_text.text,
+                    image_font_text.font_height,
+                    style.scaling_mode,
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "atlas_sprites")]
+    fn glyphs_are_snapped_where_sprite_text_with_the_same_anchor_snaps_them() {
+        let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+
+        for text in ["Hello", "Sphinx of\nblack quartz,"] {
+            for font_height in [None, Some(45.0), Some(50.0)] {
+                for scaling_mode in [ImageFontScalingMode::Rounded, ImageFontScalingMode::Smooth] {
+                    for anchor in [
+                        Anchor::CENTER,
+                        Anchor::TOP_LEFT,
+                        Anchor::BOTTOM_RIGHT,
+                        Anchor::TOP_CENTER,
+                        Anchor::CENTER_RIGHT,
+                    ] {
+                        let mut image_font_text = ImageFontText::default()
+                            .text(text)
+                            .font(font.clone())
+                            .justify(TextJustify::Center);
+                        image_font_text.font_height = font_height;
+                        let style = TextStyle {
+                            scaling_mode,
+                            ..TextStyle::default()
+                        };
+                        assert_glyphs_placed_as_sprite_text(&app, &image_font_text, style, anchor);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "atlas_sprites")]
+    fn glyphs_of_baseline_anchored_text_are_snapped_by_the_baseline() {
+        let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+        let image_font_text = ImageFontText::default()
+            .text("Hello")
+            .font(font)
+            .font_height(45.0)
+            .vertical_anchor(VerticalAnchor::Baseline);
+
+        assert_glyphs_placed_as_sprite_text(
+            &app,
+            &image_font_text,
+            TextStyle::default(),
+            Anchor::CENTER,
+        );
+    }
+
+    #[test]
+    fn changing_the_anchor_renders_the_glyphs_snapped_by_the_new_anchor() {
+        let (mut app, entity) = spawn_bmfont_sprite_text_with(
+            "Hello",
+            Anchor::TOP_LEFT,
+            ImageFontPreRenderedText::default().scaling_mode(ImageFontScalingMode::Smooth),
+            Some(45.0),
+        );
+
+        *app.world_mut().get_mut::<Anchor>(entity).unwrap() = Anchor::CENTER;
+        app.update();
+        // A frame after the anchor is set, the anchor of the image is set.
+        app.update();
+
+        let world = app.world();
+        let line_box_anchor = world.get::<LineBoxAnchor>(entity).unwrap();
+        assert_eq!(line_box_anchor.anchor, Anchor::CENTER);
+        assert_eq!(
+            line_box_anchor
+                .snapped_anchor_point
+                .map(|(anchor, _)| anchor),
+            Some(Anchor::CENTER)
+        );
+
+        let image_font_text = world.get::<ImageFontText>(entity).unwrap();
+        let style = TextStyle::from(world.get::<ImageFontPreRenderedText>(entity).unwrap());
+        let rendered = |anchor| {
+            render_text_to_image(
+                image_font_text,
+                style,
+                anchor,
+                world.resource::<Assets<ImageFont>>(),
+                world.resource::<Assets<Image>>(),
+                world.resource::<Assets<TextureAtlasLayout>>(),
+                &world.resource::<DefaultSampler>().0,
+            )
+            .unwrap()
+            .image
+            .data
+        };
+        assert_ne!(rendered(Anchor::CENTER), rendered(Anchor::TOP_LEFT));
+        let image = &world.get::<Sprite>(entity).unwrap().image;
+        let image = world.resource::<Assets<Image>>().get(image).unwrap();
+        assert_eq!(image.data, rendered(Anchor::CENTER));
+    }
+
+    #[test]
+    fn setting_the_anchor_of_the_image_does_not_render_the_text_again() {
+        use bevy_asset::AssetEvent;
+        use bevy_ecs::message::Messages;
+
+        let (mut app, entity) = spawn_bmfont_sprite_text("Hello", Anchor::CENTER);
+        let image = app.world().get::<Sprite>(entity).unwrap().image.id();
+
+        for _ in 0..3 {
+            let mut cursor = app
+                .world()
+                .resource::<Messages<AssetEvent<Image>>>()
+                .get_cursor_current();
+            app.update();
+            let messages = app.world().resource::<Messages<AssetEvent<Image>>>();
+            assert!(
+                !cursor
+                    .read(messages)
+                    .any(|message| message.is_modified(image)),
+                "the text was rendered again"
+            );
+        }
+    }
+
+    #[test]
+    fn pixel_snapped_anchor_is_the_point_the_glyphs_were_snapped_by() {
+        // "Hello" at a font height of 45 with smooth scaling has a line box
+        // 88.75 pixels wide, whose center lies on a fraction of a pixel.
+        let (app, entity) = spawn_bmfont_sprite_text_with(
+            "Hello",
+            Anchor::CENTER,
+            ImageFontPreRenderedText::default().scaling_mode(ImageFontScalingMode::Smooth),
+            Some(45.0),
+        );
+
+        let world = app.world();
+        let line_box_anchor = world.get::<LineBoxAnchor>(entity).unwrap();
+        let (_, point) = line_box_anchor.snapped_anchor_point.unwrap();
+        let size = line_box_anchor.image_size.as_vec2();
+        assert_eq!(
+            anchor(&app, entity),
+            Vec2::new(point.x / size.x - 0.5, 0.5 - point.y / size.y)
+        );
     }
 
     #[test]
@@ -1801,21 +2233,23 @@ mod tests {
 
     #[test]
     fn pixel_snap_snaps_the_line_box_anchor_in_the_scaled_image() {
-        // At a font height of 54, "j" renders 13 pixels wide, and the left of
-        // its line box lies at 2/9 of that, 2.89 pixels, which snaps to 3.
+        // At a font height of 45, "j" is scaled by 1.25: its line box is 8.75
+        // wide, and its glyph, snapped by the line box's top-right corner,
+        // starts 2 pixels left of it. The image is 11 pixels wide, and the
+        // right of the line box lies at 10.75 pixels, which snaps to 11.
         let (app, entity) = spawn_bmfont_sprite_text_with(
             "j",
-            Anchor::TOP_LEFT,
-            ImageFontPreRenderedText::default(),
-            Some(54.0),
+            Anchor::TOP_RIGHT,
+            ImageFontPreRenderedText::default().scaling_mode(ImageFontScalingMode::Smooth),
+            Some(45.0),
         );
         let world = app.world();
         let image = &world.get::<Sprite>(entity).unwrap().image;
         let image = world.resource::<Assets<Image>>().get(image).unwrap();
-        assert_eq!(image.size(), UVec2::new(13, 54));
+        assert_eq!(image.size(), UVec2::new(11, 45));
 
         assert!(
-            anchor(&app, entity).abs_diff_eq(Vec2::new(3. / 13. - 0.5, 0.5), 1e-6),
+            anchor(&app, entity).abs_diff_eq(Vec2::new(0.5, 0.5), 1e-6),
             "{}",
             anchor(&app, entity)
         );
@@ -2117,8 +2551,8 @@ mod tests {
         };
         let background = LinearRgba::from(Srgba::rgb_u8(40, 160, 90));
         for (x, y) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-            let outline = tint_pixel(layer_pixel(&layers.outline, x, y), outline_color);
-            let glyph = tint_pixel(layer_pixel(&layers.glyph, x, y), color);
+            let outline = tint_color(to_linear(layer_pixel(&layers.outline, x, y)), outline_color);
+            let glyph = tint_color(to_linear(layer_pixel(&layers.glyph, x, y)), color);
             let sprites = gpu_blend(gpu_blend(background, outline), glyph);
 
             let rendered = gpu_blend(background, to_linear(*image.get_pixel(x, y)));
@@ -2465,7 +2899,7 @@ mod tests {
         assert!(image.pixels().all(|pixel| pixel[3] == 0), "{image:?}");
 
         let image = render(&app, &font, "AA", Some(4.0)).unwrap();
-        assert_eq!(image.dimensions(), (2, 4));
+        assert_eq!(image.dimensions(), (1, 4));
     }
 
     #[test]
@@ -2886,6 +3320,7 @@ mod tests {
                 iter::once((
                     image_font_text,
                     TextStyle::default(),
+                    Anchor::default(),
                     &mut sprite,
                     None,
                     None,

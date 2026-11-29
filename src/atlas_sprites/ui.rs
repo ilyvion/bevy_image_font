@@ -277,7 +277,13 @@ impl GlyphDrawing for UiGlyph {
         character: char,
         next_character: Option<char>,
     ) -> Rect {
-        render_context.line_box_glyph_rect(line_index, x_pos, character, next_character)
+        render_context.line_box_glyph_rect(
+            Anchor::TOP_LEFT,
+            line_index,
+            x_pos,
+            character,
+            next_character,
+        )
     }
 
     fn glyph(sprite: Sprite, rect: Rect, _index: usize) -> Self {

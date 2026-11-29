@@ -29,9 +29,11 @@
 //! and is designed to work seamlessly with other components, such as
 //! `SpriteContext`.
 
-#[cfg(feature = "atlas_sprites")]
+#[cfg(any(feature = "atlas_sprites", feature = "rendered"))]
 mod anchors;
 mod filtered_string;
+#[cfg(any(feature = "atlas_sprites", feature = "rendered"))]
+mod glyph_placement;
 #[cfg(feature = "atlas_sprites")]
 mod sprites;
 mod wrapping;
@@ -412,7 +414,7 @@ pub(crate) struct RenderConfig {
     /// When `true`, additional spacing adjustments are made based on each
     /// character's properties. This setting affects how characters are
     /// positioned relative to each other.
-    #[cfg(feature = "atlas_sprites")]
+    #[cfg(any(feature = "atlas_sprites", feature = "rendered"))]
     pub offset_characters: bool,
 
     /// Controls whether glyph dimensions should be scaled when a specific font
