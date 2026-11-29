@@ -606,15 +606,20 @@ struct GlyphSync<'borrow, 'world, 'state, 'query_world, 'query_state, D: GlyphDr
 impl<D: GlyphDrawing> GlyphSync<'_, '_, '_, '_, '_, D> {
     /// Makes `glyphs` and `outlines` draw the glyphs and outlines of the text
     /// laid out by `render_context`.
+    ///
+    /// # Returns
+    /// Whether an entity was replaced, which leaves its replacement after the
+    /// parent's other children.
     fn sync_text(
         &mut self,
         render_context: &RenderContext,
         glyphs: &mut Vec<Entity>,
         outlines: &mut Vec<Entity>,
-    ) {
+    ) -> bool {
         let (glyph_children, outline_children) = glyph_children::<D>(render_context);
-        self.sync(glyphs, glyph_children, false);
-        self.sync(outlines, outline_children, true);
+        let replaced_glyph = self.sync(glyphs, glyph_children, false);
+        let replaced_outline = self.sync(outlines, outline_children, true);
+        replaced_glyph || replaced_outline
     }
 
     /// Makes `entities` draw `children`: existing entities are updated in
@@ -624,10 +629,19 @@ impl<D: GlyphDrawing> GlyphSync<'_, '_, '_, '_, '_, D> {
     /// despawned, is replaced in place by a newly spawned child and queued
     /// for despawning. Spawned children get [`ImageFontGlyphOutline`] when
     /// `outline` is set.
-    fn sync(&mut self, entities: &mut Vec<Entity>, children: Vec<GlyphChild<D>>, outline: bool) {
+    ///
+    /// # Returns
+    /// Whether an entity was replaced.
+    fn sync(
+        &mut self,
+        entities: &mut Vec<Entity>,
+        children: Vec<GlyphChild<D>>,
+        outline: bool,
+    ) -> bool {
         self.excess_glyphs
             .extend(entities.drain(children.len().min(entities.len())..));
 
+        let mut replaced = false;
         let mut children = children.into_iter();
         for (entity, new_child) in entities.iter_mut().zip(children.by_ref()) {
             if let Ok((components, glyph)) = self.child_query.get_mut(*entity) {
@@ -644,12 +658,14 @@ impl<D: GlyphDrawing> GlyphSync<'_, '_, '_, '_, '_, D> {
                 );
                 self.excess_glyphs.push(*entity);
                 *entity = self.spawn(new_child, outline);
+                replaced = true;
             }
         }
 
         for child in children {
             entities.push(self.spawn(child, outline));
         }
+        replaced
     }
 
     /// Spawns a child of the parent drawing `child`, marked with

@@ -277,6 +277,39 @@ fn outline_color_draws_outline_nodes_below_every_glyph_node() {
 }
 
 #[test]
+fn a_replaced_glyph_node_is_stacked_in_text_order() {
+    let (mut app, font) = app_with_font("tests/channels_outline.txt.fnt");
+    add_ui_layout(&mut app);
+    let entity = spawn_ui_text(
+        &mut app,
+        ImageFontText::default().text("ABA").font(font),
+        ImageFontUiText::default().outline_color(Color::from(css::RED)),
+    );
+    let old_data = data(&app, entity).clone();
+    app.world_mut().entity_mut(old_data.glyphs[1]).despawn();
+    app.world_mut().entity_mut(old_data.outlines[1]).despawn();
+
+    app.world_mut()
+        .get_mut::<ImageFontUiText>(entity)
+        .unwrap()
+        .color = Color::from(css::BLUE);
+    app.update();
+
+    let data = data(&app, entity).clone();
+    assert_ne!(data.glyphs[1], old_data.glyphs[1]);
+    assert_ne!(data.outlines[1], old_data.outlines[1]);
+    let world = app.world();
+    let children = world.get::<Children>(data.line_box).unwrap();
+    let text_order: Vec<_> = data.outlines.iter().chain(&data.glyphs).copied().collect();
+    assert_eq!(**children, text_order);
+
+    let stack = &world.resource::<UiStack>().uinodes;
+    let position = |entity| stack.iter().position(|&node| node == entity).unwrap();
+    let stack_order: Vec<_> = text_order.iter().copied().map(position).collect();
+    assert!(stack_order.is_sorted(), "stack positions {stack_order:?}");
+}
+
+#[test]
 fn each_glyph_node_has_the_glyph_it_draws() {
     let (mut app, font) = app_with_font("bmf.txt.fnt");
     let entity = spawn_ui_text(

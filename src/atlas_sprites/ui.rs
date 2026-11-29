@@ -9,11 +9,12 @@ use bevy_ecs::bundle::Bundle;
 use bevy_ecs::change_detection::DetectChangesMut as _;
 use bevy_ecs::component::Component;
 use bevy_ecs::entity::Entity;
-use bevy_ecs::hierarchy::ChildOf;
+use bevy_ecs::hierarchy::{ChildOf, Children};
 use bevy_ecs::query::{Changed, Or, QueryItem, With, Without};
 use bevy_ecs::reflect::ReflectComponent;
 use bevy_ecs::schedule::IntoScheduleConfigs as _;
 use bevy_ecs::system::{Commands, Query, ResMut};
+use bevy_ecs::world::EntityWorldMut;
 use bevy_math::{Rect, Vec2, Vec3};
 use bevy_reflect::{Reflect, prelude::ReflectDefault};
 use bevy_sprite::{Anchor, Sprite};
@@ -187,13 +188,16 @@ pub fn set_up_ui_glyphs(
             })
         };
 
-        GlyphSync::<UiGlyph> {
+        let replaced = GlyphSync::<UiGlyph> {
             commands: &mut commands,
             parent: data.line_box,
             child_query: &mut child_query,
             excess_glyphs: &mut excess_glyphs.0,
         }
         .sync_text(&render_context, &mut data.glyphs, &mut data.outlines);
+        if replaced {
+            sort_line_box_children(&mut commands, data);
+        }
 
         if let Some(new_data) = new_data {
             commands.entity(entity).insert(new_data);
@@ -206,6 +210,20 @@ fn spawn_line_box(commands: &mut Commands, parent: Entity, node: Node) -> Entity
     commands
         .spawn((node, ImageFontUiLineBox, ChildOf(parent)))
         .id()
+}
+
+/// Sorts the children of the line box of `data` into text order, outlines
+/// first, since glyph nodes with the same [`ZIndex`] are stacked in child
+/// order.
+fn sort_line_box_children(commands: &mut Commands, data: &ImageFontUiTextData) {
+    let order: Vec<Entity> = data.outlines.iter().chain(&data.glyphs).copied().collect();
+    commands
+        .entity(data.line_box)
+        .queue(move |mut line_box: EntityWorldMut<'_>| {
+            if let Some(mut children) = line_box.get_mut::<Children>() {
+                children.sort_by_key(|child| order.iter().position(|entity| entity == child));
+            }
+        });
 }
 
 /// The [`ZIndex`] of outline nodes among the glyph nodes of a line box, which
