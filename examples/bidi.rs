@@ -15,8 +15,10 @@
 //! - Right-to-left sprite text wrapped at a `max_width`. Lines wrap in text
 //!   order, so the first line holds the start of the text, at its right.
 //! - The same multi-line right-to-left text, pre-rendered.
-//! - Arabic text with a number and brackets. Arabic letters are drawn
-//!   unjoined, as each character is drawn with one glyph.
+//! - Arabic text with a number, drawn with a `BMFont` font that has the
+//!   Arabic Presentation Forms: each letter is drawn with the form that joins
+//!   it to the letters next to it, and the lam and alef of "سلام" with their
+//!   lam-alef ligature.
 
 #![expect(
     clippy::mod_module_files,
@@ -28,9 +30,9 @@ use bevy::sprite::Anchor;
 use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 use bevy_image_font::atlas_sprites::ImageFontSpriteText;
 use bevy_image_font::rendered::ImageFontPreRenderedText;
-use bevy_image_font::{ImageFontPlugin, ImageFontText, TextJustify};
+use bevy_image_font::{ImageFont, ImageFontPlugin, ImageFontText, TextJustify};
 
-use crate::common::{DemoAssets, RAINBOW};
+use crate::common::{BMF_ARABIC_LINE_HEIGHT, BMF_LINE_HEIGHT, DemoAssets, RAINBOW};
 
 mod common;
 
@@ -56,14 +58,19 @@ const RIGHT_TO_LEFT: &str = "שלום עולם! Hello (world) 2026\nאבג (abc)
 const PARAGRAPH: &str = "זהו משפט ארוך שעובר לשורה הבאה כאשר הוא רחב מדי, with English \
                          words inside.";
 
-/// Arabic text with a number and brackets.
-const ARABIC: &str = "مرحبا بالعالم 123 (abc)";
+/// Arabic text with a number.
+const ARABIC: &str = "مرحبا بالعالم! سلام 123.";
 
 /// The `max_width` of the wrapped text.
 const MAX_WIDTH: f32 = 300.0;
 
 /// The height the texts are drawn at.
 const FONT_HEIGHT: f32 = 24.0;
+
+/// The height the Arabic text is drawn at. The Arabic font's lines are taller
+/// for letters of the same size, so this gives its letters the size of the
+/// other texts' letters.
+const ARABIC_FONT_HEIGHT: f32 = FONT_HEIGHT * BMF_ARABIC_LINE_HEIGHT / BMF_LINE_HEIGHT;
 
 /// The distance between the centers of the columns.
 const COLUMN_SPACING: f32 = 600.0;
@@ -93,13 +100,14 @@ fn setup(mut commands: Commands, assets: Res<DemoAssets>) {
             Transform::from_translation(Vec3::new(x, 330.0, 0.0)),
         ));
 
-        let text = |text: &str| {
+        let text_in = |font: &Handle<ImageFont>, font_height: f32, text: &str| {
             ImageFontText::default()
                 .text(text)
-                .font(assets.bmf_txt.clone())
-                .font_height(FONT_HEIGHT)
+                .font(font.clone())
+                .font_height(font_height)
                 .justify(justify)
         };
+        let text = |text: &str| text_in(&assets.bmf_txt, FONT_HEIGHT, text);
         let sprite_text = |color: Srgba| {
             ImageFontSpriteText::default()
                 .anchor(Anchor::TOP_CENTER)
@@ -133,7 +141,7 @@ fn setup(mut commands: Commands, assets: Res<DemoAssets>) {
 
         commands.spawn((
             sprite_text(RAINBOW[5]),
-            text(ARABIC),
+            text_in(&assets.bmf_arabic, ARABIC_FONT_HEIGHT, ARABIC),
             Transform::from_translation(Vec3::new(x, -160.0, 0.0)),
         ));
     }

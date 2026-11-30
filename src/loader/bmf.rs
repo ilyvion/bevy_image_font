@@ -476,5 +476,7 @@ fn construct_image_font(
         baseline: Some(u32::from(bm_font.common.base)),
         outline_layers: textures.outline_layers,
         fallback_character: None,
+        ligatures: HashMap::new(),
+        forms: HashMap::new(),
     }
 }

@@ -35,6 +35,7 @@ mod bidi;
 mod filtered_string;
 #[cfg(any(feature = "atlas_sprites", feature = "rendered"))]
 mod glyph_placement;
+mod shaping;
 #[cfg(feature = "atlas_sprites")]
 mod sprites;
 mod wrapping;

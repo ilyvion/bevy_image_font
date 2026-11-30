@@ -11,6 +11,7 @@ use crate::tests::utils::{
 #[cfg(feature = "bmf")]
 mod bidi;
 mod justify;
+mod shaping;
 #[cfg(feature = "atlas_sprites")]
 mod sprites;
 mod wrapping;

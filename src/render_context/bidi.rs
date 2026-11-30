@@ -13,9 +13,11 @@ use super::filtered_string::FilteredString;
 /// A glyph drawn on a line of the text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct LineGlyph {
-    /// The character whose glyph is drawn: the text's character, the fallback
-    /// character for one the font has no glyph for, or the mirrored form of a
-    /// character such as a bracket in a right-to-left run, if the font has it.
+    /// The character whose glyph is drawn: the text's character, the glyph
+    /// shaping chose for it, such as an Arabic letter's form or a ligature,
+    /// the fallback character for one the font has no glyph for, or the
+    /// mirrored form of a character such as a bracket in a right-to-left run,
+    /// if the font has it.
     pub(crate) character: char,
     /// The glyph's position among the glyphs of its line in text order,
     /// counted from 0.
@@ -30,6 +32,9 @@ struct LogicalGlyph {
     original: char,
     /// The character drawn for it when it isn't mirrored.
     filtered: char,
+    /// Whether it is drawn mirrored in a right-to-left run, if it has a
+    /// mirrored form: it is not when shaping draws it as another glyph.
+    mirrorable: bool,
 }
 
 impl<'assets> RenderContext<'assets> {
@@ -102,11 +107,13 @@ impl<'assets> RenderContext<'assets> {
         let logical_glyphs: Vec<_> = line_text
             .char_indices()
             .filter_map(|(offset, original)| {
-                line.filter(original).map(|filtered| LogicalGlyph {
-                    index: start + offset,
-                    original,
-                    filtered,
-                })
+                line.filter_at(offset, original)
+                    .map(|filtered| LogicalGlyph {
+                        index: start + offset,
+                        original,
+                        filtered,
+                        mirrorable: !line.is_shaped_at(offset),
+                    })
             })
             .collect();
 
@@ -143,9 +150,10 @@ impl<'assets> RenderContext<'assets> {
             if levels[run.start].is_rtl() {
                 line_glyphs.extend(run_glyphs.rev().map(|(column, glyph)| {
                     LineGlyph {
-                        character: mirroring
-                            .get(glyph.original)
-                            .mirroring_glyph
+                        character: glyph
+                            .mirrorable
+                            .then(|| mirroring.get(glyph.original).mirroring_glyph)
+                            .flatten()
                             .filter(|mirrored| {
                                 self.image_font.atlas_character_map.contains_key(mirrored)
                             })

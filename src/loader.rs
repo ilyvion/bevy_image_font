@@ -3,6 +3,7 @@
 #![expect(clippy::absolute_paths, reason = "false positives")]
 
 use std::io::Error as IoError;
+use std::mem;
 
 use bevy_asset::{AssetLoader, LoadContext, LoadDirectError, ParseAssetPathError, io::Reader};
 use bevy_image::{Image, ImageSampler, ImageSamplerDescriptor, TextureAtlasLayout};
@@ -14,7 +15,7 @@ use ron::de::SpannedError;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{ImageFont, ImageFontCharacter};
+use crate::{ImageFont, ImageFontCharacter, ImageFontForms};
 
 #[cfg(feature = "bmf")]
 mod bmf;
@@ -438,6 +439,32 @@ fn automatic_cell_size(
 ///
 /// Optional values can be written without `Some(...)`, as above.
 ///
+/// `ligatures` draws runs of characters as one glyph, and `forms` draws a
+/// joining letter, such as an Arabic or Syriac letter, with a different glyph
+/// depending on whether it joins the letters before and after it. Any of a
+/// letter's `isolated`, `initial`, `medial` and `final` forms can be left out.
+/// Every glyph they name must be in the layout. See [`ImageFont::ligatures`]
+/// and [`ImageFont::forms`]:
+///
+/// ```rust
+/// # use bevy_image_font::loader::*;
+/// let s = r#"
+/// (
+///     image: "font.png",
+///     layout: Automatic("fi\u{FB01}\u{0712}\u{E000}\u{E001}\u{E002}\u{E003}"),
+///     ligatures: {
+///         "fi": '\u{FB01}',
+///     },
+///     forms: {
+///         '\u{0712}': (isolated: '\u{E000}', initial: '\u{E001}', medial: '\u{E002}', final: '\u{E003}'),
+///     },
+/// )
+/// "#;
+/// let options = ron::Options::default()
+///     .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME);
+/// options.from_str::<ImageFontDescriptor>(s).unwrap();
+/// ```
+///
 /// For a font image whose grid of characters has a margin around it or gaps
 /// between its cells, `padding` and `spacing` describe these, in pixels, for
 /// `Automatic` and `ManualMonospace` layouts. See [`GridPadding`] and
@@ -509,6 +536,17 @@ pub struct ImageFontDescriptor {
     /// layout. [`ImageFontLoaderSettings::fallback_character`] overrides it.
     #[serde(default)]
     fallback_character: Option<char>,
+
+    /// The font's [`ImageFont::ligatures`]: runs of characters drawn as one
+    /// glyph, which must be in the layout.
+    #[serde(default)]
+    ligatures: HashMap<String, char>,
+
+    /// The font's [`ImageFont::forms`]: the glyphs joining letters are drawn
+    /// with by whether they join their neighbors, which must be in the
+    /// layout.
+    #[serde(default)]
+    forms: HashMap<char, ImageFontForms>,
 }
 
 /// The placement and spacing of one character of an [`ImageFontDescriptor`].
@@ -540,8 +578,12 @@ pub enum ImageFontDescriptorValidationError {
     #[error("Automatic layout string is empty.")]
     EmptyLayoutString,
 
-    /// A character in `characters` or `kernings` is not in the layout.
-    #[error("The character '{character}' has metrics or kerning but is not in the layout.")]
+    /// A character in `characters` or `kernings`, or a glyph in `ligatures`
+    /// or `forms`, is not in the layout.
+    #[error(
+        "The character '{character}' has metrics or kerning, or is a ligature or form glyph, but \
+         is not in the layout."
+    )]
     UnknownCharacter {
         /// The character that is not in the layout.
         character: char,
@@ -551,6 +593,10 @@ pub enum ImageFontDescriptorValidationError {
     /// of cells.
     #[error("Padding and spacing can't be used with a Manual layout.")]
     GridOnManualLayout,
+
+    /// A key of `ligatures` is empty.
+    #[error("A ligature can't be drawn in place of no characters.")]
+    EmptyLigature,
 }
 
 impl ImageFontDescriptor {
@@ -587,6 +633,8 @@ impl ImageFontDescriptor {
             characters: HashMap::default(),
             kernings: HashMap::default(),
             fallback_character: None,
+            ligatures: HashMap::default(),
+            forms: HashMap::default(),
         };
         value.validate()?;
         Ok(value)
@@ -603,6 +651,8 @@ impl ImageFontDescriptor {
     ///     `Automatic` is empty.
     ///   - [`ImageFontDescriptorValidationError::GridOnManualLayout`] if
     ///     `padding` or `spacing` is set for a `Manual` layout.
+    ///   - [`ImageFontDescriptorValidationError::EmptyLigature`] if a key of
+    ///     `ligatures` is empty.
     fn validate(&self) -> Result<(), ImageFontDescriptorValidationError> {
         if self.image.as_str().trim().is_empty() {
             return Err(ImageFontDescriptorValidationError::EmptyImagePath);
@@ -613,6 +663,9 @@ impl ImageFontDescriptor {
         }
         if matches!(self.layout, ImageFontLayout::Manual(_)) && self.grid().is_some() {
             return Err(ImageFontDescriptorValidationError::GridOnManualLayout);
+        }
+        if self.ligatures.contains_key("") {
+            return Err(ImageFontDescriptorValidationError::EmptyLigature);
         }
         Ok(())
     }
@@ -704,6 +757,20 @@ impl ImageFontDescriptor {
     #[must_use]
     pub fn fallback_character(&self) -> Option<char> {
         self.fallback_character
+    }
+
+    /// Gets the runs of characters drawn as one glyph, the value of the
+    /// `ligatures` field.
+    #[must_use]
+    pub fn ligatures(&self) -> &HashMap<String, char> {
+        &self.ligatures
+    }
+
+    /// Gets the glyphs joining letters are drawn with by whether they join
+    /// their neighbors, the value of the `forms` field.
+    #[must_use]
+    pub fn forms(&self) -> &HashMap<char, ImageFontForms> {
+        &self.forms
     }
 }
 
@@ -828,7 +895,7 @@ impl AssetLoader for ImageFontLoader {
         settings: &Self::Settings,
         load_context: &mut LoadContext<'_>,
     ) -> Result<Self::Asset, Self::Error> {
-        let font_descriptor = read_and_validate_font_descriptor(reader).await?;
+        let mut font_descriptor = read_and_validate_font_descriptor(reader).await?;
 
         // need the image loaded immediately because we need its size
         let image_path = load_context
@@ -848,8 +915,11 @@ impl AssetLoader for ImageFontLoader {
         let fallback_character = settings
             .fallback_character
             .or(font_descriptor.fallback_character);
+        let ligatures = mem::take(&mut font_descriptor.ligatures);
+        let forms = mem::take(&mut font_descriptor.forms);
         let (atlas_character_map, layout) =
             descriptor_to_character_map_and_layout(font_descriptor, size)?;
+        check_contextual_glyphs(&atlas_character_map, &ligatures, &forms)?;
 
         let image_handle = load_context.add_labeled_asset(String::from("texture"), image);
         let layout_handle = load_context.add_labeled_asset(String::from("layout"), layout);
@@ -862,6 +932,8 @@ impl AssetLoader for ImageFontLoader {
         );
         image_font.line_height = line_height;
         image_font.baseline = baseline;
+        image_font.ligatures = ligatures;
+        image_font.forms = forms;
         set_fallback_character(&mut image_font, fallback_character)?;
         Ok(image_font)
     }
@@ -995,6 +1067,38 @@ fn descriptor_to_character_map_and_layout(
     }
 
     Ok((atlas_character_map, layout))
+}
+
+/// Checks that every glyph of `ligatures` and `forms` is in
+/// `atlas_character_map`.
+///
+/// # Errors
+/// Returns [`ImageFontDescriptorValidationError::UnknownCharacter`] for a
+/// glyph that is not.
+fn check_contextual_glyphs(
+    atlas_character_map: &HashMap<char, ImageFontCharacter>,
+    ligatures: &HashMap<String, char>,
+    forms: &HashMap<char, ImageFontForms>,
+) -> Result<(), ImageFontDescriptorValidationError> {
+    let form_glyphs = forms.values().flat_map(|forms| {
+        [
+            forms.isolated,
+            forms.initial,
+            forms.medial,
+            forms.final_form,
+        ]
+        .into_iter()
+        .flatten()
+    });
+    match ligatures
+        .values()
+        .copied()
+        .chain(form_glyphs)
+        .find(|glyph| !atlas_character_map.contains_key(glyph))
+    {
+        Some(character) => Err(ImageFontDescriptorValidationError::UnknownCharacter { character }),
+        None => Ok(()),
+    }
 }
 
 #[cfg(test)]

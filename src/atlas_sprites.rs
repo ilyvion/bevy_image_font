@@ -176,9 +176,11 @@ pub struct ImageFontGlyph {
     pub index: usize,
 
     /// The character the glyph draws. This is the fallback character for a
-    /// character the font has no glyph for, and the mirrored form of a
-    /// character such as a bracket in right-to-left text, e.g. `)` for `(`,
-    /// if the font has it.
+    /// character the font has no glyph for, the mirrored form of a character
+    /// such as a bracket in right-to-left text, e.g. `)` for `(`, if the font
+    /// has it, and the form or ligature shaping drew a character with, such
+    /// as the initial form `'\u{FE91}'` of the Arabic letter `'ب'`. A
+    /// ligature is one glyph, with the `character` of its glyph.
     pub character: char,
 
     /// The line the glyph is on, counted from 0, after splitting the text at

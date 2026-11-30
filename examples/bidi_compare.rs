@@ -2,11 +2,11 @@
 //! in with the order `bevy_text` draws it in.
 //!
 //! The left column draws each text as `ImageFontSpriteText` with a `BMFont`
-//! font, and the right column as `Text2d` with Noto Sans, falling back to
-//! Noto Sans Hebrew and Noto Sans Arabic. Both justify their lines to the
-//! start of the text's direction. Each row reads the same in both columns,
-//! apart from the shapes of the glyphs and Arabic letters, which `bevy_text`
-//! joins and this crate draws unjoined.
+//! font, made from Noto Sans Arabic for the Arabic text, and the right column
+//! as `Text2d` with Noto Sans, falling back to Noto Sans Hebrew and Noto Sans
+//! Arabic. Both justify their lines to the start of the text's direction.
+//! Each row reads the same in both columns, apart from the shapes of the
+//! glyphs. Both join the Arabic letters.
 
 #![expect(
     clippy::mod_module_files,
@@ -20,7 +20,7 @@ use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 use bevy_image_font::atlas_sprites::ImageFontSpriteText;
 use bevy_image_font::{ImageFontPlugin, ImageFontText, TextJustify};
 
-use crate::common::DemoAssets;
+use crate::common::{BMF_ARABIC_LINE_HEIGHT, BMF_LINE_HEIGHT, DemoAssets, is_arabic};
 
 mod common;
 
@@ -34,7 +34,7 @@ const TEXTS: &[&str] = &[
     "א 12",
     "12 (א) ab",
     "אב\nab!",
-    "مرحبا بالعالم 123 (abc)",
+    "مرحبا بالعالم! سلام 123.",
 ];
 
 /// The height the texts are drawn at.
@@ -75,12 +75,23 @@ fn setup(mut commands: Commands, assets: Res<DemoAssets>, asset_server: Res<Asse
 
     let mut y = 300.0;
     for &text in TEXTS {
+        // The Arabic font's lines are taller for letters of the same size, so
+        // its font height is scaled up to give its letters the size of the
+        // others, as `bevy_text` sizes them.
+        let (font, font_height) = if is_arabic(text) {
+            (
+                assets.bmf_arabic.clone(),
+                FONT_HEIGHT * BMF_ARABIC_LINE_HEIGHT / BMF_LINE_HEIGHT,
+            )
+        } else {
+            (assets.bmf_txt.clone(), FONT_HEIGHT)
+        };
         commands.spawn((
             ImageFontSpriteText::default().anchor(Anchor::TOP_CENTER),
             ImageFontText::default()
                 .text(text)
-                .font(assets.bmf_txt.clone())
-                .font_height(FONT_HEIGHT)
+                .font(font)
+                .font_height(font_height)
                 .justify(TextJustify::Start),
             Transform::from_translation(Vec3::new(-300.0, y, 0.0)),
         ));

@@ -1,0 +1,13 @@
+(
+    layout: Automatic(r##"
+ !"#$%&'()*+,-./0123
+456789:;<=>?@ABCDEFG
+HIJKLMNOPQRSTUVWXYZ[
+\]^_`abcdefghijklmno
+pqrstuvwxyz{|}~
+"##),
+    image: "../example_font.png",
+    forms: {
+        'a': (medial: '\u{E000}'),
+    },
+)

@@ -89,6 +89,21 @@ pub(crate) static PANGRAMS: [&str; 15] = [
     "Ֆիզիկոս Մկրտիչը օճառաջուր ցողելով բժշկում է գնդապետ Հայկի փքված ձախ թևը",
 ];
 
+/// The line height of the `bmf_arabic` font, whose letters are as large as
+/// those of the `bmf` fonts, which are [`BMF_LINE_HEIGHT`] tall: Noto Sans
+/// Arabic leaves room above and below its letters for stacked marks.
+pub(crate) const BMF_ARABIC_LINE_HEIGHT: f32 = 67.0;
+
+/// The line height of the `bmf` fonts.
+pub(crate) const BMF_LINE_HEIGHT: f32 = 36.0;
+
+/// Whether `text` has Arabic letters, which the examples draw with the
+/// `bmf_arabic` font.
+pub(crate) fn is_arabic(text: &str) -> bool {
+    text.chars()
+        .any(|character| ('\u{0600}'..='\u{06FF}').contains(&character))
+}
+
 /// A resource containing the image font asset used in this example.
 ///
 /// This struct uses `bevy_asset_loader`'s `AssetCollection` to load the image
@@ -123,6 +138,11 @@ pub(crate) struct DemoAssets {
     /// four channels, each holding glyph and outline together.
     #[asset(path = "bmf_packed_outline.txt.fnt")]
     pub(crate) bmf_packed_outline: Handle<ImageFont>,
+    /// The handle to a `BMFont` font made from Noto Sans Arabic, with the
+    /// Arabic letters, their presentation forms and the lam-alef ligatures,
+    /// and digits and a little punctuation, but no Latin letters.
+    #[asset(path = "bmf_arabic.txt.fnt")]
+    pub(crate) bmf_arabic: Handle<ImageFont>,
     /// The handle to the image font asset loaded from the specified RON file.
     #[asset(path = "example_variable_width_font.image_font.ron")]
     pub(crate) variable_width: Handle<ImageFont>,

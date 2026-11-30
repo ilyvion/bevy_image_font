@@ -101,7 +101,7 @@ impl<'assets> RenderContext<'assets> {
 
         for (offset, character) in text[start..].char_indices() {
             let index = start + offset;
-            let filtered_character = line.filter(character);
+            let filtered_character = line.filter_at(index, character);
 
             if character.is_whitespace() {
                 if has_word && whitespace_start.is_none() {

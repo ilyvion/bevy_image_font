@@ -496,3 +496,129 @@ async fn descriptor_spacing_makes_manual_monospace_coords_cells() {
         URect::new(6, 0, 10, 8)
     );
 }
+
+#[tokio::test]
+async fn read_font_descriptor_reads_ligatures_and_forms() {
+    let descriptor = read_descriptor(
+        r#"(
+            image: "font.png",
+            layout: Automatic("fiFab"),
+            ligatures: { "fi": 'F' },
+            forms: {
+                'a': (isolated: 'a', initial: Some('b'), final: 'F'),
+            },
+        )"#,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(descriptor.ligatures()["fi"], 'F');
+    assert_eq!(
+        descriptor.forms()[&'a'],
+        ImageFontForms::new(Some('a'), Some('b'), None, Some('F'))
+    );
+}
+
+#[tokio::test]
+async fn read_font_descriptor_defaults_to_no_ligatures_or_forms() {
+    let descriptor = read_descriptor(r#"(image: "font.png", layout: Automatic("AV"))"#)
+        .await
+        .unwrap();
+
+    assert!(descriptor.ligatures().is_empty());
+    assert!(descriptor.forms().is_empty());
+}
+
+#[tokio::test]
+async fn an_empty_ligature_is_an_error() {
+    let result =
+        read_descriptor(r#"(image: "font.png", layout: Automatic("AV"), ligatures: { "": 'A' })"#)
+            .await;
+
+    assert!(
+        matches!(
+            result,
+            Err(ImageFontLoadError::DescriptorValidationError(
+                ImageFontDescriptorValidationError::EmptyLigature
+            ))
+        ),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn ligature_and_form_glyphs_must_be_in_the_layout() {
+    let atlas_character_map: HashMap<_, _> = ['a', 'b']
+        .into_iter()
+        .map(|character| (character, ImageFontCharacter::default()))
+        .collect();
+    let ligature = |glyph| HashMap::from([(String::from("ab"), glyph)]);
+    let forms = |glyph| HashMap::from([('a', ImageFontForms::new(None, None, None, Some(glyph)))]);
+    let unknown_character = |result| {
+        matches!(
+            result,
+            Err(ImageFontDescriptorValidationError::UnknownCharacter { character: 'X' })
+        )
+    };
+
+    assert!(check_contextual_glyphs(&atlas_character_map, &ligature('b'), &forms('b')).is_ok());
+    assert!(unknown_character(check_contextual_glyphs(
+        &atlas_character_map,
+        &ligature('X'),
+        &forms('b')
+    )));
+    assert!(unknown_character(check_contextual_glyphs(
+        &atlas_character_map,
+        &ligature('b'),
+        &forms('X')
+    )));
+}
+
+#[test]
+fn ligatures_and_forms_are_loaded_from_ron() {
+    let (mut app, handle): (bevy_app::App, bevy_asset::Handle<ImageFont>) =
+        initialize_app_with_font("tests/contextual.image_font.ron");
+
+    wait_until_loaded(&mut app, &handle);
+
+    let font = app
+        .world()
+        .resource::<bevy_asset::Assets<ImageFont>>()
+        .get(&handle)
+        .expect("the font is loaded");
+    assert_eq!(
+        font.ligatures,
+        HashMap::from([(String::from("fi"), '|'), (String::from("<-"), '{')])
+    );
+    assert_eq!(
+        font.forms,
+        HashMap::from([('a', ImageFontForms::new(None, Some('A'), None, Some('Z')))])
+    );
+}
+
+#[test]
+fn a_form_glyph_the_font_has_no_glyph_for_fails_to_load() {
+    let (mut app, handle): (bevy_app::App, bevy_asset::Handle<ImageFont>) =
+        initialize_app_with_font("tests/contextual_unknown_glyph.image_font.ron");
+
+    let error = wait_until_failed(&mut app, &handle);
+
+    let bevy_asset::AssetLoadError::AssetLoaderError(ref loader_error) = error else {
+        panic!("expected a loader error, got {error}");
+    };
+    let load_error = loader_error
+        .error()
+        .downcast_ref::<ImageFontLoadError>()
+        .expect("the loader error is an ImageFontLoadError");
+    assert!(
+        matches!(
+            *load_error,
+            ImageFontLoadError::DescriptorValidationError(
+                ImageFontDescriptorValidationError::UnknownCharacter {
+                    character: '\u{E000}'
+                }
+            )
+        ),
+        "{load_error:?}"
+    );
+}

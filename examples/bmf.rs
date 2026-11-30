@@ -12,7 +12,8 @@
 //! - Latin-based languages (English, French, German, etc.).
 //! - Cyrillic (Russian).
 //! - Greek.
-//! - Hebrew and Arabic (right-to-left scripts).
+//! - Hebrew and Arabic (right-to-left scripts). Arabic is drawn with a font
+//!   made from Noto Sans Arabic, which has the letters' joining forms.
 //! - Thai and Armenian.
 //!
 //! By displaying pangrams, this example provides a visually rich way to test
@@ -31,7 +32,7 @@ use bevy_gizmos::config::GizmoConfigStore;
 use bevy_image_font::atlas_sprites::ImageFontSpriteText;
 use bevy_image_font::{ImageFontPlugin, ImageFontText};
 
-use crate::common::{DemoAssets, PANGRAMS};
+use crate::common::{DemoAssets, PANGRAMS, is_arabic};
 
 mod common;
 
@@ -69,6 +70,7 @@ fn setup(
 
     for (i, &pangram) in PANGRAMS.iter().enumerate() {
         let font = match i % 3 {
+            _ if is_arabic(pangram) => assets.bmf_arabic.clone(),
             0 => assets.bmf_txt.clone(),
             1 => assets.bmf_xml.clone(),
             2 => assets.bmf_bin.clone(),

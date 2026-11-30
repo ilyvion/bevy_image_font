@@ -50,6 +50,8 @@ pub(crate) fn initialize_app_with_example_font(font: ExampleFont) -> (App, Handl
         ExampleFont::VariableWidth => "example_variable_width_font.image_font.ron",
         #[cfg(feature = "bmf")]
         ExampleFont::BmFont => "bmf.txt.fnt",
+        #[cfg(feature = "bmf")]
+        ExampleFont::BmFontArabic => "bmf_arabic.txt.fnt",
     };
     initialize_app_with_font(font)
 }
@@ -71,6 +73,10 @@ pub(crate) enum ExampleFont {
     /// [`BMFONT_LINE_HEIGHT`].
     #[cfg(feature = "bmf")]
     BmFont,
+    /// `bmf_arabic.txt.fnt`, which has the Arabic letters, their
+    /// presentation forms and the lam-alef ligatures.
+    #[cfg(feature = "bmf")]
+    BmFontArabic,
 }
 
 pub(crate) fn wait_until_loaded<T: Asset>(app: &mut App, handle: &Handle<T>) {

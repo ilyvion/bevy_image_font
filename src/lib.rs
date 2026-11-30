@@ -22,6 +22,7 @@ use bevy_math::{URect, UVec2, Vec2};
 use bevy_platform::collections::{HashMap, HashSet};
 use bevy_reflect::{Reflect, prelude::ReflectDefault};
 use derive_setters::Setters;
+use serde::{Deserialize, Serialize};
 
 mod letter_spacing;
 mod long_word_wrap;
@@ -182,6 +183,60 @@ pub struct ImageFont {
     /// text. Either way, a warning is logged the first time each such
     /// character is drawn with the font.
     pub fallback_character: Option<char>,
+    /// Runs of characters drawn as one glyph, keyed by the run, e.g. `"fi"`
+    /// drawn as `'ﬁ'`. Where several runs start at the same character, the
+    /// longest one is drawn. A run whose glyph is not in
+    /// `atlas_character_map` is ignored.
+    ///
+    /// These apply before [`Self::forms`] and before the built-in Arabic
+    /// forms and lam-alef ligatures, and the characters of a run are not given
+    /// forms.
+    pub ligatures: HashMap<String, char>,
+    /// The glyphs a joining letter is drawn with depending on whether it
+    /// joins the letters next to it, as Unicode's joining types decide for
+    /// Arabic, Syriac, N'Ko, Mongolian and other joining scripts. A form
+    /// that is `None` or not in `atlas_character_map` is drawn with the
+    /// built-in Arabic presentation form if the font has it, and otherwise
+    /// with the letter itself. See [`ImageFontForms`].
+    pub forms: HashMap<char, ImageFontForms>,
+}
+
+/// The glyphs a joining letter of an [`ImageFont`] is drawn with, by whether
+/// it joins the letters before and after it in text order. Each is a
+/// character of the font, such as a character in the Arabic Presentation
+/// Forms blocks or in a Private Use Area.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+#[non_exhaustive]
+pub struct ImageFontForms {
+    /// The glyph of the letter when it joins neither neighbor.
+    pub isolated: Option<char>,
+    /// The glyph of the letter when it joins only the letter after it.
+    pub initial: Option<char>,
+    /// The glyph of the letter when it joins the letters before and after it.
+    pub medial: Option<char>,
+    /// The glyph of the letter when it joins only the letter before it.
+    #[serde(rename = "final")]
+    pub final_form: Option<char>,
+}
+
+impl ImageFontForms {
+    /// Creates forms with the given glyphs, in the order isolated, initial,
+    /// medial and final.
+    #[must_use]
+    pub fn new(
+        isolated: Option<char>,
+        initial: Option<char>,
+        medial: Option<char>,
+        final_form: Option<char>,
+    ) -> Self {
+        Self {
+            isolated,
+            initial,
+            medial,
+            final_form,
+        }
+    }
 }
 
 /// A font texture split into an outline layer and a glyph layer, so the
@@ -273,6 +328,8 @@ impl ImageFont {
             baseline: None,
             outline_layers: Vec::new(),
             fallback_character: None,
+            ligatures: HashMap::new(),
+            forms: HashMap::new(),
         }
     }
 
