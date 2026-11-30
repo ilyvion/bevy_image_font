@@ -185,6 +185,26 @@ fn fallback_characters_are_drawn_in_place_of_missing_ones_in_right_to_left_text(
 }
 
 #[test]
+fn a_directional_mark_orders_the_text_without_being_drawn() {
+    // The font has a glyph for LRM. In this right-to-left text, the "!" after
+    // "ab" goes to their left, unless an LRM after it makes it left-to-right.
+    assert_eq!(
+        line_glyphs("א ab!"),
+        (
+            vec![vec![('!', 4), ('a', 2), ('b', 3), (' ', 1), ('א', 0)]],
+            true
+        )
+    );
+    assert_eq!(
+        line_glyphs("א ab!\u{200E}"),
+        (
+            vec![vec![('a', 2), ('b', 3), ('!', 4), (' ', 1), ('א', 0)]],
+            true
+        )
+    );
+}
+
+#[test]
 fn a_bracket_is_not_mirrored_if_the_font_has_no_mirrored_form() {
     let mut layouts = Assets::<TextureAtlasLayout>::default();
     let (atlas_character_map, layout) = ImageFont::mapped_atlas_layout_from_char_map(

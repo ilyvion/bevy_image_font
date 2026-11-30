@@ -50,6 +50,44 @@ fn missing_chars_are_the_chars_not_in_the_map() {
     assert_eq!(missing_chars, vec!['c', 'd', 'c']);
 }
 
+/// The directional marks, embeddings, overrides and isolates of the Unicode
+/// Bidirectional Algorithm.
+const BIDI_CONTROLS: &str = "\u{061C}\u{200E}\u{200F}\u{202A}\u{202B}\u{202C}\u{202D}\u{202E}\
+                             \u{2066}\u{2067}\u{2068}\u{2069}";
+
+#[test]
+fn leaves_out_bidi_controls_the_font_has_glyphs_for() {
+    let atlas_character_map = character_map(&format!("ab?{BIDI_CONTROLS}"));
+    let text = format!("a{BIDI_CONTROLS}b");
+
+    let filtered_string = FilteredString::new(text.as_str(), &atlas_character_map, Some('?'));
+    let filtered_chars: Vec<_> = filtered_string.filtered_chars().collect();
+
+    assert_eq!(filtered_chars, vec!['a', 'b']);
+}
+
+#[test]
+fn leaves_out_bidi_controls_without_drawing_the_fallback_character() {
+    let atlas_character_map = character_map("ab?");
+    let text = format!("a{BIDI_CONTROLS}b");
+
+    let filtered_string = FilteredString::new(text.as_str(), &atlas_character_map, Some('?'));
+    let filtered_chars: Vec<_> = filtered_string.filtered_chars().collect();
+
+    assert_eq!(filtered_chars, vec!['a', 'b']);
+}
+
+#[test]
+fn bidi_controls_are_not_missing_chars() {
+    let atlas_character_map = character_map("ab?");
+    let text = format!("a{BIDI_CONTROLS}cb");
+
+    let filtered_string = FilteredString::new(text.as_str(), &atlas_character_map, Some('?'));
+    let missing_chars: Vec<_> = filtered_string.missing_chars().collect();
+
+    assert_eq!(missing_chars, vec!['c']);
+}
+
 #[test]
 fn is_empty_when_no_characters_retained() {
     let atlas_character_map = character_map("xy");

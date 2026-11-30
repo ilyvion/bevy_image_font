@@ -101,9 +101,12 @@ impl<'map, S: AsRef<str>> FilteredString<'map, S> {
     }
 
     /// Returns `character` if it is in the `atlas_character_map`, and
-    /// otherwise the fallback character, if any.
+    /// otherwise the fallback character, if any. Bidi control characters are
+    /// never drawn, so they return `None`.
     pub(crate) fn filter(&self, character: char) -> Option<char> {
-        if self.atlas_character_map.contains_key(&character) {
+        if is_bidi_control(character) {
+            None
+        } else if self.atlas_character_map.contains_key(&character) {
             Some(character)
         } else {
             self.fallback_character
@@ -111,12 +114,12 @@ impl<'map, S: AsRef<str>> FilteredString<'map, S> {
     }
 
     /// Returns an iterator over the characters of the input string that are
-    /// not in the `atlas_character_map`, in string order.
+    /// not in the `atlas_character_map`, in string order, leaving out bidi
+    /// control characters.
     pub(crate) fn missing_chars(&self) -> impl Iterator<Item = char> + '_ {
-        self.string
-            .as_ref()
-            .chars()
-            .filter(|character| !self.atlas_character_map.contains_key(character))
+        self.string.as_ref().chars().filter(|character| {
+            !is_bidi_control(*character) && !self.atlas_character_map.contains_key(character)
+        })
     }
 
     /// Checks if the filtered string is empty.
@@ -145,6 +148,18 @@ impl<'text> FilteredString<'_, &'text str> {
             self.fallback_character,
         )
     }
+}
+
+/// Whether `character` is one of the directional marks, embeddings, overrides
+/// and isolates that steer the Unicode Bidirectional Algorithm. They are read
+/// from the unfiltered text by the bidi algorithm and have no glyph.
+fn is_bidi_control(character: char) -> bool {
+    use unicode_bidi::format_chars::{ALM, FSI, LRE, LRI, LRM, LRO, PDF, PDI, RLE, RLI, RLM, RLO};
+
+    matches!(
+        character,
+        ALM | LRM | RLM | LRE | RLE | PDF | LRO | RLO | LRI | RLI | FSI | PDI
+    )
 }
 
 impl<S: AsRef<str>> fmt::Display for FilteredString<'_, S> {
