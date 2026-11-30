@@ -724,35 +724,38 @@ fn setup_style_lines(
     }
 }
 
+#[cfg(feature = "bmf")]
 pub(crate) fn setup_rendered_multi_line(commands: Commands, assets: Res<TestAssets>) {
     setup_multi_line(commands, assets, Renderer::PreRendered);
 }
 
-#[cfg(feature = "atlas_sprites")]
+#[cfg(all(feature = "bmf", feature = "atlas_sprites"))]
 pub(crate) fn setup_sprites_multi_line(commands: Commands, assets: Res<TestAssets>) {
     setup_multi_line(commands, assets, Renderer::Sprites);
 }
 
-#[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+#[cfg(all(feature = "bmf", feature = "atlas_sprites", feature = "ui"))]
 pub(crate) fn setup_ui_multi_line(commands: Commands, assets: Res<TestAssets>) {
     setup_multi_line(commands, assets, Renderer::Ui);
 }
 
-#[cfg(feature = "ui")]
+#[cfg(all(feature = "bmf", feature = "ui"))]
 pub(crate) fn setup_rendered_ui_multi_line(commands: Commands, assets: Res<TestAssets>) {
     setup_multi_line(commands, assets, Renderer::PreRenderedUi);
 }
 
 /// Draws text split over several lines, including an empty line and Windows
 /// line endings, with several anchors that each position the whole block.
+#[cfg(feature = "bmf")]
 fn setup_multi_line(mut commands: Commands, assets: Res<TestAssets>, renderer: Renderer) {
     const TEXT: &str = "Sphinx of\nblack quartz,\n\njudge my vow!";
 
     let anchors = [Anchor::TOP_LEFT, Anchor::CENTER, Anchor::BOTTOM_RIGHT];
 
-    let mut fonts = vec![(assets.image_font.clone(), Some(36.), 270.)];
-    #[cfg(feature = "bmf")]
-    fonts.push((assets.bmf_txt.clone(), None, -270.));
+    let fonts = [
+        (assets.image_font.clone(), Some(36.), 270.),
+        (assets.bmf_txt.clone(), None, -270.),
+    ];
 
     for (font, font_height, y) in fonts {
         for (column, anchor) in anchors.into_iter().enumerate() {
@@ -781,45 +784,48 @@ fn setup_multi_line(mut commands: Commands, assets: Res<TestAssets>, renderer: R
     }
 }
 
+#[cfg(feature = "bmf")]
 pub(crate) fn setup_rendered_justify(commands: Commands, assets: Res<TestAssets>) {
     setup_justify(commands, assets, Renderer::PreRendered);
 }
 
-#[cfg(feature = "atlas_sprites")]
+#[cfg(all(feature = "bmf", feature = "atlas_sprites"))]
 pub(crate) fn setup_sprites_justify(commands: Commands, assets: Res<TestAssets>) {
     setup_justify(commands, assets, Renderer::Sprites);
 }
 
-#[cfg(all(feature = "atlas_sprites", feature = "ui"))]
+#[cfg(all(feature = "bmf", feature = "atlas_sprites", feature = "ui"))]
 pub(crate) fn setup_ui_justify(commands: Commands, assets: Res<TestAssets>) {
     setup_justify(commands, assets, Renderer::Ui);
 }
 
-#[cfg(feature = "ui")]
+#[cfg(all(feature = "bmf", feature = "ui"))]
 pub(crate) fn setup_rendered_ui_justify(commands: Commands, assets: Res<TestAssets>) {
     setup_justify(commands, assets, Renderer::PreRenderedUi);
 }
 
 /// Draws multi-line text left-justified, centered and right-justified, one
 /// column each, with the `BMFont` font's text wrapped at a maximum width.
+#[cfg(feature = "bmf")]
 fn setup_justify(mut commands: Commands, assets: Res<TestAssets>, renderer: Renderer) {
     let justifications = [TextJustify::Left, TextJustify::Center, TextJustify::Right];
 
-    let mut texts = vec![(
-        ImageFontText::default()
-            .text("Sphinx of\nblack quartz,\n\njudge my vow!")
-            .font(assets.image_font.clone())
-            .font_height(36.),
-        270.,
-    )];
-    #[cfg(feature = "bmf")]
-    texts.push((
-        ImageFontText::default()
-            .text("Sphinx of black quartz, judge my vow! The five boxing wizards jump quickly.")
-            .font(assets.bmf_txt.clone())
-            .max_width(400.),
-        -200.,
-    ));
+    let texts = [
+        (
+            ImageFontText::default()
+                .text("Sphinx of\nblack quartz,\n\njudge my vow!")
+                .font(assets.image_font.clone())
+                .font_height(36.),
+            270.,
+        ),
+        (
+            ImageFontText::default()
+                .text("Sphinx of black quartz, judge my vow! The five boxing wizards jump quickly.")
+                .font(assets.bmf_txt.clone())
+                .max_width(400.),
+            -200.,
+        ),
+    ];
 
     for (font_text, y) in texts {
         for (column, justify) in justifications.into_iter().enumerate() {
