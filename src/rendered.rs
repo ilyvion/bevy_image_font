@@ -35,7 +35,7 @@ use derive_setters::Setters;
 use image::{ImageBuffer, Rgba};
 use thiserror::Error;
 
-use crate::render_context::{RenderConfig, RenderContext};
+use crate::render_context::{LineGlyph, RenderConfig, RenderContext};
 use crate::{
     ImageFont, ImageFontScalingMode, ImageFontSystems, ImageFontText, LetterSpacing,
     ReportedMissingCharacters, log_font_not_loaded, report_missing_characters,
@@ -845,7 +845,8 @@ struct GlyphPlacement {
 /// The glyphs of a text laid out at the text's font height.
 #[derive(Debug, Clone, PartialEq)]
 struct GlyphLayout {
-    /// Where each glyph is drawn.
+    /// Where each glyph is drawn, in text order, so that where glyphs
+    /// overlap, the later glyph is drawn on top, as in sprite text.
     placements: Vec<GlyphPlacement>,
     /// The size of the image that holds every glyph.
     size: UVec2,
@@ -877,38 +878,46 @@ fn layout_glyphs(render_context: &RenderContext<'_>, anchor: Anchor) -> GlyphLay
     let mut min = IVec2::ZERO;
     let mut max = line_box_size.ceil().as_ivec2();
 
-    for (line_index, line) in render_context.lines().iter().enumerate() {
+    for (line_index, line) in render_context.line_glyphs().iter().enumerate() {
         let mut pen = render_context.line_start(line_index);
 
-        let mut characters = line.filtered_chars().peekable();
-        while let Some(character) = characters.next() {
+        let mut line_glyphs = line.iter().peekable();
+        while let Some(&LineGlyph { character, column }) = line_glyphs.next() {
             let rect = render_context.line_box_glyph_rect(
                 anchor,
                 line_index,
                 &mut pen,
                 character,
-                characters.peek().copied(),
+                line_glyphs.peek().map(|next_glyph| next_glyph.character),
             );
             let pixels = covered_pixels(rect);
             if !pixels.is_empty() {
                 min = min.min(pixels.min);
                 max = max.max(pixels.max);
             }
-            placements.push(GlyphPlacement {
-                character,
-                texture_rect: render_context.glyph_rect(character),
-                rect,
-            });
+            placements.push((
+                (line_index, column),
+                GlyphPlacement {
+                    character,
+                    texture_rect: render_context.glyph_rect(character),
+                    rect,
+                },
+            ));
         }
     }
+    placements.sort_by_key(|&(text_position, _)| text_position);
 
     let offset = -min.as_vec2();
-    for placement in &mut placements {
-        placement.rect = Rect {
-            min: placement.rect.min + offset,
-            max: placement.rect.max + offset,
-        };
-    }
+    let placements = placements
+        .into_iter()
+        .map(|(_, placement)| GlyphPlacement {
+            rect: Rect {
+                min: placement.rect.min + offset,
+                max: placement.rect.max + offset,
+            },
+            ..placement
+        })
+        .collect();
 
     GlyphLayout {
         placements,
@@ -1621,35 +1630,44 @@ mod tests {
         )
         .unwrap();
 
-        let mut placements = layout.placements.iter();
-        for (line_index, line) in sprite_context.lines().iter().enumerate() {
+        let mut sprite_glyphs = Vec::new();
+        for (line_index, line) in sprite_context.line_glyphs().iter().enumerate() {
             let mut x_pos = sprite_context.line_start(line_index);
-            let mut characters = line.filtered_chars().peekable();
-            while let Some(character) = characters.next() {
+            let mut line_glyphs = line.iter().peekable();
+            while let Some(&LineGlyph { character, column }) = line_glyphs.next() {
                 let transform = sprite_context.sprite_transform(
                     line_index,
                     &mut x_pos,
                     character,
-                    characters.peek().copied(),
+                    line_glyphs.peek().map(|next_glyph| next_glyph.character),
                 );
                 let size = sprite_context.glyph_rect(character).size().as_vec2()
                     * transform.scale.truncate();
                 let sprite_bottom_left = transform.translation.truncate() - size / 2.0;
-
-                let rect = placements.next().unwrap().rect;
-                let rendered_bottom_left = Vec2::new(
-                    rect.min.x - layout.snapped_anchor_point.x,
-                    layout.snapped_anchor_point.y - rect.max.y,
-                );
-                assert!(
-                    rendered_bottom_left.abs_diff_eq(sprite_bottom_left, 1e-4),
-                    "{character:?} of {:?} at {:?} anchored at {anchor:?} with {:?}: \
-                     {rendered_bottom_left} != {sprite_bottom_left}",
-                    image_font_text.text,
-                    image_font_text.font_height,
-                    style.scaling_mode,
-                );
+                sprite_glyphs.push(((line_index, column), character, sprite_bottom_left));
             }
+        }
+        // The placements are in text order.
+        sprite_glyphs.sort_by_key(|&(text_position, _, _)| text_position);
+
+        assert_eq!(layout.placements.len(), sprite_glyphs.len());
+        for (placement, (_, character, sprite_bottom_left)) in
+            layout.placements.iter().zip(sprite_glyphs)
+        {
+            let rect = placement.rect;
+            let rendered_bottom_left = Vec2::new(
+                rect.min.x - layout.snapped_anchor_point.x,
+                layout.snapped_anchor_point.y - rect.max.y,
+            );
+            assert_eq!(placement.character, character);
+            assert!(
+                rendered_bottom_left.abs_diff_eq(sprite_bottom_left, 1e-4),
+                "{character:?} of {:?} at {:?} anchored at {anchor:?} with {:?}: \
+                 {rendered_bottom_left} != {sprite_bottom_left}",
+                image_font_text.text,
+                image_font_text.font_height,
+                style.scaling_mode,
+            );
         }
     }
 
@@ -1658,7 +1676,7 @@ mod tests {
     fn glyphs_are_snapped_where_sprite_text_with_the_same_anchor_snaps_them() {
         let (app, font) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
 
-        for text in ["Hello", "Sphinx of\nblack quartz,"] {
+        for text in ["Hello", "Sphinx of\nblack quartz,", "שלום (Hello) 12\nאבג"] {
             for font_height in [None, Some(45.0), Some(50.0)] {
                 for scaling_mode in [ImageFontScalingMode::Rounded, ImageFontScalingMode::Smooth] {
                     for anchor in [

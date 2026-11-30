@@ -1338,6 +1338,54 @@ fn each_glyph_sprite_has_the_glyph_it_draws() {
 }
 
 #[test]
+fn glyphs_of_right_to_left_text_are_indexed_in_text_order_and_drawn_right_to_left() {
+    let (app, entity) = spawn_text("bmf.txt.fnt", "אב(c)", ImageFontSpriteText::default());
+
+    // The brackets take the direction of the right-to-left text around them,
+    // so they are mirrored, and "(c)" reads the same on screen.
+    assert_eq!(
+        glyph_positions(&app, entity),
+        [
+            (0, 'א', 0, 0),
+            (1, 'ב', 0, 1),
+            (2, ')', 0, 2),
+            (3, 'c', 0, 3),
+            (4, '(', 0, 4),
+        ]
+    );
+    let (glyph_sprites, _) = sprite_entities(&app, entity);
+    let x: Vec<f32> = glyph_components(&app, &glyph_sprites)
+        .iter()
+        .map(|&(glyph, _)| glyph.translation.x)
+        .collect();
+    assert!(
+        x[4] < x[3] && x[3] < x[2] && x[2] < x[1] && x[1] < x[0],
+        "{x:?}"
+    );
+}
+
+#[test]
+fn mirrored_brackets_of_right_to_left_text_are_drawn_left_to_right() {
+    let (app, entity) = spawn_text("bmf.txt.fnt", "א(ב)", ImageFontSpriteText::default());
+
+    assert_eq!(
+        glyph_positions(&app, entity),
+        [
+            (0, 'א', 0, 0),
+            (1, ')', 0, 1),
+            (2, 'ב', 0, 2),
+            (3, '(', 0, 3),
+        ]
+    );
+    let (glyph_sprites, _) = sprite_entities(&app, entity);
+    let x: Vec<f32> = glyph_components(&app, &glyph_sprites)
+        .iter()
+        .map(|&(glyph, _)| glyph.translation.x)
+        .collect();
+    assert!(x[3] < x[2] && x[2] < x[1] && x[1] < x[0], "{x:?}");
+}
+
+#[test]
 fn outline_sprites_have_the_glyph_they_outline() {
     let (app, entity) = spawn_text(
         "tests/channels_outline.txt.fnt",

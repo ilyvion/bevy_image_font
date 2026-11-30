@@ -31,6 +31,7 @@
 
 #[cfg(any(feature = "atlas_sprites", feature = "rendered"))]
 mod anchors;
+mod bidi;
 mod filtered_string;
 #[cfg(any(feature = "atlas_sprites", feature = "rendered"))]
 mod glyph_placement;
@@ -46,8 +47,9 @@ use bevy_image::TextureAtlasLayout;
 use bevy_math::{URect, Vec2};
 
 use crate::ImageFontScalingMode;
+pub(crate) use crate::render_context::bidi::LineGlyph;
 use crate::render_context::filtered_string::FilteredString;
-use crate::{ImageFont, ImageFontText, TextJustify, VerticalAnchor};
+use crate::{ImageFont, ImageFontText, VerticalAnchor};
 
 /// Groups font-related assets and configuration for rendering text sprites.
 ///
@@ -68,6 +70,10 @@ pub(crate) struct RenderContext<'assets> {
     /// characters in the font atlas, with the fallback character in place of
     /// unsupported ones.
     lines: Vec<FilteredString<'assets, &'assets str>>,
+    /// The glyphs of each line, in the order they are drawn in, left to right.
+    line_glyphs: Vec<Vec<LineGlyph>>,
+    /// Whether the text's base direction is right-to-left.
+    right_to_left: bool,
 
     /// Cached maximum glyph height.
     max_height: CacheCell<u32>,
@@ -128,11 +134,14 @@ impl<'assets> RenderContext<'assets> {
             image_font_text,
             render_config,
             lines,
+            line_glyphs: Vec::new(),
+            right_to_left: false,
 
             max_height: CacheCell::default(),
             text_width: CacheCell::default(),
         };
         render_context.wrap_lines();
+        render_context.order_lines();
         Some(render_context)
     }
 
@@ -272,21 +281,55 @@ impl<'assets> RenderContext<'assets> {
     ///
     /// The text is split at every `\n`, and a `\r` directly before it is
     /// dropped. Lines wider than the text's
-    /// [`ImageFontText::max_width`] are wrapped into more lines. Each line
-    /// starts at [`Self::line_start`], [`Self::max_height`] below the one
-    /// before it.
+    /// [`ImageFontText::max_width`] are wrapped into more lines.
+    #[cfg(test)]
     #[inline]
     pub(crate) fn lines(&self) -> &[FilteredString<'assets, &'assets str>] {
         &self.lines
     }
 
-    /// Calculates the width of a line: the sum of its characters' advances
-    /// (see [`Self::character_advance`]).
-    fn line_width(&self, line: &FilteredString<'assets, &'assets str>) -> f32 {
+    /// Returns the glyphs of each line of [`Self::lines`], in the order they
+    /// are drawn in, left to right, as the Unicode Bidirectional Algorithm
+    /// orders them for display. Each line starts at [`Self::line_start`],
+    /// [`Self::max_height`] below the one before it, and each glyph is
+    /// followed by the glyph after it in this order, which it is kerned
+    /// towards.
+    #[inline]
+    pub(crate) fn line_glyphs(&self) -> &[Vec<LineGlyph>] {
+        &self.line_glyphs
+    }
+
+    /// Whether the text's base direction is right-to-left, which its first
+    /// character with a strong direction decides.
+    #[cfg(test)]
+    #[inline]
+    pub(crate) fn is_right_to_left(&self) -> bool {
+        self.right_to_left
+    }
+
+    /// The characters drawn on each line, in text order.
+    #[cfg(feature = "gizmos")]
+    pub(crate) fn drawn_chars_in_text_order(&self) -> impl Iterator<Item = char> + '_ {
+        self.line_glyphs.iter().flat_map(|line| {
+            let mut characters = vec!['\0'; line.len()];
+            for glyph in line {
+                characters[glyph.column] = glyph.character;
+            }
+            characters
+        })
+    }
+
+    /// Calculates the width of the line at `line_index`: the sum of its
+    /// glyphs' advances (see [`Self::character_advance`]) in the order they
+    /// are drawn in.
+    fn line_width(&self, line_index: usize) -> f32 {
         let mut line_width = 0.;
-        let mut characters = line.filtered_chars().peekable();
-        while let Some(character) = characters.next() {
-            line_width += self.character_advance(character, characters.peek().copied());
+        let mut glyphs = self.line_glyphs[line_index].iter().peekable();
+        while let Some(glyph) = glyphs.next() {
+            line_width += self.character_advance(
+                glyph.character,
+                glyphs.peek().map(|next_glyph| next_glyph.character),
+            );
         }
         line_width
     }
@@ -300,26 +343,25 @@ impl<'assets> RenderContext<'assets> {
     #[inline]
     pub(crate) fn text_width(&self) -> f32 {
         self.text_width.get_or_insert_with(|| {
-            self.lines
-                .iter()
-                .map(|line| self.line_width(line))
+            (0..self.line_glyphs.len())
+                .map(|line_index| self.line_width(line_index))
                 .fold(0., f32::max)
         })
     }
 
     /// Calculates where the line at `line_index` starts, relative to the left
     /// edge of the text, as the text's [`ImageFontText::justify`] places it
-    /// within [`Self::text_width`].
+    /// within [`Self::text_width`], given the text's base direction.
     ///
     /// # Returns
     /// The x position of the line's pen before its first character, in the
     /// units of [`Self::character_advance`].
     pub(crate) fn line_start(&self, line_index: usize) -> f32 {
-        let justify = self.image_font_text.justify;
-        if justify == TextJustify::Left {
+        let factor = self.image_font_text.justify.factor(self.right_to_left);
+        if factor == 0.0 {
             return 0.0;
         }
-        (self.text_width() - self.line_width(&self.lines[line_index])) * justify.factor()
+        (self.text_width() - self.line_width(line_index)) * factor
     }
 
     /// Returns the characters of every line that the font supports, in text

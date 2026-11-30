@@ -454,7 +454,8 @@ pub struct ImageFontText {
     /// The default value is [`LongWordWrap::Break`].
     pub long_word_wrap: LongWordWrap,
     /// How the lines are placed within the width of the widest line: from its
-    /// left edge, centered or against its right edge.
+    /// left edge, centered, against its right edge, or from the edge the
+    /// text's direction starts or ends at.
     ///
     /// The default value is [`TextJustify::Left`].
     pub justify: TextJustify,

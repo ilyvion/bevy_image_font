@@ -3,6 +3,7 @@
 //! space, all advance [`MONOSPACE_FONT_WIDTH`] (5) pixels.
 
 use super::*;
+use crate::TextJustify;
 use crate::tests::utils::MONOSPACE_FONT_WIDTH;
 
 /// The start of each line of `text`, laid out with the monospace font and

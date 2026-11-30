@@ -53,7 +53,7 @@ pub use ui::{ImageFontUiText, set_up_ui_glyphs};
 
 #[cfg(feature = "gizmos")]
 use crate::atlas_sprites::gizmos::ImageFontTextGizmoData;
-use crate::render_context::{RenderConfig, RenderContext};
+use crate::render_context::{LineGlyph, RenderConfig, RenderContext};
 use crate::{
     ImageFont, ImageFontScalingMode, ImageFontSystems, ImageFontText, LetterSpacing,
     ReportedMissingCharacters, log_font_not_loaded, report_missing_characters,
@@ -171,18 +171,22 @@ pub struct ImageFontGlyph {
     /// The glyph's position among the glyphs of the text, counted from 0 in
     /// text order across all lines. Characters that aren't drawn, such as
     /// newlines, characters the font has no glyph for and no fallback
-    /// character, or the whitespace a line wraps at, aren't counted.
+    /// character, or the whitespace a line wraps at, aren't counted. In
+    /// right-to-left text, text order runs from right to left on screen.
     pub index: usize,
 
     /// The character the glyph draws. This is the fallback character for a
-    /// character the font has no glyph for.
+    /// character the font has no glyph for, and the mirrored form of a
+    /// character such as a bracket in right-to-left text, e.g. `)` for `(`,
+    /// if the font has it.
     pub character: char,
 
     /// The line the glyph is on, counted from 0, after splitting the text at
     /// newlines and wrapping it at [`ImageFontText::max_width`].
     pub line: usize,
 
-    /// The glyph's position among the glyphs of its line, counted from 0.
+    /// The glyph's position among the glyphs of its line in text order,
+    /// counted from 0.
     pub column: usize,
 
     /// For sprite text, the translation the text gives the sprite, relative
@@ -279,7 +283,7 @@ pub fn set_up_sprites(
             #[cfg(feature = "gizmos")]
             {
                 image_font_text_data.gizmo_data.clear();
-                for character in render_context.filtered_chars() {
+                for character in render_context.drawn_chars_in_text_order() {
                     gizmos::record_character_dimensions(
                         &render_context,
                         character,
@@ -441,17 +445,18 @@ fn glyph_children<D: GlyphDrawing>(
     let mut glyphs = Vec::new();
     let mut outlines = Vec::new();
 
-    let mut index = 0;
-    for (line_index, line) in render_context.lines().iter().enumerate() {
+    let mut line_first_index = 0;
+    for (line_index, line) in render_context.line_glyphs().iter().enumerate() {
         let mut x_pos = render_context.line_start(line_index);
-        let mut characters = line.filtered_chars().enumerate().peekable();
-        while let Some((column, character)) = characters.next() {
+        let mut line_glyphs = line.iter().peekable();
+        while let Some(&LineGlyph { character, column }) = line_glyphs.next() {
+            let index = line_first_index + column;
             let placement = D::place(
                 render_context,
                 line_index,
                 &mut x_pos,
                 character,
-                characters.peek().map(|&(_, next_character)| next_character),
+                line_glyphs.peek().map(|next_glyph| next_glyph.character),
             );
             let child = |drawing: D| GlyphChild {
                 glyph: ImageFontGlyph {
@@ -472,10 +477,13 @@ fn glyph_children<D: GlyphDrawing>(
                 placement,
                 index,
             )));
-            index += 1;
         }
+        line_first_index += line.len();
     }
 
+    // Lines are laid out left to right; the children are kept in text order.
+    glyphs.sort_by_key(|child| child.glyph.index);
+    outlines.sort_by_key(|child| child.glyph.index);
     (glyphs, outlines)
 }
 

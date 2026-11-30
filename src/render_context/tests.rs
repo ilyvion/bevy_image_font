@@ -8,6 +8,8 @@ use crate::tests::utils::{
     ExampleFont, MONOSPACE_FONT_HEIGHT, initialize_app_with_loaded_example_font,
 };
 
+#[cfg(feature = "bmf")]
+mod bidi;
 mod justify;
 #[cfg(feature = "atlas_sprites")]
 mod sprites;
