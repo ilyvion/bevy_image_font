@@ -354,17 +354,26 @@ fn left_center_and_right_ignore_the_base_direction() {
 
 #[test]
 fn kerning_applies_between_glyphs_drawn_next_to_each_other() {
-    // The font kerns "A" after a space. In the right-to-left text, the space
-    // follows "A" in the text but is drawn right of it, so they aren't kerned,
-    // and both texts are drawn as "A", space, "א".
+    // Both texts are drawn as "L", space, "א", so both kern the space after
+    // "L", although in the right-to-left text the space is before "L".
     let (app, handle) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
     let width = |text: &str| {
         let mut width = 0.0;
         RenderContextTester::new(&app, handle.clone()).modify_and_then_test_with(
             |tester| tester.image_font_text.text = String::from(text),
-            |render_context| width = render_context.unwrap().text_width(),
+            |render_context| {
+                let render_context = render_context.unwrap();
+                // The texts rely on the font kerning a space after "L", but
+                // not "L" after a space.
+                assert!(
+                    render_context.character_advance('L', Some(' '))
+                        < render_context.character_advance('L', None)
+                );
+                assert_eq!(render_context.character_kerning(' ', 'L'), None);
+                width = render_context.text_width();
+            },
         );
         width
     };
-    assert_eq!(width("א A"), width("A א"));
+    assert_eq!(width("א L"), width("L א"));
 }
