@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["BmFontLoadError","ImageFontDescriptorValidationError","ImageFontLayout","ImageFontLayoutValidationError","ImageFontLoadError"],"struct":["BmFontLoader","ImageFontDescriptor","ImageFontLoader","ImageFontLoaderSettings"]};
+window.SIDEBAR_ITEMS = {"enum":["BmFontLoadError","ImageFontDescriptorValidationError","ImageFontLayout","ImageFontLayoutValidationError","ImageFontLoadError"],"struct":["BmFontLoader","GridPadding","GridSpacing","ImageFontCharacterMetrics","ImageFontDescriptor","ImageFontLoader","ImageFontLoaderSettings"]};

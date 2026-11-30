@@ -1,452 +1,701 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/atlas_sprites.rs`."><title>atlas_sprites.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="bevy_image_font" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (137d1d494 2026-11-22)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-419f3a3f.js"></script><script defer src="../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">bevy_image_font/</div>atlas_sprites.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! This module provides functionality for rendering text as individual sprites
-<a href=#2 id=2 data-nosnippet>2</a>//! using the Bevy engine, utilizing custom image fonts.
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/atlas_sprites.rs`."><title>atlas_sprites.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="bevy_image_font" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (2be539647 2026-11-29)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-419f3a3f.js"></script><script defer src="../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">bevy_image_font/</div>atlas_sprites.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! This module provides functionality for rendering text as one entity per
+<a href=#2 id=2 data-nosnippet>2</a>//! glyph using the Bevy engine, utilizing custom image fonts.
 <a href=#3 id=3 data-nosnippet>3</a>//!
-<a href=#4 id=4 data-nosnippet>4</a>//! It breaks down text into individual characters and represents them as
-<a href=#5 id=5 data-nosnippet>5</a>//! sprites in the game world. This approach allows precise positioning and
-<a href=#6 id=6 data-nosnippet>6</a>//! styling of text at the character level, suitable for scenarios where text
-<a href=#7 id=7 data-nosnippet>7</a>//! needs to be rendered dynamically or interactively.
-<a href=#8 id=8 data-nosnippet>8</a>//!
-<a href=#9 id=9 data-nosnippet>9</a>//! Key Features:
-<a href=#10 id=10 data-nosnippet>10</a>//! - `ImageFontSpriteText` component: Allows customization of text rendering,
-<a href=#11 id=11 data-nosnippet>11</a>//!   such as color and anchor point.
-<a href=#12 id=12 data-nosnippet>12</a>//! - Systems for rendering text to sprite entities and updating their
-<a href=#13 id=13 data-nosnippet>13</a>//!   configuration when text changes.
-<a href=#14 id=14 data-nosnippet>14</a>//! - Optional gizmo rendering for debugging purposes, available with the
-<a href=#15 id=15 data-nosnippet>15</a>//!   "gizmos" feature flag.
-<a href=#16 id=16 data-nosnippet>16</a>//!
-<a href=#17 id=17 data-nosnippet>17</a>//! This module is intended for advanced text rendering use cases, offering
-<a href=#18 id=18 data-nosnippet>18</a>//! fine-grained control over how text is displayed in the game world.
-<a href=#19 id=19 data-nosnippet>19</a>
-<a href=#20 id=20 data-nosnippet>20</a></span><span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
-<a href=#21 id=21 data-nosnippet>21</a></span><span class="kw">pub mod </span>gizmos;
+<a href=#4 id=4 data-nosnippet>4</a>//! It breaks down text into individual characters and draws each with its own
+<a href=#5 id=5 data-nosnippet>5</a>//! child entity: a sprite in the game world, or an image node in the UI. This
+<a href=#6 id=6 data-nosnippet>6</a>//! approach allows precise positioning and styling of text at the character
+<a href=#7 id=7 data-nosnippet>7</a>//! level, suitable for scenarios where text needs to be rendered dynamically
+<a href=#8 id=8 data-nosnippet>8</a>//! or interactively.
+<a href=#9 id=9 data-nosnippet>9</a>//!
+<a href=#10 id=10 data-nosnippet>10</a>//! Key Features:
+<a href=#11 id=11 data-nosnippet>11</a>//! - `ImageFontSpriteText` component: Draws text in the game world as
+<a href=#12 id=12 data-nosnippet>12</a>//!   sprites, with customization such as color and anchor point.
+<a href=#13 id=13 data-nosnippet>13</a>//! - `ImageFontUiText` component (with the `ui` feature): Draws text in the
+<a href=#14 id=14 data-nosnippet>14</a>//!   UI as image nodes, with the same customization except the anchor.
+<a href=#15 id=15 data-nosnippet>15</a>//! - Systems for rendering text to glyph entities and updating their
+<a href=#16 id=16 data-nosnippet>16</a>//!   configuration when text changes.
+<a href=#17 id=17 data-nosnippet>17</a>//! - Optional gizmo rendering of sprite text for debugging purposes, available
+<a href=#18 id=18 data-nosnippet>18</a>//!   with the "gizmos" feature flag.
+<a href=#19 id=19 data-nosnippet>19</a>//!
+<a href=#20 id=20 data-nosnippet>20</a>//! This module is intended for advanced text rendering use cases, offering
+<a href=#21 id=21 data-nosnippet>21</a>//! fine-grained control over how text is displayed.
 <a href=#22 id=22 data-nosnippet>22</a>
-<a href=#23 id=23 data-nosnippet>23</a><span class="kw">use </span>std::fmt::Debug;
-<a href=#24 id=24 data-nosnippet>24</a>
-<a href=#25 id=25 data-nosnippet>25</a><span class="kw">use </span>bevy_app::{App, Last, Plugin, PostUpdate};
-<a href=#26 id=26 data-nosnippet>26</a><span class="kw">use </span>bevy_asset::Assets;
-<a href=#27 id=27 data-nosnippet>27</a><span class="kw">use </span>bevy_camera::visibility::Visibility;
-<a href=#28 id=28 data-nosnippet>28</a><span class="kw">use </span>bevy_color::Color;
-<a href=#29 id=29 data-nosnippet>29</a><span class="kw">use </span>bevy_ecs::component::Component;
-<a href=#30 id=30 data-nosnippet>30</a><span class="kw">use </span>bevy_ecs::entity::Entity;
-<a href=#31 id=31 data-nosnippet>31</a><span class="kw">use </span>bevy_ecs::query::{Changed, Or};
-<a href=#32 id=32 data-nosnippet>32</a><span class="kw">use </span>bevy_ecs::resource::Resource;
-<a href=#33 id=33 data-nosnippet>33</a><span class="kw">use </span>bevy_ecs::schedule::IntoScheduleConfigs <span class="kw">as _</span>;
-<a href=#34 id=34 data-nosnippet>34</a><span class="kw">use </span>bevy_ecs::system::{Commands, Query, Res, ResMut};
-<a href=#35 id=35 data-nosnippet>35</a><span class="kw">use </span>bevy_image::TextureAtlasLayout;
-<a href=#36 id=36 data-nosnippet>36</a><span class="kw">use </span>bevy_reflect::Reflect;
-<a href=#37 id=37 data-nosnippet>37</a><span class="kw">use </span>bevy_sprite::{Anchor, Sprite};
-<a href=#38 id=38 data-nosnippet>38</a><span class="kw">use </span>bevy_transform::TransformSystems;
-<a href=#39 id=39 data-nosnippet>39</a><span class="kw">use </span>bevy_transform::components::Transform;
-<a href=#40 id=40 data-nosnippet>40</a><span class="kw">use </span>derive_setters::Setters;
-<a href=#41 id=41 data-nosnippet>41</a>
-<a href=#42 id=42 data-nosnippet>42</a><span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
-<a href=#43 id=43 data-nosnippet>43</a></span><span class="kw">use </span><span class="kw">crate</span>::atlas_sprites::gizmos::ImageFontTextGizmoData;
-<a href=#44 id=44 data-nosnippet>44</a><span class="kw">use </span><span class="kw">crate</span>::render_context::{RenderConfig, RenderContext};
-<a href=#45 id=45 data-nosnippet>45</a><span class="kw">use crate</span>::{
-<a href=#46 id=46 data-nosnippet>46</a>    ImageFont, ImageFontScalingMode, ImageFontSystems, ImageFontText, LetterSpacing,
-<a href=#47 id=47 data-nosnippet>47</a>    sync_texts_with_font_changes,
-<a href=#48 id=48 data-nosnippet>48</a>};
-<a href=#49 id=49 data-nosnippet>49</a>
-<a href=#50 id=50 data-nosnippet>50</a><span class="doccomment">/// Internal plugin for conveniently organizing the code related to this
-<a href=#51 id=51 data-nosnippet>51</a>/// module's feature.
-<a href=#52 id=52 data-nosnippet>52</a></span><span class="attr">#[derive(Default)]
-<a href=#53 id=53 data-nosnippet>53</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">struct </span>AtlasSpritesPlugin;
-<a href=#54 id=54 data-nosnippet>54</a>
-<a href=#55 id=55 data-nosnippet>55</a><span class="kw">impl </span>Plugin <span class="kw">for </span>AtlasSpritesPlugin {
-<a href=#56 id=56 data-nosnippet>56</a>    <span class="kw">fn </span>build(<span class="kw-2">&amp;</span><span class="self">self</span>, app: <span class="kw-2">&amp;mut </span>App) {
-<a href=#57 id=57 data-nosnippet>57</a>        app.init_resource::&lt;ExcessSprites&gt;()
-<a href=#58 id=58 data-nosnippet>58</a>            .add_systems(
-<a href=#59 id=59 data-nosnippet>59</a>                PostUpdate,
-<a href=#60 id=60 data-nosnippet>60</a>                set_up_sprites
-<a href=#61 id=61 data-nosnippet>61</a>                    .after(sync_texts_with_font_changes)
-<a href=#62 id=62 data-nosnippet>62</a>                    .before(TransformSystems::Propagate)
-<a href=#63 id=63 data-nosnippet>63</a>                    .in_set(ImageFontSystems),
-<a href=#64 id=64 data-nosnippet>64</a>            )
-<a href=#65 id=65 data-nosnippet>65</a>            .add_systems(Last, despawn_excess_sprites.in_set(ImageFontSystems));
-<a href=#66 id=66 data-nosnippet>66</a>
-<a href=#67 id=67 data-nosnippet>67</a>        <span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
-<a href=#68 id=68 data-nosnippet>68</a>        </span>{
-<a href=#69 id=69 data-nosnippet>69</a>            gizmos::build(app);
-<a href=#70 id=70 data-nosnippet>70</a>        }
-<a href=#71 id=71 data-nosnippet>71</a>    }
-<a href=#72 id=72 data-nosnippet>72</a>}
-<a href=#73 id=73 data-nosnippet>73</a>
-<a href=#74 id=74 data-nosnippet>74</a><span class="doccomment">/// Text rendered using an [`ImageFont`] as individual sprites.
-<a href=#75 id=75 data-nosnippet>75</a>///
-<a href=#76 id=76 data-nosnippet>76</a>/// This struct provides fields for customizing text rendering, such as
-<a href=#77 id=77 data-nosnippet>77</a>/// alignment, color, and scaling behavior.
-<a href=#78 id=78 data-nosnippet>78</a>///
-<a href=#79 id=79 data-nosnippet>79</a>/// - `anchor`: Specifies the alignment point of the text relative to its
-<a href=#80 id=80 data-nosnippet>80</a>///   position.
-<a href=#81 id=81 data-nosnippet>81</a>/// - `color`: Uniform tint applied to all glyphs.
-<a href=#82 id=82 data-nosnippet>82</a>/// - `scaling_mode`: Controls how scaling is applied to glyph dimensions.
-<a href=#83 id=83 data-nosnippet>83</a></span><span class="attr">#[derive(Debug, Clone, Reflect, Default, Component, Setters)]
-<a href=#84 id=84 data-nosnippet>84</a>#[setters(into)]
-<a href=#85 id=85 data-nosnippet>85</a>#[require(ImageFontText, Visibility)]
-<a href=#86 id=86 data-nosnippet>86</a>#[non_exhaustive]
-<a href=#87 id=87 data-nosnippet>87</a></span><span class="kw">pub struct </span>ImageFontSpriteText {
-<a href=#88 id=88 data-nosnippet>88</a>    <span class="doccomment">/// The alignment point of the text relative to its position. For example,
-<a href=#89 id=89 data-nosnippet>89</a>    /// `Anchor::TopLeft` aligns the text's top-left corner to its position.
-<a href=#90 id=90 data-nosnippet>90</a>    </span><span class="kw">pub </span>anchor: Anchor,
-<a href=#91 id=91 data-nosnippet>91</a>
-<a href=#92 id=92 data-nosnippet>92</a>    <span class="doccomment">/// The color applied to the rendered text. This color affects all glyphs
-<a href=#93 id=93 data-nosnippet>93</a>    /// equally, allowing you to tint the text uniformly.
-<a href=#94 id=94 data-nosnippet>94</a>    </span><span class="kw">pub </span>color: Color,
-<a href=#95 id=95 data-nosnippet>95</a>
-<a href=#96 id=96 data-nosnippet>96</a>    <span class="doccomment">/// The color of the outline, for fonts whose textures hold an outline
-<a href=#97 id=97 data-nosnippet>97</a>    /// around their glyphs (see [`ImageFont::outline_layers`]).
-<a href=#98 id=98 data-nosnippet>98</a>    ///
-<a href=#99 id=99 data-nosnippet>99</a>    /// When `None`, the outline keeps the color it has in the font texture,
-<a href=#100 id=100 data-nosnippet>100</a>    /// tinted by `color` like the rest of the glyph. When set, each glyph is
-<a href=#101 id=101 data-nosnippet>101</a>    /// drawn as two sprites: the outline in this color, and the inside of the
-<a href=#102 id=102 data-nosnippet>102</a>    /// glyph in `color` on top of it. Every outline sprite is placed slightly
-<a href=#103 id=103 data-nosnippet>103</a>    /// behind the glyph sprites, so outlines never cover neighboring glyphs.
-<a href=#104 id=104 data-nosnippet>104</a>    /// Fonts without an outline ignore this setting.
-<a href=#105 id=105 data-nosnippet>105</a>    ///
-<a href=#106 id=106 data-nosnippet>106</a>    /// The default value is `None`.
-<a href=#107 id=107 data-nosnippet>107</a>    </span><span class="kw">pub </span>outline_color: <span class="prelude-ty">Option</span>&lt;Color&gt;,
-<a href=#108 id=108 data-nosnippet>108</a>
-<a href=#109 id=109 data-nosnippet>109</a>    <span class="doccomment">/// Determines how scaling is applied to the glyph dimensions when adjusting
-<a href=#110 id=110 data-nosnippet>110</a>    /// them to match the desired font height.
-<a href=#111 id=111 data-nosnippet>111</a>    ///
-<a href=#112 id=112 data-nosnippet>112</a>    /// This field allows control over how fractional scaling values are
-<a href=#113 id=113 data-nosnippet>113</a>    /// handled, using the [`ImageFontScalingMode`] enum. It provides options to
-<a href=#114 id=114 data-nosnippet>114</a>    /// truncate, round, or retain precise fractional values, depending on
-<a href=#115 id=115 data-nosnippet>115</a>    /// your rendering requirements.
-<a href=#116 id=116 data-nosnippet>116</a>    ///
-<a href=#117 id=117 data-nosnippet>117</a>    /// The default value is `ImageFontScalingMode::Rounded`.
-<a href=#118 id=118 data-nosnippet>118</a>    </span><span class="kw">pub </span>scaling_mode: ImageFontScalingMode,
-<a href=#119 id=119 data-nosnippet>119</a>
-<a href=#120 id=120 data-nosnippet>120</a>    <span class="doccomment">/// Determines a constant kerning between characters. The spacing is given
-<a href=#121 id=121 data-nosnippet>121</a>    /// at the font's native height and is scaled proportionally based on the
-<a href=#122 id=122 data-nosnippet>122</a>    /// current font height.
-<a href=#123 id=123 data-nosnippet>123</a>    </span><span class="kw">pub </span>letter_spacing: LetterSpacing,
-<a href=#124 id=124 data-nosnippet>124</a>}
-<a href=#125 id=125 data-nosnippet>125</a>
-<a href=#126 id=126 data-nosnippet>126</a><span class="doccomment">/// Stores a mapping between characters and their corresponding sprite entities.
-<a href=#127 id=127 data-nosnippet>127</a>/// This is used to manage text rendering at the entity level.
-<a href=#128 id=128 data-nosnippet>128</a></span><span class="attr">#[derive(Debug, Clone, Component)]
-<a href=#129 id=129 data-nosnippet>129</a></span><span class="kw">struct </span>ImageFontTextData {
-<a href=#130 id=130 data-nosnippet>130</a>    <span class="doccomment">/// The entity that owns this `ImageFontTextData` component.
-<a href=#131 id=131 data-nosnippet>131</a>    </span>self_entity: Entity,
-<a href=#132 id=132 data-nosnippet>132</a>
-<a href=#133 id=133 data-nosnippet>133</a>    <span class="doccomment">/// Basically a map between character index and character sprite
-<a href=#134 id=134 data-nosnippet>134</a>    </span>sprites: Vec&lt;Entity&gt;,
-<a href=#135 id=135 data-nosnippet>135</a>
-<a href=#136 id=136 data-nosnippet>136</a>    <span class="doccomment">/// The outline sprites of the characters drawn with an outline color, in
-<a href=#137 id=137 data-nosnippet>137</a>    /// text order.
-<a href=#138 id=138 data-nosnippet>138</a>    </span>outline_sprites: Vec&lt;Entity&gt;,
-<a href=#139 id=139 data-nosnippet>139</a>
-<a href=#140 id=140 data-nosnippet>140</a>    <span class="doccomment">/// Tracks whether a missing font asset has already been reported for this
-<a href=#141 id=141 data-nosnippet>141</a>    /// entity.
-<a href=#142 id=142 data-nosnippet>142</a>    ///
-<a href=#143 id=143 data-nosnippet>143</a>    /// This flag prevents repeated error messages when an `ImageFontText`
-<a href=#144 id=144 data-nosnippet>144</a>    /// component references a font asset that has not been loaded. Once an
-<a href=#145 id=145 data-nosnippet>145</a>    /// error is logged for a missing font, subsequent frames will not log
-<a href=#146 id=146 data-nosnippet>146</a>    /// additional errors for the same entity until its font is found again.
-<a href=#147 id=147 data-nosnippet>147</a>    ///
-<a href=#148 id=148 data-nosnippet>148</a>    /// # Default Behavior
-<a href=#149 id=149 data-nosnippet>149</a>    /// - Initially set to `false`, meaning no missing font error has been
-<a href=#150 id=150 data-nosnippet>150</a>    ///   reported.
-<a href=#151 id=151 data-nosnippet>151</a>    /// - Set to `true` after the first error message is logged.
-<a href=#152 id=152 data-nosnippet>152</a>    /// - Set back to `false` whenever the font is found.
-<a href=#153 id=153 data-nosnippet>153</a>    </span>has_reported_missing_font: bool,
-<a href=#154 id=154 data-nosnippet>154</a>
-<a href=#155 id=155 data-nosnippet>155</a>    <span class="doccomment">/// Stores debugging information for visualizing `ImageFontSpriteText` in
-<a href=#156 id=156 data-nosnippet>156</a>    /// the scene.
-<a href=#157 id=157 data-nosnippet>157</a>    ///
-<a href=#158 id=158 data-nosnippet>158</a>    /// This field is only available when the `gizmos` feature is enabled. It
-<a href=#159 id=159 data-nosnippet>159</a>    /// tracks glyph dimensions and other relevant data used for rendering
-<a href=#160 id=160 data-nosnippet>160</a>    /// debug gizmos, such as bounding boxes and anchor points.
-<a href=#161 id=161 data-nosnippet>161</a>    </span><span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
-<a href=#162 id=162 data-nosnippet>162</a>    </span>gizmo_data: ImageFontTextGizmoData,
-<a href=#163 id=163 data-nosnippet>163</a>}
-<a href=#164 id=164 data-nosnippet>164</a><span class="kw">impl </span>ImageFontTextData {
-<a href=#165 id=165 data-nosnippet>165</a>    <span class="doccomment">/// Creates a new `ImageFontTextData` instance for a given entity.
-<a href=#166 id=166 data-nosnippet>166</a>    ///
-<a href=#167 id=167 data-nosnippet>167</a>    /// This function initializes an empty `ImageFontTextData` struct and
-<a href=#168 id=168 data-nosnippet>168</a>    /// associates it with the provided entity. It ensures that newly
-<a href=#169 id=169 data-nosnippet>169</a>    /// created text data always has a reference to its owning entity.
-<a href=#170 id=170 data-nosnippet>170</a>    ///
-<a href=#171 id=171 data-nosnippet>171</a>    /// # Parameters
-<a href=#172 id=172 data-nosnippet>172</a>    /// - `self_entity`: The entity that this `ImageFontTextData` belongs to.
-<a href=#173 id=173 data-nosnippet>173</a>    ///
-<a href=#174 id=174 data-nosnippet>174</a>    /// # Returns
-<a href=#175 id=175 data-nosnippet>175</a>    /// A new instance of `ImageFontTextData` with an empty sprite list and the
-<a href=#176 id=176 data-nosnippet>176</a>    /// specified `self_entity`.
-<a href=#177 id=177 data-nosnippet>177</a>    </span><span class="kw">fn </span>new(entity: Entity) -&gt; <span class="self">Self </span>{
-<a href=#178 id=178 data-nosnippet>178</a>        <span class="self">Self </span>{
-<a href=#179 id=179 data-nosnippet>179</a>            self_entity: entity,
-<a href=#180 id=180 data-nosnippet>180</a>            sprites: Vec::default(),
-<a href=#181 id=181 data-nosnippet>181</a>            outline_sprites: Vec::default(),
-<a href=#182 id=182 data-nosnippet>182</a>            has_reported_missing_font: <span class="bool-val">false</span>,
-<a href=#183 id=183 data-nosnippet>183</a>            <span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
-<a href=#184 id=184 data-nosnippet>184</a>            </span>gizmo_data: ImageFontTextGizmoData::default(),
-<a href=#185 id=185 data-nosnippet>185</a>        }
-<a href=#186 id=186 data-nosnippet>186</a>    }
-<a href=#187 id=187 data-nosnippet>187</a>}
-<a href=#188 id=188 data-nosnippet>188</a>
-<a href=#189 id=189 data-nosnippet>189</a><span class="doccomment">/// System that renders each [`ImageFontText`] as child [`Sprite`] entities,
-<a href=#190 id=190 data-nosnippet>190</a>/// where each sprite represents a character in the text. Each sprite is
-<a href=#191 id=191 data-nosnippet>191</a>/// positioned based on its order in the text, accounting for letter spacing,
-<a href=#192 id=192 data-nosnippet>192</a>/// scaling mode, and anchor alignment. This system only runs when the
-<a href=#193 id=193 data-nosnippet>193</a>/// `ImageFontText` or [`ImageFontSpriteText`] changes.
-<a href=#194 id=194 data-nosnippet>194</a></span><span class="attr">#[expect(
-<a href=#195 id=195 data-nosnippet>195</a>    clippy::missing_panics_doc,
-<a href=#196 id=196 data-nosnippet>196</a>    reason = <span class="string">"expect() is only used on a newly created Some() value"
-<a href=#197 id=197 data-nosnippet>197</a></span>)]
-<a href=#198 id=198 data-nosnippet>198</a>#[expect(
-<a href=#199 id=199 data-nosnippet>199</a>    private_interfaces,
-<a href=#200 id=200 data-nosnippet>200</a>    reason = <span class="string">"Systems are only `pub` for the sake of allowing dependent crates to use them for ordering"
-<a href=#201 id=201 data-nosnippet>201</a></span>)]
-<a href=#202 id=202 data-nosnippet>202</a></span><span class="kw">pub fn </span>set_up_sprites(
-<a href=#203 id=203 data-nosnippet>203</a>    <span class="kw-2">mut </span>commands: Commands,
-<a href=#204 id=204 data-nosnippet>204</a>    <span class="kw-2">mut </span>query: Query&lt;
-<a href=#205 id=205 data-nosnippet>205</a>        (
-<a href=#206 id=206 data-nosnippet>206</a>            Entity,
-<a href=#207 id=207 data-nosnippet>207</a>            <span class="kw-2">&amp;</span>ImageFontText,
-<a href=#208 id=208 data-nosnippet>208</a>            <span class="kw-2">&amp;</span>ImageFontSpriteText,
-<a href=#209 id=209 data-nosnippet>209</a>            <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;mut </span>ImageFontTextData&gt;,
-<a href=#210 id=210 data-nosnippet>210</a>        ),
-<a href=#211 id=211 data-nosnippet>211</a>        Or&lt;(Changed&lt;ImageFontText&gt;, Changed&lt;ImageFontSpriteText&gt;)&gt;,
-<a href=#212 id=212 data-nosnippet>212</a>    &gt;,
-<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw-2">mut </span>child_query: Query&lt;ChildSprite&gt;,
-<a href=#214 id=214 data-nosnippet>214</a>    <span class="kw-2">mut </span>excess_sprites: ResMut&lt;ExcessSprites&gt;,
-<a href=#215 id=215 data-nosnippet>215</a>    image_fonts: Res&lt;Assets&lt;ImageFont&gt;&gt;,
-<a href=#216 id=216 data-nosnippet>216</a>    texture_atlas_layouts: Res&lt;Assets&lt;TextureAtlasLayout&gt;&gt;,
-<a href=#217 id=217 data-nosnippet>217</a>) {
-<a href=#218 id=218 data-nosnippet>218</a>    <span class="kw">for </span>(entity, image_font_text, image_font_sprite_text, <span class="kw-2">mut </span>image_font_text_data) <span class="kw">in </span><span class="kw-2">&amp;mut </span>query {
-<a href=#219 id=219 data-nosnippet>219</a>        <span class="kw">let </span><span class="kw-2">mut </span>maybe_new_image_font_text_data = <span class="prelude-val">None</span>;
-<a href=#220 id=220 data-nosnippet>220</a>        <span class="kw">let </span>image_font_text_data = <span class="kw">if let </span><span class="prelude-val">Some</span>(image_font_text_data) = image_font_text_data.as_mut()
-<a href=#221 id=221 data-nosnippet>221</a>        {
-<a href=#222 id=222 data-nosnippet>222</a>            <span class="kw-2">&amp;mut *</span>image_font_text_data
-<a href=#223 id=223 data-nosnippet>223</a>        } <span class="kw">else </span>{
-<a href=#224 id=224 data-nosnippet>224</a>            maybe_new_image_font_text_data = <span class="prelude-val">Some</span>(ImageFontTextData::new(entity));
-<a href=#225 id=225 data-nosnippet>225</a>            <span class="attr">#[expect(clippy::expect_used, reason = <span class="string">"newly created Some() value"</span>)]
-<a href=#226 id=226 data-nosnippet>226</a>            </span>maybe_new_image_font_text_data
-<a href=#227 id=227 data-nosnippet>227</a>                .as_mut()
-<a href=#228 id=228 data-nosnippet>228</a>                .expect(<span class="string">"newly created Some() value"</span>)
-<a href=#229 id=229 data-nosnippet>229</a>        };
-<a href=#230 id=230 data-nosnippet>230</a>
-<a href=#231 id=231 data-nosnippet>231</a>        <span class="kw">let </span>render_config = RenderConfig {
-<a href=#232 id=232 data-nosnippet>232</a>            letter_spacing: image_font_sprite_text.letter_spacing.to_f32(),
-<a href=#233 id=233 data-nosnippet>233</a>            offset_characters: <span class="bool-val">true</span>,
-<a href=#234 id=234 data-nosnippet>234</a>            apply_scaling: <span class="bool-val">true</span>,
-<a href=#235 id=235 data-nosnippet>235</a>            scaling_mode: image_font_sprite_text.scaling_mode,
-<a href=#236 id=236 data-nosnippet>236</a>            color: image_font_sprite_text.color,
-<a href=#237 id=237 data-nosnippet>237</a>            outline_color: image_font_sprite_text.outline_color,
-<a href=#238 id=238 data-nosnippet>238</a>            text_anchor: image_font_sprite_text.anchor,
-<a href=#239 id=239 data-nosnippet>239</a>        };
-<a href=#240 id=240 data-nosnippet>240</a>
-<a href=#241 id=241 data-nosnippet>241</a>        <span class="kw">let </span>font_handle = <span class="kw-2">&amp;</span>image_font_text.font;
-<a href=#242 id=242 data-nosnippet>242</a>        <span class="kw">let </span><span class="prelude-val">Some</span>(image_font) = image_fonts.get(font_handle) <span class="kw">else </span>{
-<a href=#243 id=243 data-nosnippet>243</a>            <span class="kw">if </span>!image_font_text_data.has_reported_missing_font {
-<a href=#244 id=244 data-nosnippet>244</a>                <span class="kw">let </span>font_handle_detail: <span class="kw-2">&amp;</span><span class="kw">dyn </span>Debug = <span class="kw">if let </span><span class="prelude-val">Some</span>(font_path) = font_handle.path() {
-<a href=#245 id=245 data-nosnippet>245</a>                    font_path
-<a href=#246 id=246 data-nosnippet>246</a>                } <span class="kw">else </span>{
-<a href=#247 id=247 data-nosnippet>247</a>                    <span class="kw-2">&amp;</span>font_handle.id()
-<a href=#248 id=248 data-nosnippet>248</a>                };
-<a href=#249 id=249 data-nosnippet>249</a>                <span class="macro">bevy_log::error!</span>(
-<a href=#250 id=250 data-nosnippet>250</a>                    <span class="string">"ImageFont asset {font_handle_detail:?} is not loaded; can't render text for entity: {}"</span>,
-<a href=#251 id=251 data-nosnippet>251</a>                    image_font_text_data.self_entity
-<a href=#252 id=252 data-nosnippet>252</a>                );
-<a href=#253 id=253 data-nosnippet>253</a>                image_font_text_data.has_reported_missing_font = <span class="bool-val">true</span>;
-<a href=#254 id=254 data-nosnippet>254</a>            }
-<a href=#255 id=255 data-nosnippet>255</a>            maybe_insert_new_image_font_text_data(
-<a href=#256 id=256 data-nosnippet>256</a>                <span class="kw-2">&amp;mut </span>commands,
-<a href=#257 id=257 data-nosnippet>257</a>                entity,
-<a href=#258 id=258 data-nosnippet>258</a>                maybe_new_image_font_text_data,
-<a href=#259 id=259 data-nosnippet>259</a>            );
-<a href=#260 id=260 data-nosnippet>260</a>            <span class="kw">continue</span>;
-<a href=#261 id=261 data-nosnippet>261</a>        };
-<a href=#262 id=262 data-nosnippet>262</a>        image_font_text_data.has_reported_missing_font = <span class="bool-val">false</span>;
-<a href=#263 id=263 data-nosnippet>263</a>
-<a href=#264 id=264 data-nosnippet>264</a>        <span class="kw">let </span><span class="prelude-val">Some</span>(render_context) = RenderContext::new(
-<a href=#265 id=265 data-nosnippet>265</a>            image_font,
-<a href=#266 id=266 data-nosnippet>266</a>            image_font_text,
-<a href=#267 id=267 data-nosnippet>267</a>            render_config,
-<a href=#268 id=268 data-nosnippet>268</a>            <span class="kw-2">&amp;</span>texture_atlas_layouts,
-<a href=#269 id=269 data-nosnippet>269</a>        ) <span class="kw">else </span>{
-<a href=#270 id=270 data-nosnippet>270</a>            maybe_insert_new_image_font_text_data(
-<a href=#271 id=271 data-nosnippet>271</a>                <span class="kw-2">&amp;mut </span>commands,
-<a href=#272 id=272 data-nosnippet>272</a>                entity,
-<a href=#273 id=273 data-nosnippet>273</a>                maybe_new_image_font_text_data,
-<a href=#274 id=274 data-nosnippet>274</a>            );
-<a href=#275 id=275 data-nosnippet>275</a>            <span class="kw">continue</span>;
-<a href=#276 id=276 data-nosnippet>276</a>        };
-<a href=#277 id=277 data-nosnippet>277</a>
-<a href=#278 id=278 data-nosnippet>278</a>        <span class="kw">let </span>(glyph_sprites, outline_sprites) = text_sprites(<span class="kw-2">&amp;</span>render_context, image_font_text_data);
-<a href=#279 id=279 data-nosnippet>279</a>
-<a href=#280 id=280 data-nosnippet>280</a>        <span class="kw">let </span><span class="kw-2">mut </span>sprite_sync = SpriteSync {
-<a href=#281 id=281 data-nosnippet>281</a>            commands: <span class="kw-2">&amp;mut </span>commands,
-<a href=#282 id=282 data-nosnippet>282</a>            parent: entity,
-<a href=#283 id=283 data-nosnippet>283</a>            child_query: <span class="kw-2">&amp;mut </span>child_query,
-<a href=#284 id=284 data-nosnippet>284</a>            excess_sprites: <span class="kw-2">&amp;mut </span>excess_sprites.<span class="number">0</span>,
-<a href=#285 id=285 data-nosnippet>285</a>        };
-<a href=#286 id=286 data-nosnippet>286</a>        sprite_sync.sync(<span class="kw-2">&amp;mut </span>image_font_text_data.sprites, glyph_sprites);
-<a href=#287 id=287 data-nosnippet>287</a>        sprite_sync.sync(<span class="kw-2">&amp;mut </span>image_font_text_data.outline_sprites, outline_sprites);
-<a href=#288 id=288 data-nosnippet>288</a>
-<a href=#289 id=289 data-nosnippet>289</a>        maybe_insert_new_image_font_text_data(
-<a href=#290 id=290 data-nosnippet>290</a>            <span class="kw-2">&amp;mut </span>commands,
-<a href=#291 id=291 data-nosnippet>291</a>            entity,
-<a href=#292 id=292 data-nosnippet>292</a>            maybe_new_image_font_text_data,
-<a href=#293 id=293 data-nosnippet>293</a>        );
-<a href=#294 id=294 data-nosnippet>294</a>    }
-<a href=#295 id=295 data-nosnippet>295</a>}
-<a href=#296 id=296 data-nosnippet>296</a>
-<a href=#297 id=297 data-nosnippet>297</a><span class="doccomment">/// Inserts a newly created `ImageFontTextData` component into an entity if one
-<a href=#298 id=298 data-nosnippet>298</a>/// was generated.
-<a href=#299 id=299 data-nosnippet>299</a>///
-<a href=#300 id=300 data-nosnippet>300</a>/// This function takes an `Option&lt;ImageFontTextData&gt;`, which may contain a
-<a href=#301 id=301 data-nosnippet>301</a>/// newly created instance. If it is `Some`, the function inserts the
-<a href=#302 id=302 data-nosnippet>302</a>/// `ImageFontTextData` into the provided entity. If it is `None`, no action is
-<a href=#303 id=303 data-nosnippet>303</a>/// taken.
-<a href=#304 id=304 data-nosnippet>304</a>///
-<a href=#305 id=305 data-nosnippet>305</a>/// # Parameters
-<a href=#306 id=306 data-nosnippet>306</a>/// - `commands`: A command buffer used to insert the component if
-<a href=#307 id=307 data-nosnippet>307</a>///   `maybe_new_image_font_text_data` is `Some`.
-<a href=#308 id=308 data-nosnippet>308</a>/// - `entity`: The entity that will receive the `ImageFontTextData`.
-<a href=#309 id=309 data-nosnippet>309</a>/// - `maybe_new_image_font_text_data`: An `Option&lt;ImageFontTextData&gt;` that
-<a href=#310 id=310 data-nosnippet>310</a>///   contains a newly created instance if one was generated earlier.
-<a href=#311 id=311 data-nosnippet>311</a>///
-<a href=#312 id=312 data-nosnippet>312</a>/// # Notes
-<a href=#313 id=313 data-nosnippet>313</a>/// - This function does not check whether the entity already has an
-<a href=#314 id=314 data-nosnippet>314</a>///   `ImageFontTextData` component; it simply inserts the given value if it
-<a href=#315 id=315 data-nosnippet>315</a>///   exists.
-<a href=#316 id=316 data-nosnippet>316</a>/// - If a new component is inserted, a debug message is logged.
-<a href=#317 id=317 data-nosnippet>317</a></span><span class="kw">fn </span>maybe_insert_new_image_font_text_data(
-<a href=#318 id=318 data-nosnippet>318</a>    commands: <span class="kw-2">&amp;mut </span>Commands,
-<a href=#319 id=319 data-nosnippet>319</a>    entity: Entity,
-<a href=#320 id=320 data-nosnippet>320</a>    maybe_new_image_font_text_data: <span class="prelude-ty">Option</span>&lt;ImageFontTextData&gt;,
-<a href=#321 id=321 data-nosnippet>321</a>) {
-<a href=#322 id=322 data-nosnippet>322</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(new_image_font_text_data) = maybe_new_image_font_text_data {
-<a href=#323 id=323 data-nosnippet>323</a>        <span class="macro">bevy_log::debug!</span>(<span class="string">"Inserted new ImageFontTextData for entity {:?}"</span>, entity);
-<a href=#324 id=324 data-nosnippet>324</a>        commands.entity(entity).insert(new_image_font_text_data);
-<a href=#325 id=325 data-nosnippet>325</a>    }
-<a href=#326 id=326 data-nosnippet>326</a>}
-<a href=#327 id=327 data-nosnippet>327</a>
-<a href=#328 id=328 data-nosnippet>328</a><span class="doccomment">/// How far behind the glyph sprites the outline sprites are placed, so that
-<a href=#329 id=329 data-nosnippet>329</a>/// every outline is drawn before every glyph.
-<a href=#330 id=330 data-nosnippet>330</a></span><span class="kw">const </span>OUTLINE_DEPTH: f32 = <span class="number">0.001</span>;
-<a href=#331 id=331 data-nosnippet>331</a>
-<a href=#332 id=332 data-nosnippet>332</a><span class="doccomment">/// Computes the sprites that draw the filtered text: one glyph sprite per
-<a href=#333 id=333 data-nosnippet>333</a>/// character, and one outline sprite per character drawn with an outline
-<a href=#334 id=334 data-nosnippet>334</a>/// color, placed [`OUTLINE_DEPTH`] behind its glyph sprite.
-<a href=#335 id=335 data-nosnippet>335</a>///
-<a href=#336 id=336 data-nosnippet>336</a>/// # Returns
-<a href=#337 id=337 data-nosnippet>337</a>/// The glyph sprites and the outline sprites, each with its transform, in
-<a href=#338 id=338 data-nosnippet>338</a>/// text order.
-<a href=#339 id=339 data-nosnippet>339</a></span><span class="kw">fn </span>text_sprites(
-<a href=#340 id=340 data-nosnippet>340</a>    render_context: <span class="kw-2">&amp;</span>RenderContext,
-<a href=#341 id=341 data-nosnippet>341</a>    <span class="attr">#[cfg_attr(
-<a href=#342 id=342 data-nosnippet>342</a>        not(feature = <span class="string">"gizmos"</span>),
-<a href=#343 id=343 data-nosnippet>343</a>        expect(unused_variables, reason = <span class="string">"gizmos only"</span>)
-<a href=#344 id=344 data-nosnippet>344</a>    )]
-<a href=#345 id=345 data-nosnippet>345</a>    </span>image_font_text_data: <span class="kw-2">&amp;mut </span>ImageFontTextData,
-<a href=#346 id=346 data-nosnippet>346</a>) -&gt; (Vec&lt;(Sprite, Transform)&gt;, Vec&lt;(Sprite, Transform)&gt;) {
-<a href=#347 id=347 data-nosnippet>347</a>    <span class="kw">let </span><span class="kw-2">mut </span>glyph_sprites = Vec::new();
-<a href=#348 id=348 data-nosnippet>348</a>    <span class="kw">let </span><span class="kw-2">mut </span>outline_sprites = Vec::new();
-<a href=#349 id=349 data-nosnippet>349</a>    <span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
-<a href=#350 id=350 data-nosnippet>350</a>    </span>image_font_text_data.gizmo_data.clear();
+<a href=#23 id=23 data-nosnippet>23</a></span><span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
+<a href=#24 id=24 data-nosnippet>24</a></span><span class="kw">pub mod </span>gizmos;
+<a href=#25 id=25 data-nosnippet>25</a><span class="attr">#[cfg(feature = <span class="string">"ui"</span>)]
+<a href=#26 id=26 data-nosnippet>26</a></span><span class="kw">mod </span>ui;
+<a href=#27 id=27 data-nosnippet>27</a>
+<a href=#28 id=28 data-nosnippet>28</a><span class="kw">use </span>bevy_app::{App, Last, Plugin, PostUpdate};
+<a href=#29 id=29 data-nosnippet>29</a><span class="kw">use </span>bevy_asset::Assets;
+<a href=#30 id=30 data-nosnippet>30</a><span class="kw">use </span>bevy_camera::visibility::Visibility;
+<a href=#31 id=31 data-nosnippet>31</a><span class="kw">use </span>bevy_color::Color;
+<a href=#32 id=32 data-nosnippet>32</a><span class="kw">use </span>bevy_ecs::bundle::Bundle;
+<a href=#33 id=33 data-nosnippet>33</a><span class="kw">use </span>bevy_ecs::change_detection::DetectChangesMut <span class="kw">as _</span>;
+<a href=#34 id=34 data-nosnippet>34</a><span class="kw">use </span>bevy_ecs::component::{Component, Mutable};
+<a href=#35 id=35 data-nosnippet>35</a><span class="kw">use </span>bevy_ecs::entity::Entity;
+<a href=#36 id=36 data-nosnippet>36</a><span class="kw">use </span>bevy_ecs::hierarchy::ChildOf;
+<a href=#37 id=37 data-nosnippet>37</a><span class="kw">use </span>bevy_ecs::lifecycle::Remove;
+<a href=#38 id=38 data-nosnippet>38</a><span class="kw">use </span>bevy_ecs::observer::On;
+<a href=#39 id=39 data-nosnippet>39</a><span class="kw">use </span>bevy_ecs::query::{Changed, Or, QueryData, QueryItem};
+<a href=#40 id=40 data-nosnippet>40</a><span class="kw">use </span>bevy_ecs::reflect::ReflectComponent;
+<a href=#41 id=41 data-nosnippet>41</a><span class="kw">use </span>bevy_ecs::resource::Resource;
+<a href=#42 id=42 data-nosnippet>42</a><span class="kw">use </span>bevy_ecs::schedule::IntoScheduleConfigs <span class="kw">as _</span>;
+<a href=#43 id=43 data-nosnippet>43</a><span class="kw">use </span>bevy_ecs::system::{Commands, Query, Res, ResMut, SystemParam};
+<a href=#44 id=44 data-nosnippet>44</a><span class="kw">use </span>bevy_image::TextureAtlasLayout;
+<a href=#45 id=45 data-nosnippet>45</a><span class="kw">use </span>bevy_math::Vec3;
+<a href=#46 id=46 data-nosnippet>46</a><span class="kw">use </span>bevy_reflect::{Reflect, prelude::ReflectDefault};
+<a href=#47 id=47 data-nosnippet>47</a><span class="kw">use </span>bevy_sprite::{Anchor, Sprite};
+<a href=#48 id=48 data-nosnippet>48</a><span class="kw">use </span>bevy_transform::TransformSystems;
+<a href=#49 id=49 data-nosnippet>49</a><span class="kw">use </span>bevy_transform::components::Transform;
+<a href=#50 id=50 data-nosnippet>50</a><span class="kw">use </span>derive_setters::Setters;
+<a href=#51 id=51 data-nosnippet>51</a><span class="attr">#[cfg(feature = <span class="string">"ui"</span>)]
+<a href=#52 id=52 data-nosnippet>52</a></span><span class="kw">pub use </span>ui::{ImageFontUiText, set_up_ui_glyphs};
+<a href=#53 id=53 data-nosnippet>53</a>
+<a href=#54 id=54 data-nosnippet>54</a><span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
+<a href=#55 id=55 data-nosnippet>55</a></span><span class="kw">use </span><span class="kw">crate</span>::atlas_sprites::gizmos::ImageFontTextGizmoData;
+<a href=#56 id=56 data-nosnippet>56</a><span class="kw">use </span><span class="kw">crate</span>::render_context::{LineGlyph, RenderConfig, RenderContext};
+<a href=#57 id=57 data-nosnippet>57</a><span class="kw">use crate</span>::{
+<a href=#58 id=58 data-nosnippet>58</a>    ImageFont, ImageFontScalingMode, ImageFontSystems, ImageFontText, LetterSpacing,
+<a href=#59 id=59 data-nosnippet>59</a>    ReportedMissingCharacters, log_font_not_loaded, report_missing_characters,
+<a href=#60 id=60 data-nosnippet>60</a>    sync_texts_with_font_changes,
+<a href=#61 id=61 data-nosnippet>61</a>};
+<a href=#62 id=62 data-nosnippet>62</a>
+<a href=#63 id=63 data-nosnippet>63</a><span class="doccomment">/// Internal plugin for conveniently organizing the code related to this
+<a href=#64 id=64 data-nosnippet>64</a>/// module's feature.
+<a href=#65 id=65 data-nosnippet>65</a></span><span class="attr">#[derive(Default)]
+<a href=#66 id=66 data-nosnippet>66</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">struct </span>AtlasSpritesPlugin;
+<a href=#67 id=67 data-nosnippet>67</a>
+<a href=#68 id=68 data-nosnippet>68</a><span class="kw">impl </span>Plugin <span class="kw">for </span>AtlasSpritesPlugin {
+<a href=#69 id=69 data-nosnippet>69</a>    <span class="kw">fn </span>build(<span class="kw-2">&amp;</span><span class="self">self</span>, app: <span class="kw-2">&amp;mut </span>App) {
+<a href=#70 id=70 data-nosnippet>70</a>        app.init_resource::&lt;ExcessGlyphs&gt;()
+<a href=#71 id=71 data-nosnippet>71</a>            .register_type::&lt;ImageFontSpriteText&gt;()
+<a href=#72 id=72 data-nosnippet>72</a>            .register_type::&lt;ImageFontGlyph&gt;()
+<a href=#73 id=73 data-nosnippet>73</a>            .register_type::&lt;ImageFontGlyphOutline&gt;()
+<a href=#74 id=74 data-nosnippet>74</a>            .add_systems(
+<a href=#75 id=75 data-nosnippet>75</a>                PostUpdate,
+<a href=#76 id=76 data-nosnippet>76</a>                set_up_sprites
+<a href=#77 id=77 data-nosnippet>77</a>                    .after(sync_texts_with_font_changes)
+<a href=#78 id=78 data-nosnippet>78</a>                    .before(TransformSystems::Propagate)
+<a href=#79 id=79 data-nosnippet>79</a>                    .in_set(ImageFontSystems),
+<a href=#80 id=80 data-nosnippet>80</a>            )
+<a href=#81 id=81 data-nosnippet>81</a>            .add_systems(Last, despawn_excess_glyphs.in_set(ImageFontSystems))
+<a href=#82 id=82 data-nosnippet>82</a>            .add_observer(remove_glyphs_of_removed_text::&lt;ImageFontSpriteText, ImageFontTextData&gt;);
+<a href=#83 id=83 data-nosnippet>83</a>
+<a href=#84 id=84 data-nosnippet>84</a>        <span class="attr">#[cfg(feature = <span class="string">"ui"</span>)]
+<a href=#85 id=85 data-nosnippet>85</a>        </span>ui::build(app);
+<a href=#86 id=86 data-nosnippet>86</a>
+<a href=#87 id=87 data-nosnippet>87</a>        <span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
+<a href=#88 id=88 data-nosnippet>88</a>        </span>{
+<a href=#89 id=89 data-nosnippet>89</a>            gizmos::build(app);
+<a href=#90 id=90 data-nosnippet>90</a>        }
+<a href=#91 id=91 data-nosnippet>91</a>    }
+<a href=#92 id=92 data-nosnippet>92</a>}
+<a href=#93 id=93 data-nosnippet>93</a>
+<a href=#94 id=94 data-nosnippet>94</a><span class="doccomment">/// Text rendered using an [`ImageFont`] as individual sprites.
+<a href=#95 id=95 data-nosnippet>95</a>///
+<a href=#96 id=96 data-nosnippet>96</a>/// This struct provides fields for customizing text rendering, such as
+<a href=#97 id=97 data-nosnippet>97</a>/// alignment, color, and scaling behavior.
+<a href=#98 id=98 data-nosnippet>98</a>///
+<a href=#99 id=99 data-nosnippet>99</a>/// - `anchor`: Specifies the alignment point of the text relative to its
+<a href=#100 id=100 data-nosnippet>100</a>///   position.
+<a href=#101 id=101 data-nosnippet>101</a>/// - `color`: Uniform tint applied to all glyphs.
+<a href=#102 id=102 data-nosnippet>102</a>/// - `scaling_mode`: Controls how scaling is applied to glyph dimensions.
+<a href=#103 id=103 data-nosnippet>103</a></span><span class="attr">#[derive(Debug, Clone, Reflect, Default, Component, Setters)]
+<a href=#104 id=104 data-nosnippet>104</a>#[reflect(Component, Default, Debug)]
+<a href=#105 id=105 data-nosnippet>105</a>#[setters(into)]
+<a href=#106 id=106 data-nosnippet>106</a>#[require(ImageFontText, Transform, Visibility)]
+<a href=#107 id=107 data-nosnippet>107</a>#[non_exhaustive]
+<a href=#108 id=108 data-nosnippet>108</a></span><span class="kw">pub struct </span>ImageFontSpriteText {
+<a href=#109 id=109 data-nosnippet>109</a>    <span class="doccomment">/// The alignment point of the text relative to its position. For example,
+<a href=#110 id=110 data-nosnippet>110</a>    /// `Anchor::TopLeft` aligns the text's top-left corner to its position.
+<a href=#111 id=111 data-nosnippet>111</a>    </span><span class="kw">pub </span>anchor: Anchor,
+<a href=#112 id=112 data-nosnippet>112</a>
+<a href=#113 id=113 data-nosnippet>113</a>    <span class="doccomment">/// The color applied to the rendered text. This color affects all glyphs
+<a href=#114 id=114 data-nosnippet>114</a>    /// equally, allowing you to tint the text uniformly.
+<a href=#115 id=115 data-nosnippet>115</a>    </span><span class="kw">pub </span>color: Color,
+<a href=#116 id=116 data-nosnippet>116</a>
+<a href=#117 id=117 data-nosnippet>117</a>    <span class="doccomment">/// The color of the outline, for fonts whose textures hold an outline
+<a href=#118 id=118 data-nosnippet>118</a>    /// around their glyphs (see [`ImageFont::outline_layers`]).
+<a href=#119 id=119 data-nosnippet>119</a>    ///
+<a href=#120 id=120 data-nosnippet>120</a>    /// When `None`, the outline keeps the color it has in the font texture,
+<a href=#121 id=121 data-nosnippet>121</a>    /// tinted by `color` like the rest of the glyph. When set, each glyph is
+<a href=#122 id=122 data-nosnippet>122</a>    /// drawn as two sprites: the outline in this color, and the inside of the
+<a href=#123 id=123 data-nosnippet>123</a>    /// glyph in `color` on top of it. Every outline sprite is placed slightly
+<a href=#124 id=124 data-nosnippet>124</a>    /// behind the glyph sprites, so outlines never cover neighboring glyphs.
+<a href=#125 id=125 data-nosnippet>125</a>    /// Fonts without an outline ignore this setting.
+<a href=#126 id=126 data-nosnippet>126</a>    ///
+<a href=#127 id=127 data-nosnippet>127</a>    /// The default value is `None`.
+<a href=#128 id=128 data-nosnippet>128</a>    </span><span class="kw">pub </span>outline_color: <span class="prelude-ty">Option</span>&lt;Color&gt;,
+<a href=#129 id=129 data-nosnippet>129</a>
+<a href=#130 id=130 data-nosnippet>130</a>    <span class="doccomment">/// Determines how scaling is applied to the glyph dimensions when adjusting
+<a href=#131 id=131 data-nosnippet>131</a>    /// them to match the desired font height.
+<a href=#132 id=132 data-nosnippet>132</a>    ///
+<a href=#133 id=133 data-nosnippet>133</a>    /// This field allows control over how fractional scaling values are
+<a href=#134 id=134 data-nosnippet>134</a>    /// handled, using the [`ImageFontScalingMode`] enum. It provides options to
+<a href=#135 id=135 data-nosnippet>135</a>    /// truncate, round, or retain precise fractional values, depending on
+<a href=#136 id=136 data-nosnippet>136</a>    /// your rendering requirements.
+<a href=#137 id=137 data-nosnippet>137</a>    ///
+<a href=#138 id=138 data-nosnippet>138</a>    /// The default value is `ImageFontScalingMode::Rounded`.
+<a href=#139 id=139 data-nosnippet>139</a>    </span><span class="kw">pub </span>scaling_mode: ImageFontScalingMode,
+<a href=#140 id=140 data-nosnippet>140</a>
+<a href=#141 id=141 data-nosnippet>141</a>    <span class="doccomment">/// Determines a constant kerning between characters. The spacing is given
+<a href=#142 id=142 data-nosnippet>142</a>    /// at the font's native height and is scaled proportionally based on the
+<a href=#143 id=143 data-nosnippet>143</a>    /// current font height.
+<a href=#144 id=144 data-nosnippet>144</a>    </span><span class="kw">pub </span>letter_spacing: LetterSpacing,
+<a href=#145 id=145 data-nosnippet>145</a>}
+<a href=#146 id=146 data-nosnippet>146</a>
+<a href=#147 id=147 data-nosnippet>147</a><span class="doccomment">/// The glyph a child sprite of an [`ImageFontSpriteText`], or a glyph node of
+<a href=#148 id=148 data-nosnippet>148</a>/// an `ImageFontUiText`, draws, for effects that style or move glyphs one at
+<a href=#149 id=149 data-nosnippet>149</a>/// a time, such as typewriters, waves or per-character colors.
+<a href=#150 id=150 data-nosnippet>150</a>///
+<a href=#151 id=151 data-nosnippet>151</a>/// Every glyph sprite or node of the text has one, and so does every outline
+<a href=#152 id=152 data-nosnippet>152</a>/// sprite or node, which also has [`ImageFontGlyphOutline`]; a glyph's outline
+<a href=#153 id=153 data-nosnippet>153</a>/// has the same `index` as its glyph.
+<a href=#154 id=154 data-nosnippet>154</a>///
+<a href=#155 id=155 data-nosnippet>155</a>/// Sprite text sets each sprite's [`Sprite`], [`Transform`] and
+<a href=#156 id=156 data-nosnippet>156</a>/// `ImageFontGlyph` when its [`ImageFontText`] or [`ImageFontSpriteText`]
+<a href=#157 id=157 data-nosnippet>157</a>/// changes, and leaves them alone otherwise. UI text does the same with each
+<a href=#158 id=158 data-nosnippet>158</a>/// glyph node's `ImageNode`, `Node` and `ImageFontGlyph`, and never changes
+<a href=#159 id=159 data-nosnippet>159</a>/// its `UiTransform`. Neither changes a glyph's [`Visibility`]. An effect that
+<a href=#160 id=160 data-nosnippet>160</a>/// changes the glyphs should run after the text's system in [`PostUpdate`],
+<a href=#161 id=161 data-nosnippet>161</a>/// e.g. `.after(ImageFontSystems)`, so the text's changes don't overwrite it
+<a href=#162 id=162 data-nosnippet>162</a>/// for a frame. To move a sprite glyph, set its translation to
+<a href=#163 id=163 data-nosnippet>163</a>/// [`Self::translation`] plus an offset; to move a UI glyph, set its
+<a href=#164 id=164 data-nosnippet>164</a>/// `UiTransform` translation to the offset.
+<a href=#165 id=165 data-nosnippet>165</a>///
+<a href=#166 id=166 data-nosnippet>166</a>/// [`ImageFontSystems`]: crate::ImageFontSystems
+<a href=#167 id=167 data-nosnippet>167</a></span><span class="attr">#[derive(Debug, Clone, Copy, PartialEq, Reflect, Component)]
+<a href=#168 id=168 data-nosnippet>168</a>#[reflect(Component, Debug, PartialEq)]
+<a href=#169 id=169 data-nosnippet>169</a>#[non_exhaustive]
+<a href=#170 id=170 data-nosnippet>170</a></span><span class="kw">pub struct </span>ImageFontGlyph {
+<a href=#171 id=171 data-nosnippet>171</a>    <span class="doccomment">/// The glyph's position among the glyphs of the text, counted from 0 in
+<a href=#172 id=172 data-nosnippet>172</a>    /// text order across all lines. Characters that aren't drawn, such as
+<a href=#173 id=173 data-nosnippet>173</a>    /// newlines, characters the font has no glyph for and no fallback
+<a href=#174 id=174 data-nosnippet>174</a>    /// character, or the whitespace a line wraps at, aren't counted. In
+<a href=#175 id=175 data-nosnippet>175</a>    /// right-to-left text, text order runs from right to left on screen.
+<a href=#176 id=176 data-nosnippet>176</a>    </span><span class="kw">pub </span>index: usize,
+<a href=#177 id=177 data-nosnippet>177</a>
+<a href=#178 id=178 data-nosnippet>178</a>    <span class="doccomment">/// The character the glyph draws. This is the fallback character for a
+<a href=#179 id=179 data-nosnippet>179</a>    /// character the font has no glyph for, the mirrored form of a character
+<a href=#180 id=180 data-nosnippet>180</a>    /// such as a bracket in right-to-left text, e.g. `)` for `(`, if the font
+<a href=#181 id=181 data-nosnippet>181</a>    /// has it, and the form or ligature shaping drew a character with, such
+<a href=#182 id=182 data-nosnippet>182</a>    /// as the initial form `'\u{FE91}'` of the Arabic letter `'ب'`. A
+<a href=#183 id=183 data-nosnippet>183</a>    /// ligature is one glyph, with the `character` of its glyph.
+<a href=#184 id=184 data-nosnippet>184</a>    </span><span class="kw">pub </span>character: char,
+<a href=#185 id=185 data-nosnippet>185</a>
+<a href=#186 id=186 data-nosnippet>186</a>    <span class="doccomment">/// The line the glyph is on, counted from 0, after splitting the text at
+<a href=#187 id=187 data-nosnippet>187</a>    /// newlines and wrapping it at [`ImageFontText::max_width`].
+<a href=#188 id=188 data-nosnippet>188</a>    </span><span class="kw">pub </span>line: usize,
+<a href=#189 id=189 data-nosnippet>189</a>
+<a href=#190 id=190 data-nosnippet>190</a>    <span class="doccomment">/// The glyph's position among the glyphs of its line in text order,
+<a href=#191 id=191 data-nosnippet>191</a>    /// counted from 0.
+<a href=#192 id=192 data-nosnippet>192</a>    </span><span class="kw">pub </span>column: usize,
+<a href=#193 id=193 data-nosnippet>193</a>
+<a href=#194 id=194 data-nosnippet>194</a>    <span class="doccomment">/// For sprite text, the translation the text gives the sprite, relative
+<a href=#195 id=195 data-nosnippet>195</a>    /// to the text entity. For UI text, the position of the glyph node's
+<a href=#196 id=196 data-nosnippet>196</a>    /// top-left corner in the text's line box, in logical pixels with y
+<a href=#197 id=197 data-nosnippet>197</a>    /// pointing down; z is 0.
+<a href=#198 id=198 data-nosnippet>198</a>    </span><span class="kw">pub </span>translation: Vec3,
+<a href=#199 id=199 data-nosnippet>199</a>}
+<a href=#200 id=200 data-nosnippet>200</a>
+<a href=#201 id=201 data-nosnippet>201</a><span class="doccomment">/// Marks the child sprites of an [`ImageFontSpriteText`], and the glyph nodes
+<a href=#202 id=202 data-nosnippet>202</a>/// of an `ImageFontUiText`, that draw a glyph's outline in the text's outline
+<a href=#203 id=203 data-nosnippet>203</a>/// color. They also have the [`ImageFontGlyph`] of the glyph they outline.
+<a href=#204 id=204 data-nosnippet>204</a></span><span class="attr">#[derive(Debug, Clone, Copy, Default, Reflect, Component)]
+<a href=#205 id=205 data-nosnippet>205</a>#[reflect(Component, Default, Debug)]
+<a href=#206 id=206 data-nosnippet>206</a></span><span class="kw">pub struct </span>ImageFontGlyphOutline;
+<a href=#207 id=207 data-nosnippet>207</a>
+<a href=#208 id=208 data-nosnippet>208</a><span class="doccomment">/// Stores a mapping between characters and their corresponding sprite entities.
+<a href=#209 id=209 data-nosnippet>209</a>/// This is used to manage text rendering at the entity level.
+<a href=#210 id=210 data-nosnippet>210</a></span><span class="attr">#[derive(Debug, Clone, Default, Component)]
+<a href=#211 id=211 data-nosnippet>211</a></span><span class="kw">struct </span>ImageFontTextData {
+<a href=#212 id=212 data-nosnippet>212</a>    <span class="doccomment">/// Basically a map between character index and character sprite
+<a href=#213 id=213 data-nosnippet>213</a>    </span>sprites: Vec&lt;Entity&gt;,
+<a href=#214 id=214 data-nosnippet>214</a>
+<a href=#215 id=215 data-nosnippet>215</a>    <span class="doccomment">/// The outline sprites of the characters drawn with an outline color, in
+<a href=#216 id=216 data-nosnippet>216</a>    /// text order.
+<a href=#217 id=217 data-nosnippet>217</a>    </span>outline_sprites: Vec&lt;Entity&gt;,
+<a href=#218 id=218 data-nosnippet>218</a>
+<a href=#219 id=219 data-nosnippet>219</a>    <span class="doccomment">/// Stores debugging information for visualizing `ImageFontSpriteText` in
+<a href=#220 id=220 data-nosnippet>220</a>    /// the scene.
+<a href=#221 id=221 data-nosnippet>221</a>    ///
+<a href=#222 id=222 data-nosnippet>222</a>    /// This field is only available when the `gizmos` feature is enabled. It
+<a href=#223 id=223 data-nosnippet>223</a>    /// tracks glyph dimensions and other relevant data used for rendering
+<a href=#224 id=224 data-nosnippet>224</a>    /// debug gizmos, such as bounding boxes and anchor points.
+<a href=#225 id=225 data-nosnippet>225</a>    </span><span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
+<a href=#226 id=226 data-nosnippet>226</a>    </span>gizmo_data: ImageFontTextGizmoData,
+<a href=#227 id=227 data-nosnippet>227</a>}
+<a href=#228 id=228 data-nosnippet>228</a>
+<a href=#229 id=229 data-nosnippet>229</a><span class="doccomment">/// System that renders each [`ImageFontText`] as child [`Sprite`] entities,
+<a href=#230 id=230 data-nosnippet>230</a>/// where each sprite represents a character in the text. Each sprite is
+<a href=#231 id=231 data-nosnippet>231</a>/// positioned based on its order in the text, accounting for letter spacing,
+<a href=#232 id=232 data-nosnippet>232</a>/// scaling mode, and anchor alignment. This system only runs when the
+<a href=#233 id=233 data-nosnippet>233</a>/// `ImageFontText` or [`ImageFontSpriteText`] changes.
+<a href=#234 id=234 data-nosnippet>234</a></span><span class="attr">#[expect(
+<a href=#235 id=235 data-nosnippet>235</a>    private_interfaces,
+<a href=#236 id=236 data-nosnippet>236</a>    reason = <span class="string">"Systems are only `pub` for the sake of allowing dependent crates to use them for ordering"
+<a href=#237 id=237 data-nosnippet>237</a></span>)]
+<a href=#238 id=238 data-nosnippet>238</a></span><span class="kw">pub fn </span>set_up_sprites(
+<a href=#239 id=239 data-nosnippet>239</a>    <span class="kw-2">mut </span>commands: Commands,
+<a href=#240 id=240 data-nosnippet>240</a>    <span class="kw-2">mut </span>query: Query&lt;
+<a href=#241 id=241 data-nosnippet>241</a>        (
+<a href=#242 id=242 data-nosnippet>242</a>            Entity,
+<a href=#243 id=243 data-nosnippet>243</a>            <span class="kw-2">&amp;</span>ImageFontText,
+<a href=#244 id=244 data-nosnippet>244</a>            <span class="kw-2">&amp;</span>ImageFontSpriteText,
+<a href=#245 id=245 data-nosnippet>245</a>            <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;mut </span>ImageFontTextData&gt;,
+<a href=#246 id=246 data-nosnippet>246</a>        ),
+<a href=#247 id=247 data-nosnippet>247</a>        Or&lt;(Changed&lt;ImageFontText&gt;, Changed&lt;ImageFontSpriteText&gt;)&gt;,
+<a href=#248 id=248 data-nosnippet>248</a>    &gt;,
+<a href=#249 id=249 data-nosnippet>249</a>    <span class="kw-2">mut </span>child_query: GlyphChildQuery&lt;SpriteGlyph&gt;,
+<a href=#250 id=250 data-nosnippet>250</a>    <span class="kw-2">mut </span>excess_glyphs: ResMut&lt;ExcessGlyphs&gt;,
+<a href=#251 id=251 data-nosnippet>251</a>    <span class="kw-2">mut </span>assets: GlyphTextAssets,
+<a href=#252 id=252 data-nosnippet>252</a>) {
+<a href=#253 id=253 data-nosnippet>253</a>    <span class="kw">for </span>(entity, image_font_text, image_font_sprite_text, <span class="kw-2">mut </span>image_font_text_data) <span class="kw">in </span><span class="kw-2">&amp;mut </span>query {
+<a href=#254 id=254 data-nosnippet>254</a>        <span class="kw">let </span><span class="kw-2">mut </span>maybe_new_image_font_text_data = <span class="prelude-val">None</span>;
+<a href=#255 id=255 data-nosnippet>255</a>        <span class="kw">let </span>image_font_text_data = <span class="kw">if let </span><span class="prelude-val">Some</span>(image_font_text_data) = image_font_text_data.as_mut()
+<a href=#256 id=256 data-nosnippet>256</a>        {
+<a href=#257 id=257 data-nosnippet>257</a>            <span class="kw-2">&amp;mut *</span>image_font_text_data
+<a href=#258 id=258 data-nosnippet>258</a>        } <span class="kw">else </span>{
+<a href=#259 id=259 data-nosnippet>259</a>            maybe_new_image_font_text_data.insert(ImageFontTextData::default())
+<a href=#260 id=260 data-nosnippet>260</a>        };
+<a href=#261 id=261 data-nosnippet>261</a>
+<a href=#262 id=262 data-nosnippet>262</a>        <span class="kw">let </span>render_config = RenderConfig {
+<a href=#263 id=263 data-nosnippet>263</a>            letter_spacing: image_font_sprite_text.letter_spacing.to_f32(),
+<a href=#264 id=264 data-nosnippet>264</a>            offset_characters: <span class="bool-val">true</span>,
+<a href=#265 id=265 data-nosnippet>265</a>            apply_scaling: <span class="bool-val">true</span>,
+<a href=#266 id=266 data-nosnippet>266</a>            scaling_mode: image_font_sprite_text.scaling_mode,
+<a href=#267 id=267 data-nosnippet>267</a>            color: image_font_sprite_text.color,
+<a href=#268 id=268 data-nosnippet>268</a>            outline_color: image_font_sprite_text.outline_color,
+<a href=#269 id=269 data-nosnippet>269</a>            text_anchor: image_font_sprite_text.anchor,
+<a href=#270 id=270 data-nosnippet>270</a>        };
+<a href=#271 id=271 data-nosnippet>271</a>
+<a href=#272 id=272 data-nosnippet>272</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(render_context) = assets.render_context(image_font_text, render_config) {
+<a href=#273 id=273 data-nosnippet>273</a>            GlyphSync::&lt;SpriteGlyph&gt; {
+<a href=#274 id=274 data-nosnippet>274</a>                commands: <span class="kw-2">&amp;mut </span>commands,
+<a href=#275 id=275 data-nosnippet>275</a>                parent: entity,
+<a href=#276 id=276 data-nosnippet>276</a>                child_query: <span class="kw-2">&amp;mut </span>child_query,
+<a href=#277 id=277 data-nosnippet>277</a>                excess_glyphs: <span class="kw-2">&amp;mut </span>excess_glyphs.<span class="number">0</span>,
+<a href=#278 id=278 data-nosnippet>278</a>            }
+<a href=#279 id=279 data-nosnippet>279</a>            .sync_text(
+<a href=#280 id=280 data-nosnippet>280</a>                <span class="kw-2">&amp;</span>render_context,
+<a href=#281 id=281 data-nosnippet>281</a>                <span class="kw-2">&amp;mut </span>image_font_text_data.sprites,
+<a href=#282 id=282 data-nosnippet>282</a>                <span class="kw-2">&amp;mut </span>image_font_text_data.outline_sprites,
+<a href=#283 id=283 data-nosnippet>283</a>            );
+<a href=#284 id=284 data-nosnippet>284</a>
+<a href=#285 id=285 data-nosnippet>285</a>            <span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
+<a href=#286 id=286 data-nosnippet>286</a>            </span>{
+<a href=#287 id=287 data-nosnippet>287</a>                image_font_text_data.gizmo_data.clear();
+<a href=#288 id=288 data-nosnippet>288</a>                <span class="kw">for </span>character <span class="kw">in </span>render_context.drawn_chars_in_text_order() {
+<a href=#289 id=289 data-nosnippet>289</a>                    gizmos::record_character_dimensions(
+<a href=#290 id=290 data-nosnippet>290</a>                        <span class="kw-2">&amp;</span>render_context,
+<a href=#291 id=291 data-nosnippet>291</a>                        character,
+<a href=#292 id=292 data-nosnippet>292</a>                        <span class="kw-2">&amp;mut </span>image_font_text_data.gizmo_data,
+<a href=#293 id=293 data-nosnippet>293</a>                    );
+<a href=#294 id=294 data-nosnippet>294</a>                }
+<a href=#295 id=295 data-nosnippet>295</a>            }
+<a href=#296 id=296 data-nosnippet>296</a>        }
+<a href=#297 id=297 data-nosnippet>297</a>
+<a href=#298 id=298 data-nosnippet>298</a>        maybe_insert_new_image_font_text_data(
+<a href=#299 id=299 data-nosnippet>299</a>            <span class="kw-2">&amp;mut </span>commands,
+<a href=#300 id=300 data-nosnippet>300</a>            entity,
+<a href=#301 id=301 data-nosnippet>301</a>            maybe_new_image_font_text_data,
+<a href=#302 id=302 data-nosnippet>302</a>        );
+<a href=#303 id=303 data-nosnippet>303</a>    }
+<a href=#304 id=304 data-nosnippet>304</a>}
+<a href=#305 id=305 data-nosnippet>305</a>
+<a href=#306 id=306 data-nosnippet>306</a><span class="doccomment">/// Inserts a newly created `ImageFontTextData` component into an entity if one
+<a href=#307 id=307 data-nosnippet>307</a>/// was generated.
+<a href=#308 id=308 data-nosnippet>308</a>///
+<a href=#309 id=309 data-nosnippet>309</a>/// This function takes an `Option&lt;ImageFontTextData&gt;`, which may contain a
+<a href=#310 id=310 data-nosnippet>310</a>/// newly created instance. If it is `Some`, the function inserts the
+<a href=#311 id=311 data-nosnippet>311</a>/// `ImageFontTextData` into the provided entity. If it is `None`, no action is
+<a href=#312 id=312 data-nosnippet>312</a>/// taken.
+<a href=#313 id=313 data-nosnippet>313</a>///
+<a href=#314 id=314 data-nosnippet>314</a>/// # Parameters
+<a href=#315 id=315 data-nosnippet>315</a>/// - `commands`: A command buffer used to insert the component if
+<a href=#316 id=316 data-nosnippet>316</a>///   `maybe_new_image_font_text_data` is `Some`.
+<a href=#317 id=317 data-nosnippet>317</a>/// - `entity`: The entity that will receive the `ImageFontTextData`.
+<a href=#318 id=318 data-nosnippet>318</a>/// - `maybe_new_image_font_text_data`: An `Option&lt;ImageFontTextData&gt;` that
+<a href=#319 id=319 data-nosnippet>319</a>///   contains a newly created instance if one was generated earlier.
+<a href=#320 id=320 data-nosnippet>320</a>///
+<a href=#321 id=321 data-nosnippet>321</a>/// # Notes
+<a href=#322 id=322 data-nosnippet>322</a>/// - This function does not check whether the entity already has an
+<a href=#323 id=323 data-nosnippet>323</a>///   `ImageFontTextData` component; it simply inserts the given value if it
+<a href=#324 id=324 data-nosnippet>324</a>///   exists.
+<a href=#325 id=325 data-nosnippet>325</a>/// - If a new component is inserted, a debug message is logged.
+<a href=#326 id=326 data-nosnippet>326</a></span><span class="kw">fn </span>maybe_insert_new_image_font_text_data(
+<a href=#327 id=327 data-nosnippet>327</a>    commands: <span class="kw-2">&amp;mut </span>Commands,
+<a href=#328 id=328 data-nosnippet>328</a>    entity: Entity,
+<a href=#329 id=329 data-nosnippet>329</a>    maybe_new_image_font_text_data: <span class="prelude-ty">Option</span>&lt;ImageFontTextData&gt;,
+<a href=#330 id=330 data-nosnippet>330</a>) {
+<a href=#331 id=331 data-nosnippet>331</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(new_image_font_text_data) = maybe_new_image_font_text_data {
+<a href=#332 id=332 data-nosnippet>332</a>        <span class="macro">bevy_log::debug!</span>(<span class="string">"Inserted new ImageFontTextData for entity {:?}"</span>, entity);
+<a href=#333 id=333 data-nosnippet>333</a>        commands.entity(entity).insert(new_image_font_text_data);
+<a href=#334 id=334 data-nosnippet>334</a>    }
+<a href=#335 id=335 data-nosnippet>335</a>}
+<a href=#336 id=336 data-nosnippet>336</a>
+<a href=#337 id=337 data-nosnippet>337</a><span class="doccomment">/// The assets and resources glyph text is laid out with.
+<a href=#338 id=338 data-nosnippet>338</a></span><span class="attr">#[derive(SystemParam)]
+<a href=#339 id=339 data-nosnippet>339</a>#[expect(
+<a href=#340 id=340 data-nosnippet>340</a>    clippy::single_char_lifetime_names,
+<a href=#341 id=341 data-nosnippet>341</a>    reason = <span class="string">"`SystemParam` requires the world lifetime to be named `'w`"
+<a href=#342 id=342 data-nosnippet>342</a></span>)]
+<a href=#343 id=343 data-nosnippet>343</a></span><span class="kw">struct </span>GlyphTextAssets&lt;<span class="lifetime">'w</span>&gt; {
+<a href=#344 id=344 data-nosnippet>344</a>    <span class="doccomment">/// The fonts texts are drawn with.
+<a href=#345 id=345 data-nosnippet>345</a>    </span>image_fonts: Res&lt;<span class="lifetime">'w</span>, Assets&lt;ImageFont&gt;&gt;,
+<a href=#346 id=346 data-nosnippet>346</a>    <span class="doccomment">/// The atlas layouts of the fonts' textures.
+<a href=#347 id=347 data-nosnippet>347</a>    </span>texture_atlas_layouts: Res&lt;<span class="lifetime">'w</span>, Assets&lt;TextureAtlasLayout&gt;&gt;,
+<a href=#348 id=348 data-nosnippet>348</a>    <span class="doccomment">/// The characters already warned about as missing from their font.
+<a href=#349 id=349 data-nosnippet>349</a>    </span>reported_missing_characters: ResMut&lt;<span class="lifetime">'w</span>, ReportedMissingCharacters&gt;,
+<a href=#350 id=350 data-nosnippet>350</a>}
 <a href=#351 id=351 data-nosnippet>351</a>
-<a href=#352 id=352 data-nosnippet>352</a>    <span class="kw">for </span>(line_index, line) <span class="kw">in </span>render_context.lines().iter().enumerate() {
-<a href=#353 id=353 data-nosnippet>353</a>        <span class="kw">let </span><span class="kw-2">mut </span>x_pos = <span class="number">0.</span>;
-<a href=#354 id=354 data-nosnippet>354</a>        <span class="kw">let </span><span class="kw-2">mut </span>characters = line.filtered_chars().peekable();
-<a href=#355 id=355 data-nosnippet>355</a>        <span class="kw">while let </span><span class="prelude-val">Some</span>(character) = characters.next() {
-<a href=#356 id=356 data-nosnippet>356</a>            <span class="kw">let </span>transform = render_context.sprite_transform(
-<a href=#357 id=357 data-nosnippet>357</a>                line_index,
-<a href=#358 id=358 data-nosnippet>358</a>                <span class="kw-2">&amp;mut </span>x_pos,
-<a href=#359 id=359 data-nosnippet>359</a>                character,
-<a href=#360 id=360 data-nosnippet>360</a>                characters.peek().copied(),
-<a href=#361 id=361 data-nosnippet>361</a>            );
-<a href=#362 id=362 data-nosnippet>362</a>
-<a href=#363 id=363 data-nosnippet>363</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(outline_sprite) = render_context.outline_sprite(character) {
-<a href=#364 id=364 data-nosnippet>364</a>                <span class="kw">let </span><span class="kw-2">mut </span>outline_transform = transform;
-<a href=#365 id=365 data-nosnippet>365</a>                outline_transform.translation.z -= OUTLINE_DEPTH;
-<a href=#366 id=366 data-nosnippet>366</a>                outline_sprites.push((outline_sprite, outline_transform));
-<a href=#367 id=367 data-nosnippet>367</a>            }
-<a href=#368 id=368 data-nosnippet>368</a>            glyph_sprites.push((render_context.glyph_sprite(character), transform));
-<a href=#369 id=369 data-nosnippet>369</a>
-<a href=#370 id=370 data-nosnippet>370</a>            <span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
-<a href=#371 id=371 data-nosnippet>371</a>            </span>gizmos::record_character_dimensions(
-<a href=#372 id=372 data-nosnippet>372</a>                render_context,
-<a href=#373 id=373 data-nosnippet>373</a>                character,
-<a href=#374 id=374 data-nosnippet>374</a>                <span class="kw-2">&amp;mut </span>image_font_text_data.gizmo_data,
-<a href=#375 id=375 data-nosnippet>375</a>            );
-<a href=#376 id=376 data-nosnippet>376</a>        }
-<a href=#377 id=377 data-nosnippet>377</a>    }
-<a href=#378 id=378 data-nosnippet>378</a>
-<a href=#379 id=379 data-nosnippet>379</a>    (glyph_sprites, outline_sprites)
-<a href=#380 id=380 data-nosnippet>380</a>}
-<a href=#381 id=381 data-nosnippet>381</a>
-<a href=#382 id=382 data-nosnippet>382</a><span class="doccomment">/// The components of a text entity's child sprite that are kept in sync with
-<a href=#383 id=383 data-nosnippet>383</a>/// its text.
-<a href=#384 id=384 data-nosnippet>384</a></span><span class="kw">type </span>ChildSprite = (<span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Sprite, <span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Transform);
-<a href=#385 id=385 data-nosnippet>385</a>
-<a href=#386 id=386 data-nosnippet>386</a><span class="doccomment">/// Sprites no longer used by their text, despawned by
-<a href=#387 id=387 data-nosnippet>387</a>/// [`despawn_excess_sprites`].
-<a href=#388 id=388 data-nosnippet>388</a>///
-<a href=#389 id=389 data-nosnippet>389</a>/// They are despawned in [`Last`] because other `PostUpdate` systems, such as
-<a href=#390 id=390 data-nosnippet>390</a>/// Bevy's sprite rendering, may queue commands for them that panic if they are
-<a href=#391 id=391 data-nosnippet>391</a>/// applied after the sprite is despawned.
-<a href=#392 id=392 data-nosnippet>392</a></span><span class="attr">#[derive(Debug, Default, Resource)]
-<a href=#393 id=393 data-nosnippet>393</a></span><span class="kw">struct </span>ExcessSprites(Vec&lt;Entity&gt;);
-<a href=#394 id=394 data-nosnippet>394</a>
-<a href=#395 id=395 data-nosnippet>395</a><span class="doccomment">/// Despawns the sprites in [`ExcessSprites`].
-<a href=#396 id=396 data-nosnippet>396</a></span><span class="kw">fn </span>despawn_excess_sprites(<span class="kw-2">mut </span>commands: Commands, <span class="kw-2">mut </span>excess_sprites: ResMut&lt;ExcessSprites&gt;) {
-<a href=#397 id=397 data-nosnippet>397</a>    <span class="kw">for </span>entity <span class="kw">in </span>excess_sprites.<span class="number">0</span>.drain(..) {
-<a href=#398 id=398 data-nosnippet>398</a>        <span class="comment">// The text entity may have been despawned along with its sprites.
-<a href=#399 id=399 data-nosnippet>399</a>        </span>commands.entity(entity).try_despawn();
-<a href=#400 id=400 data-nosnippet>400</a>    }
-<a href=#401 id=401 data-nosnippet>401</a>}
+<a href=#352 id=352 data-nosnippet>352</a><span class="kw">impl </span>GlyphTextAssets&lt;<span class="lifetime">'_</span>&gt; {
+<a href=#353 id=353 data-nosnippet>353</a>    <span class="doccomment">/// Creates the [`RenderContext`] that lays out `image_font_text` with
+<a href=#354 id=354 data-nosnippet>354</a>    /// `render_config`, after warning about the characters its font has no
+<a href=#355 id=355 data-nosnippet>355</a>    /// glyph for.
+<a href=#356 id=356 data-nosnippet>356</a>    ///
+<a href=#357 id=357 data-nosnippet>357</a>    /// # Returns
+<a href=#358 id=358 data-nosnippet>358</a>    /// The render context, or `None` if the text's font or one of its texture
+<a href=#359 id=359 data-nosnippet>359</a>    /// atlas layouts isn't loaded. A font that isn't loaded yet is logged at
+<a href=#360 id=360 data-nosnippet>360</a>    /// debug level.
+<a href=#361 id=361 data-nosnippet>361</a>    </span><span class="kw">fn </span>render_context&lt;<span class="lifetime">'text</span>&gt;(
+<a href=#362 id=362 data-nosnippet>362</a>        <span class="kw-2">&amp;</span><span class="lifetime">'text </span><span class="kw-2">mut </span><span class="self">self</span>,
+<a href=#363 id=363 data-nosnippet>363</a>        image_font_text: <span class="kw-2">&amp;</span><span class="lifetime">'text </span>ImageFontText,
+<a href=#364 id=364 data-nosnippet>364</a>        render_config: RenderConfig,
+<a href=#365 id=365 data-nosnippet>365</a>    ) -&gt; <span class="prelude-ty">Option</span>&lt;RenderContext&lt;<span class="lifetime">'text</span>&gt;&gt; {
+<a href=#366 id=366 data-nosnippet>366</a>        <span class="kw">let </span><span class="prelude-val">Some</span>(image_font) = <span class="self">self</span>.image_fonts.get(<span class="kw-2">&amp;</span>image_font_text.font) <span class="kw">else </span>{
+<a href=#367 id=367 data-nosnippet>367</a>            log_font_not_loaded(image_font_text);
+<a href=#368 id=368 data-nosnippet>368</a>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<a href=#369 id=369 data-nosnippet>369</a>        };
+<a href=#370 id=370 data-nosnippet>370</a>        report_missing_characters(
+<a href=#371 id=371 data-nosnippet>371</a>            image_font_text,
+<a href=#372 id=372 data-nosnippet>372</a>            image_font,
+<a href=#373 id=373 data-nosnippet>373</a>            <span class="kw-2">&amp;mut </span><span class="self">self</span>.reported_missing_characters,
+<a href=#374 id=374 data-nosnippet>374</a>        );
+<a href=#375 id=375 data-nosnippet>375</a>
+<a href=#376 id=376 data-nosnippet>376</a>        RenderContext::new(
+<a href=#377 id=377 data-nosnippet>377</a>            image_font,
+<a href=#378 id=378 data-nosnippet>378</a>            image_font_text,
+<a href=#379 id=379 data-nosnippet>379</a>            render_config,
+<a href=#380 id=380 data-nosnippet>380</a>            <span class="kw-2">&amp;</span><span class="self">self</span>.texture_atlas_layouts,
+<a href=#381 id=381 data-nosnippet>381</a>        )
+<a href=#382 id=382 data-nosnippet>382</a>    }
+<a href=#383 id=383 data-nosnippet>383</a>}
+<a href=#384 id=384 data-nosnippet>384</a>
+<a href=#385 id=385 data-nosnippet>385</a><span class="doccomment">/// How far behind the first glyph sprite the outline sprites are placed, so
+<a href=#386 id=386 data-nosnippet>386</a>/// that every outline is drawn before every glyph.
+<a href=#387 id=387 data-nosnippet>387</a></span><span class="kw">const </span>OUTLINE_DEPTH: f32 = <span class="number">0.001</span>;
+<a href=#388 id=388 data-nosnippet>388</a>
+<a href=#389 id=389 data-nosnippet>389</a><span class="doccomment">/// How far in front of each glyph sprite the next one is placed, so that
+<a href=#390 id=390 data-nosnippet>390</a>/// where glyphs overlap, the later glyph is drawn on top.
+<a href=#391 id=391 data-nosnippet>391</a></span><span class="kw">const </span>GLYPH_DEPTH: f32 = <span class="number">0.000_01</span>;
+<a href=#392 id=392 data-nosnippet>392</a>
+<a href=#393 id=393 data-nosnippet>393</a><span class="doccomment">/// What a child entity of a text draws to show a glyph or a glyph's outline,
+<a href=#394 id=394 data-nosnippet>394</a>/// and where.
+<a href=#395 id=395 data-nosnippet>395</a></span><span class="kw">trait </span>GlyphDrawing: Sized {
+<a href=#396 id=396 data-nosnippet>396</a>    <span class="doccomment">/// Where a glyph and its outline are drawn.
+<a href=#397 id=397 data-nosnippet>397</a>    </span><span class="kw">type </span>Placement: Copy;
+<a href=#398 id=398 data-nosnippet>398</a>
+<a href=#399 id=399 data-nosnippet>399</a>    <span class="doccomment">/// The components of an existing child entity that are kept in sync with
+<a href=#400 id=400 data-nosnippet>400</a>    /// its text.
+<a href=#401 id=401 data-nosnippet>401</a>    </span><span class="kw">type </span>Components: QueryData + <span class="lifetime">'static</span>;
 <a href=#402 id=402 data-nosnippet>402</a>
-<a href=#403 id=403 data-nosnippet>403</a><span class="doccomment">/// Keeps a text entity's child sprites in sync with the sprites its text
-<a href=#404 id=404 data-nosnippet>404</a>/// should be drawn with.
-<a href=#405 id=405 data-nosnippet>405</a></span><span class="kw">struct </span>SpriteSync&lt;<span class="lifetime">'borrow</span>, <span class="lifetime">'world</span>, <span class="lifetime">'state</span>, <span class="lifetime">'query_world</span>, <span class="lifetime">'query_state</span>&gt; {
-<a href=#406 id=406 data-nosnippet>406</a>    <span class="doccomment">/// Command buffer for spawning sprites.
-<a href=#407 id=407 data-nosnippet>407</a>    </span>commands: <span class="kw-2">&amp;</span><span class="lifetime">'borrow </span><span class="kw-2">mut </span>Commands&lt;<span class="lifetime">'world</span>, <span class="lifetime">'state</span>&gt;,
-<a href=#408 id=408 data-nosnippet>408</a>    <span class="doccomment">/// The text entity the sprites are children of.
-<a href=#409 id=409 data-nosnippet>409</a>    </span>parent: Entity,
-<a href=#410 id=410 data-nosnippet>410</a>    <span class="doccomment">/// Query for updating existing child sprites.
-<a href=#411 id=411 data-nosnippet>411</a>    </span>child_query: <span class="kw-2">&amp;</span><span class="lifetime">'borrow </span><span class="kw-2">mut </span>Query&lt;<span class="lifetime">'query_world</span>, <span class="lifetime">'query_state</span>, ChildSprite&gt;,
-<a href=#412 id=412 data-nosnippet>412</a>    <span class="doccomment">/// Where sprites that are no longer needed are collected for despawning.
-<a href=#413 id=413 data-nosnippet>413</a>    </span>excess_sprites: <span class="kw-2">&amp;</span><span class="lifetime">'borrow </span><span class="kw-2">mut </span>Vec&lt;Entity&gt;,
-<a href=#414 id=414 data-nosnippet>414</a>}
+<a href=#403 id=403 data-nosnippet>403</a>    <span class="doccomment">/// Computes where `character` is drawn on the line at `line_index`, and
+<a href=#404 id=404 data-nosnippet>404</a>    /// moves `x_pos` past it, accounting for kerning towards `next_character`.
+<a href=#405 id=405 data-nosnippet>405</a>    </span><span class="kw">fn </span>place(
+<a href=#406 id=406 data-nosnippet>406</a>        render_context: <span class="kw-2">&amp;</span>RenderContext,
+<a href=#407 id=407 data-nosnippet>407</a>        line_index: usize,
+<a href=#408 id=408 data-nosnippet>408</a>        x_pos: <span class="kw-2">&amp;mut </span>f32,
+<a href=#409 id=409 data-nosnippet>409</a>        character: char,
+<a href=#410 id=410 data-nosnippet>410</a>        next_character: <span class="prelude-ty">Option</span>&lt;char&gt;,
+<a href=#411 id=411 data-nosnippet>411</a>    ) -&gt; <span class="self">Self</span>::Placement;
+<a href=#412 id=412 data-nosnippet>412</a>
+<a href=#413 id=413 data-nosnippet>413</a>    <span class="doccomment">/// Draws the glyph at `index` in the text with `sprite`, at `placement`.
+<a href=#414 id=414 data-nosnippet>414</a>    </span><span class="kw">fn </span>glyph(sprite: Sprite, placement: <span class="self">Self</span>::Placement, index: usize) -&gt; <span class="self">Self</span>;
 <a href=#415 id=415 data-nosnippet>415</a>
-<a href=#416 id=416 data-nosnippet>416</a><span class="kw">impl </span>SpriteSync&lt;<span class="lifetime">'_</span>, <span class="lifetime">'_</span>, <span class="lifetime">'_</span>, <span class="lifetime">'_</span>, <span class="lifetime">'_</span>&gt; {
-<a href=#417 id=417 data-nosnippet>417</a>    <span class="doccomment">/// Makes `entities` draw `sprites`: existing entities are updated in
-<a href=#418 id=418 data-nosnippet>418</a>    /// order, missing ones are spawned as children of the text entity, and
-<a href=#419 id=419 data-nosnippet>419</a>    /// excess ones are queued in [`ExcessSprites`] for despawning.
-<a href=#420 id=420 data-nosnippet>420</a>    </span><span class="kw">fn </span>sync(<span class="kw-2">&amp;mut </span><span class="self">self</span>, entities: <span class="kw-2">&amp;mut </span>Vec&lt;Entity&gt;, sprites: Vec&lt;(Sprite, Transform)&gt;) {
-<a href=#421 id=421 data-nosnippet>421</a>        <span class="self">self</span>.excess_sprites
-<a href=#422 id=422 data-nosnippet>422</a>            .extend(entities.drain(sprites.len().min(entities.len())..));
-<a href=#423 id=423 data-nosnippet>423</a>
-<a href=#424 id=424 data-nosnippet>424</a>        <span class="kw">let </span><span class="kw-2">mut </span>sprites = sprites.into_iter();
-<a href=#425 id=425 data-nosnippet>425</a>        <span class="kw">for </span>(<span class="kw-2">&amp;</span>entity, (new_sprite, new_transform)) <span class="kw">in </span>entities.iter().zip(sprites.by_ref()) {
-<a href=#426 id=426 data-nosnippet>426</a>            <span class="kw">match </span><span class="self">self</span>.child_query.get_mut(entity) {
-<a href=#427 id=427 data-nosnippet>427</a>                <span class="prelude-val">Ok</span>((<span class="kw-2">mut </span>sprite, <span class="kw-2">mut </span>transform)) =&gt; {
-<a href=#428 id=428 data-nosnippet>428</a>                    sprite.image = new_sprite.image;
-<a href=#429 id=429 data-nosnippet>429</a>                    sprite.texture_atlas = new_sprite.texture_atlas;
-<a href=#430 id=430 data-nosnippet>430</a>                    sprite.color = new_sprite.color;
-<a href=#431 id=431 data-nosnippet>431</a>                    <span class="kw-2">*</span>transform = new_transform;
-<a href=#432 id=432 data-nosnippet>432</a>                }
-<a href=#433 id=433 data-nosnippet>433</a>                <span class="prelude-val">Err</span>(error) =&gt; {
-<a href=#434 id=434 data-nosnippet>434</a>                    <span class="macro">bevy_log::error!</span>(
-<a href=#435 id=435 data-nosnippet>435</a>                        <span class="string">"An ImageFontSpriteText unexpectedly failed: {error}. This will likely \
-<a href=#436 id=436 data-nosnippet>436</a>                        cause rendering bugs."
-<a href=#437 id=437 data-nosnippet>437</a>                    </span>);
-<a href=#438 id=438 data-nosnippet>438</a>                }
-<a href=#439 id=439 data-nosnippet>439</a>            }
-<a href=#440 id=440 data-nosnippet>440</a>        }
-<a href=#441 id=441 data-nosnippet>441</a>
-<a href=#442 id=442 data-nosnippet>442</a>        <span class="self">self</span>.commands.entity(<span class="self">self</span>.parent).with_children(|parent| {
-<a href=#443 id=443 data-nosnippet>443</a>            <span class="kw">for </span>sprite <span class="kw">in </span>sprites {
-<a href=#444 id=444 data-nosnippet>444</a>                entities.push(parent.spawn(sprite).id());
-<a href=#445 id=445 data-nosnippet>445</a>            }
-<a href=#446 id=446 data-nosnippet>446</a>        });
-<a href=#447 id=447 data-nosnippet>447</a>    }
-<a href=#448 id=448 data-nosnippet>448</a>}
+<a href=#416 id=416 data-nosnippet>416</a>    <span class="doccomment">/// Draws a glyph's outline with `sprite`, at `placement`, below every
+<a href=#417 id=417 data-nosnippet>417</a>    /// glyph of the text.
+<a href=#418 id=418 data-nosnippet>418</a>    </span><span class="kw">fn </span>outline(sprite: Sprite, placement: <span class="self">Self</span>::Placement) -&gt; <span class="self">Self</span>;
+<a href=#419 id=419 data-nosnippet>419</a>
+<a href=#420 id=420 data-nosnippet>420</a>    <span class="doccomment">/// The [`ImageFontGlyph::translation`] of the child drawing this.
+<a href=#421 id=421 data-nosnippet>421</a>    </span><span class="kw">fn </span>translation(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Vec3;
+<a href=#422 id=422 data-nosnippet>422</a>
+<a href=#423 id=423 data-nosnippet>423</a>    <span class="doccomment">/// Makes an existing child entity draw this.
+<a href=#424 id=424 data-nosnippet>424</a>    </span><span class="kw">fn </span>update(<span class="self">self</span>, components: QueryItem&lt;<span class="lifetime">'_</span>, <span class="lifetime">'_</span>, <span class="self">Self</span>::Components&gt;);
+<a href=#425 id=425 data-nosnippet>425</a>
+<a href=#426 id=426 data-nosnippet>426</a>    <span class="doccomment">/// The components a new child entity drawing this is spawned with.
+<a href=#427 id=427 data-nosnippet>427</a>    </span><span class="kw">fn </span>into_bundle(<span class="self">self</span>) -&gt; <span class="kw">impl </span>Bundle;
+<a href=#428 id=428 data-nosnippet>428</a>}
+<a href=#429 id=429 data-nosnippet>429</a>
+<a href=#430 id=430 data-nosnippet>430</a><span class="doccomment">/// A child entity's drawing of a glyph or a glyph's outline, as laid out by
+<a href=#431 id=431 data-nosnippet>431</a>/// its text.
+<a href=#432 id=432 data-nosnippet>432</a></span><span class="kw">struct </span>GlyphChild&lt;D&gt; {
+<a href=#433 id=433 data-nosnippet>433</a>    <span class="doccomment">/// What the child draws, and where.
+<a href=#434 id=434 data-nosnippet>434</a>    </span>drawing: D,
+<a href=#435 id=435 data-nosnippet>435</a>    <span class="doccomment">/// The glyph the child draws.
+<a href=#436 id=436 data-nosnippet>436</a>    </span>glyph: ImageFontGlyph,
+<a href=#437 id=437 data-nosnippet>437</a>}
+<a href=#438 id=438 data-nosnippet>438</a>
+<a href=#439 id=439 data-nosnippet>439</a><span class="doccomment">/// Computes the children that draw the text: one glyph child per character,
+<a href=#440 id=440 data-nosnippet>440</a>/// and one outline child per character drawn with an outline color.
+<a href=#441 id=441 data-nosnippet>441</a>///
+<a href=#442 id=442 data-nosnippet>442</a>/// # Returns
+<a href=#443 id=443 data-nosnippet>443</a>/// The glyph children and the outline children, in text order.
+<a href=#444 id=444 data-nosnippet>444</a></span><span class="kw">fn </span>glyph_children&lt;D: GlyphDrawing&gt;(
+<a href=#445 id=445 data-nosnippet>445</a>    render_context: <span class="kw-2">&amp;</span>RenderContext,
+<a href=#446 id=446 data-nosnippet>446</a>) -&gt; (Vec&lt;GlyphChild&lt;D&gt;&gt;, Vec&lt;GlyphChild&lt;D&gt;&gt;) {
+<a href=#447 id=447 data-nosnippet>447</a>    <span class="kw">let </span><span class="kw-2">mut </span>glyphs = Vec::new();
+<a href=#448 id=448 data-nosnippet>448</a>    <span class="kw">let </span><span class="kw-2">mut </span>outlines = Vec::new();
 <a href=#449 id=449 data-nosnippet>449</a>
-<a href=#450 id=450 data-nosnippet>450</a><span class="attr">#[cfg(all(test, feature = <span class="string">"bmf"</span>))]
-<a href=#451 id=451 data-nosnippet>451</a></span><span class="kw">mod </span>tests;
+<a href=#450 id=450 data-nosnippet>450</a>    <span class="kw">let </span><span class="kw-2">mut </span>line_first_index = <span class="number">0</span>;
+<a href=#451 id=451 data-nosnippet>451</a>    <span class="kw">for </span>(line_index, line) <span class="kw">in </span>render_context.line_glyphs().iter().enumerate() {
+<a href=#452 id=452 data-nosnippet>452</a>        <span class="kw">let </span><span class="kw-2">mut </span>x_pos = render_context.line_start(line_index);
+<a href=#453 id=453 data-nosnippet>453</a>        <span class="kw">let </span><span class="kw-2">mut </span>line_glyphs = line.iter().peekable();
+<a href=#454 id=454 data-nosnippet>454</a>        <span class="kw">while let </span><span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>LineGlyph { character, column }) = line_glyphs.next() {
+<a href=#455 id=455 data-nosnippet>455</a>            <span class="kw">let </span>index = line_first_index + column;
+<a href=#456 id=456 data-nosnippet>456</a>            <span class="kw">let </span>placement = D::place(
+<a href=#457 id=457 data-nosnippet>457</a>                render_context,
+<a href=#458 id=458 data-nosnippet>458</a>                line_index,
+<a href=#459 id=459 data-nosnippet>459</a>                <span class="kw-2">&amp;mut </span>x_pos,
+<a href=#460 id=460 data-nosnippet>460</a>                character,
+<a href=#461 id=461 data-nosnippet>461</a>                line_glyphs.peek().map(|next_glyph| next_glyph.character),
+<a href=#462 id=462 data-nosnippet>462</a>            );
+<a href=#463 id=463 data-nosnippet>463</a>            <span class="kw">let </span>child = |drawing: D| GlyphChild {
+<a href=#464 id=464 data-nosnippet>464</a>                glyph: ImageFontGlyph {
+<a href=#465 id=465 data-nosnippet>465</a>                    index,
+<a href=#466 id=466 data-nosnippet>466</a>                    character,
+<a href=#467 id=467 data-nosnippet>467</a>                    line: line_index,
+<a href=#468 id=468 data-nosnippet>468</a>                    column,
+<a href=#469 id=469 data-nosnippet>469</a>                    translation: drawing.translation(),
+<a href=#470 id=470 data-nosnippet>470</a>                },
+<a href=#471 id=471 data-nosnippet>471</a>                drawing,
+<a href=#472 id=472 data-nosnippet>472</a>            };
+<a href=#473 id=473 data-nosnippet>473</a>
+<a href=#474 id=474 data-nosnippet>474</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(outline_sprite) = render_context.outline_sprite(character) {
+<a href=#475 id=475 data-nosnippet>475</a>                outlines.push(child(D::outline(outline_sprite, placement)));
+<a href=#476 id=476 data-nosnippet>476</a>            }
+<a href=#477 id=477 data-nosnippet>477</a>            glyphs.push(child(D::glyph(
+<a href=#478 id=478 data-nosnippet>478</a>                render_context.glyph_sprite(character),
+<a href=#479 id=479 data-nosnippet>479</a>                placement,
+<a href=#480 id=480 data-nosnippet>480</a>                index,
+<a href=#481 id=481 data-nosnippet>481</a>            )));
+<a href=#482 id=482 data-nosnippet>482</a>        }
+<a href=#483 id=483 data-nosnippet>483</a>        line_first_index += line.len();
+<a href=#484 id=484 data-nosnippet>484</a>    }
+<a href=#485 id=485 data-nosnippet>485</a>
+<a href=#486 id=486 data-nosnippet>486</a>    <span class="comment">// Lines are laid out left to right; the children are kept in text order.
+<a href=#487 id=487 data-nosnippet>487</a>    </span>glyphs.sort_by_key(|child| child.glyph.index);
+<a href=#488 id=488 data-nosnippet>488</a>    outlines.sort_by_key(|child| child.glyph.index);
+<a href=#489 id=489 data-nosnippet>489</a>    (glyphs, outlines)
+<a href=#490 id=490 data-nosnippet>490</a>}
+<a href=#491 id=491 data-nosnippet>491</a>
+<a href=#492 id=492 data-nosnippet>492</a><span class="doccomment">/// A glyph or a glyph's outline drawn as a sprite. Each glyph sprite is placed
+<a href=#493 id=493 data-nosnippet>493</a>/// [`GLYPH_DEPTH`] in front of the one before it, and each outline sprite
+<a href=#494 id=494 data-nosnippet>494</a>/// [`OUTLINE_DEPTH`] behind the first glyph sprite.
+<a href=#495 id=495 data-nosnippet>495</a></span><span class="attr">#[derive(Debug)]
+<a href=#496 id=496 data-nosnippet>496</a></span><span class="kw">struct </span>SpriteGlyph {
+<a href=#497 id=497 data-nosnippet>497</a>    <span class="doccomment">/// The sprite drawing the glyph or outline.
+<a href=#498 id=498 data-nosnippet>498</a>    </span>sprite: Sprite,
+<a href=#499 id=499 data-nosnippet>499</a>    <span class="doccomment">/// Where the sprite is placed, relative to the text entity.
+<a href=#500 id=500 data-nosnippet>500</a>    </span>transform: Transform,
+<a href=#501 id=501 data-nosnippet>501</a>}
+<a href=#502 id=502 data-nosnippet>502</a>
+<a href=#503 id=503 data-nosnippet>503</a><span class="kw">impl </span>GlyphDrawing <span class="kw">for </span>SpriteGlyph {
+<a href=#504 id=504 data-nosnippet>504</a>    <span class="kw">type </span>Placement = Transform;
+<a href=#505 id=505 data-nosnippet>505</a>    <span class="kw">type </span>Components = (<span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Sprite, <span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Transform);
+<a href=#506 id=506 data-nosnippet>506</a>
+<a href=#507 id=507 data-nosnippet>507</a>    <span class="kw">fn </span>place(
+<a href=#508 id=508 data-nosnippet>508</a>        render_context: <span class="kw-2">&amp;</span>RenderContext,
+<a href=#509 id=509 data-nosnippet>509</a>        line_index: usize,
+<a href=#510 id=510 data-nosnippet>510</a>        x_pos: <span class="kw-2">&amp;mut </span>f32,
+<a href=#511 id=511 data-nosnippet>511</a>        character: char,
+<a href=#512 id=512 data-nosnippet>512</a>        next_character: <span class="prelude-ty">Option</span>&lt;char&gt;,
+<a href=#513 id=513 data-nosnippet>513</a>    ) -&gt; Transform {
+<a href=#514 id=514 data-nosnippet>514</a>        render_context.sprite_transform(line_index, x_pos, character, next_character)
+<a href=#515 id=515 data-nosnippet>515</a>    }
+<a href=#516 id=516 data-nosnippet>516</a>
+<a href=#517 id=517 data-nosnippet>517</a>    <span class="attr">#[expect(
+<a href=#518 id=518 data-nosnippet>518</a>        clippy::cast_precision_loss,
+<a href=#519 id=519 data-nosnippet>519</a>        reason = <span class="string">"texts don't have enough glyphs to lose precision"
+<a href=#520 id=520 data-nosnippet>520</a>    </span>)]
+<a href=#521 id=521 data-nosnippet>521</a>    </span><span class="kw">fn </span>glyph(sprite: Sprite, <span class="kw-2">mut </span>transform: Transform, index: usize) -&gt; <span class="self">Self </span>{
+<a href=#522 id=522 data-nosnippet>522</a>        transform.translation.z += index <span class="kw">as </span>f32 * GLYPH_DEPTH;
+<a href=#523 id=523 data-nosnippet>523</a>        <span class="self">Self </span>{ sprite, transform }
+<a href=#524 id=524 data-nosnippet>524</a>    }
+<a href=#525 id=525 data-nosnippet>525</a>
+<a href=#526 id=526 data-nosnippet>526</a>    <span class="kw">fn </span>outline(sprite: Sprite, <span class="kw-2">mut </span>transform: Transform) -&gt; <span class="self">Self </span>{
+<a href=#527 id=527 data-nosnippet>527</a>        transform.translation.z -= OUTLINE_DEPTH;
+<a href=#528 id=528 data-nosnippet>528</a>        <span class="self">Self </span>{ sprite, transform }
+<a href=#529 id=529 data-nosnippet>529</a>    }
+<a href=#530 id=530 data-nosnippet>530</a>
+<a href=#531 id=531 data-nosnippet>531</a>    <span class="kw">fn </span>translation(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Vec3 {
+<a href=#532 id=532 data-nosnippet>532</a>        <span class="self">self</span>.transform.translation
+<a href=#533 id=533 data-nosnippet>533</a>    }
+<a href=#534 id=534 data-nosnippet>534</a>
+<a href=#535 id=535 data-nosnippet>535</a>    <span class="kw">fn </span>update(<span class="self">self</span>, (<span class="kw-2">mut </span>sprite, <span class="kw-2">mut </span>transform): QueryItem&lt;<span class="lifetime">'_</span>, <span class="lifetime">'_</span>, <span class="self">Self</span>::Components&gt;) {
+<a href=#536 id=536 data-nosnippet>536</a>        sprite.image = <span class="self">self</span>.sprite.image;
+<a href=#537 id=537 data-nosnippet>537</a>        sprite.texture_atlas = <span class="self">self</span>.sprite.texture_atlas;
+<a href=#538 id=538 data-nosnippet>538</a>        sprite.color = <span class="self">self</span>.sprite.color;
+<a href=#539 id=539 data-nosnippet>539</a>        <span class="kw-2">*</span>transform = <span class="self">self</span>.transform;
+<a href=#540 id=540 data-nosnippet>540</a>    }
+<a href=#541 id=541 data-nosnippet>541</a>
+<a href=#542 id=542 data-nosnippet>542</a>    <span class="kw">fn </span>into_bundle(<span class="self">self</span>) -&gt; <span class="kw">impl </span>Bundle {
+<a href=#543 id=543 data-nosnippet>543</a>        (<span class="self">self</span>.sprite, <span class="self">self</span>.transform)
+<a href=#544 id=544 data-nosnippet>544</a>    }
+<a href=#545 id=545 data-nosnippet>545</a>}
+<a href=#546 id=546 data-nosnippet>546</a>
+<a href=#547 id=547 data-nosnippet>547</a><span class="doccomment">/// The query for a text's existing child entities drawn as `D`.
+<a href=#548 id=548 data-nosnippet>548</a></span><span class="kw">type </span>GlyphChildQuery&lt;<span class="lifetime">'world</span>, <span class="lifetime">'state</span>, D&gt; = Query&lt;
+<a href=#549 id=549 data-nosnippet>549</a>    <span class="lifetime">'world</span>,
+<a href=#550 id=550 data-nosnippet>550</a>    <span class="lifetime">'state</span>,
+<a href=#551 id=551 data-nosnippet>551</a>    (
+<a href=#552 id=552 data-nosnippet>552</a>        &lt;D <span class="kw">as </span>GlyphDrawing&gt;::Components,
+<a href=#553 id=553 data-nosnippet>553</a>        <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>ImageFontGlyph&gt;,
+<a href=#554 id=554 data-nosnippet>554</a>    ),
+<a href=#555 id=555 data-nosnippet>555</a>&gt;;
+<a href=#556 id=556 data-nosnippet>556</a>
+<a href=#557 id=557 data-nosnippet>557</a><span class="doccomment">/// Glyph children no longer used by their text, despawned by
+<a href=#558 id=558 data-nosnippet>558</a>/// [`despawn_excess_glyphs`].
+<a href=#559 id=559 data-nosnippet>559</a>///
+<a href=#560 id=560 data-nosnippet>560</a>/// They are despawned in [`Last`] because other `PostUpdate` systems, such as
+<a href=#561 id=561 data-nosnippet>561</a>/// Bevy's sprite rendering, may queue commands for them that panic if they are
+<a href=#562 id=562 data-nosnippet>562</a>/// applied after the child is despawned.
+<a href=#563 id=563 data-nosnippet>563</a></span><span class="attr">#[derive(Debug, Default, Resource)]
+<a href=#564 id=564 data-nosnippet>564</a></span><span class="kw">struct </span>ExcessGlyphs(Vec&lt;Entity&gt;);
+<a href=#565 id=565 data-nosnippet>565</a>
+<a href=#566 id=566 data-nosnippet>566</a><span class="doccomment">/// Despawns the entities in [`ExcessGlyphs`].
+<a href=#567 id=567 data-nosnippet>567</a></span><span class="kw">fn </span>despawn_excess_glyphs(<span class="kw-2">mut </span>commands: Commands, <span class="kw-2">mut </span>excess_glyphs: ResMut&lt;ExcessGlyphs&gt;) {
+<a href=#568 id=568 data-nosnippet>568</a>    <span class="kw">for </span>entity <span class="kw">in </span>excess_glyphs.<span class="number">0</span>.drain(..) {
+<a href=#569 id=569 data-nosnippet>569</a>        <span class="comment">// The text entity may have been despawned along with its children.
+<a href=#570 id=570 data-nosnippet>570</a>        </span>commands.entity(entity).try_despawn();
+<a href=#571 id=571 data-nosnippet>571</a>    }
+<a href=#572 id=572 data-nosnippet>572</a>}
+<a href=#573 id=573 data-nosnippet>573</a>
+<a href=#574 id=574 data-nosnippet>574</a><span class="doccomment">/// The record of the child entities a text draws its glyphs with.
+<a href=#575 id=575 data-nosnippet>575</a></span><span class="kw">trait </span>GlyphChildren: Component&lt;Mutability = Mutable&gt; {
+<a href=#576 id=576 data-nosnippet>576</a>    <span class="doccomment">/// Removes the child entities from the record.
+<a href=#577 id=577 data-nosnippet>577</a>    </span><span class="kw">fn </span>drain_children(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="kw">impl </span>Iterator&lt;Item = Entity&gt;;
+<a href=#578 id=578 data-nosnippet>578</a>}
+<a href=#579 id=579 data-nosnippet>579</a>
+<a href=#580 id=580 data-nosnippet>580</a><span class="kw">impl </span>GlyphChildren <span class="kw">for </span>ImageFontTextData {
+<a href=#581 id=581 data-nosnippet>581</a>    <span class="kw">fn </span>drain_children(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="kw">impl </span>Iterator&lt;Item = Entity&gt; {
+<a href=#582 id=582 data-nosnippet>582</a>        <span class="self">self</span>.sprites.drain(..).chain(<span class="self">self</span>.outline_sprites.drain(..))
+<a href=#583 id=583 data-nosnippet>583</a>    }
+<a href=#584 id=584 data-nosnippet>584</a>}
+<a href=#585 id=585 data-nosnippet>585</a>
+<a href=#586 id=586 data-nosnippet>586</a><span class="doccomment">/// Queues the children of a text whose text component `T` is removed in
+<a href=#587 id=587 data-nosnippet>587</a>/// [`ExcessGlyphs`], and removes its `Data`, so the text is no longer drawn.
+<a href=#588 id=588 data-nosnippet>588</a></span><span class="kw">fn </span>remove_glyphs_of_removed_text&lt;T: Component, Data: GlyphChildren&gt;(
+<a href=#589 id=589 data-nosnippet>589</a>    remove: On&lt;Remove&lt;T&gt;&gt;,
+<a href=#590 id=590 data-nosnippet>590</a>    <span class="kw-2">mut </span>commands: Commands,
+<a href=#591 id=591 data-nosnippet>591</a>    <span class="kw-2">mut </span>texts: Query&lt;<span class="kw-2">&amp;mut </span>Data&gt;,
+<a href=#592 id=592 data-nosnippet>592</a>    <span class="kw-2">mut </span>excess_glyphs: ResMut&lt;ExcessGlyphs&gt;,
+<a href=#593 id=593 data-nosnippet>593</a>) {
+<a href=#594 id=594 data-nosnippet>594</a>    <span class="kw">let </span>entity = remove.entity;
+<a href=#595 id=595 data-nosnippet>595</a>    <span class="kw">let </span><span class="prelude-val">Ok</span>(<span class="kw-2">mut </span>data) = texts.get_mut(entity) <span class="kw">else </span>{
+<a href=#596 id=596 data-nosnippet>596</a>        <span class="kw">return</span>;
+<a href=#597 id=597 data-nosnippet>597</a>    };
+<a href=#598 id=598 data-nosnippet>598</a>    excess_glyphs.<span class="number">0</span>.extend(data.drain_children());
+<a href=#599 id=599 data-nosnippet>599</a>    <span class="comment">// The text entity may be being despawned.
+<a href=#600 id=600 data-nosnippet>600</a>    </span>commands.entity(entity).try_remove::&lt;Data&gt;();
+<a href=#601 id=601 data-nosnippet>601</a>}
+<a href=#602 id=602 data-nosnippet>602</a>
+<a href=#603 id=603 data-nosnippet>603</a><span class="doccomment">/// Keeps a text's child entities in sync with the glyphs its text should be
+<a href=#604 id=604 data-nosnippet>604</a>/// drawn with.
+<a href=#605 id=605 data-nosnippet>605</a></span><span class="kw">struct </span>GlyphSync&lt;<span class="lifetime">'borrow</span>, <span class="lifetime">'world</span>, <span class="lifetime">'state</span>, <span class="lifetime">'query_world</span>, <span class="lifetime">'query_state</span>, D: GlyphDrawing&gt; {
+<a href=#606 id=606 data-nosnippet>606</a>    <span class="doccomment">/// Command buffer for spawning children.
+<a href=#607 id=607 data-nosnippet>607</a>    </span>commands: <span class="kw-2">&amp;</span><span class="lifetime">'borrow </span><span class="kw-2">mut </span>Commands&lt;<span class="lifetime">'world</span>, <span class="lifetime">'state</span>&gt;,
+<a href=#608 id=608 data-nosnippet>608</a>    <span class="doccomment">/// The entity the children are children of.
+<a href=#609 id=609 data-nosnippet>609</a>    </span>parent: Entity,
+<a href=#610 id=610 data-nosnippet>610</a>    <span class="doccomment">/// Query for updating existing children.
+<a href=#611 id=611 data-nosnippet>611</a>    </span>child_query: <span class="kw-2">&amp;</span><span class="lifetime">'borrow </span><span class="kw-2">mut </span>GlyphChildQuery&lt;<span class="lifetime">'query_world</span>, <span class="lifetime">'query_state</span>, D&gt;,
+<a href=#612 id=612 data-nosnippet>612</a>    <span class="doccomment">/// Where children that are no longer needed are collected for despawning.
+<a href=#613 id=613 data-nosnippet>613</a>    </span>excess_glyphs: <span class="kw-2">&amp;</span><span class="lifetime">'borrow </span><span class="kw-2">mut </span>Vec&lt;Entity&gt;,
+<a href=#614 id=614 data-nosnippet>614</a>}
+<a href=#615 id=615 data-nosnippet>615</a>
+<a href=#616 id=616 data-nosnippet>616</a><span class="kw">impl</span>&lt;D: GlyphDrawing&gt; GlyphSync&lt;<span class="lifetime">'_</span>, <span class="lifetime">'_</span>, <span class="lifetime">'_</span>, <span class="lifetime">'_</span>, <span class="lifetime">'_</span>, D&gt; {
+<a href=#617 id=617 data-nosnippet>617</a>    <span class="doccomment">/// Makes `glyphs` and `outlines` draw the glyphs and outlines of the text
+<a href=#618 id=618 data-nosnippet>618</a>    /// laid out by `render_context`.
+<a href=#619 id=619 data-nosnippet>619</a>    ///
+<a href=#620 id=620 data-nosnippet>620</a>    /// # Returns
+<a href=#621 id=621 data-nosnippet>621</a>    /// Whether an entity was replaced, which leaves its replacement after the
+<a href=#622 id=622 data-nosnippet>622</a>    /// parent's other children.
+<a href=#623 id=623 data-nosnippet>623</a>    </span><span class="kw">fn </span>sync_text(
+<a href=#624 id=624 data-nosnippet>624</a>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<a href=#625 id=625 data-nosnippet>625</a>        render_context: <span class="kw-2">&amp;</span>RenderContext,
+<a href=#626 id=626 data-nosnippet>626</a>        glyphs: <span class="kw-2">&amp;mut </span>Vec&lt;Entity&gt;,
+<a href=#627 id=627 data-nosnippet>627</a>        outlines: <span class="kw-2">&amp;mut </span>Vec&lt;Entity&gt;,
+<a href=#628 id=628 data-nosnippet>628</a>    ) -&gt; bool {
+<a href=#629 id=629 data-nosnippet>629</a>        <span class="kw">let </span>(glyph_children, outline_children) = glyph_children::&lt;D&gt;(render_context);
+<a href=#630 id=630 data-nosnippet>630</a>        <span class="kw">let </span>replaced_glyph = <span class="self">self</span>.sync(glyphs, glyph_children, <span class="bool-val">false</span>);
+<a href=#631 id=631 data-nosnippet>631</a>        <span class="kw">let </span>replaced_outline = <span class="self">self</span>.sync(outlines, outline_children, <span class="bool-val">true</span>);
+<a href=#632 id=632 data-nosnippet>632</a>        replaced_glyph || replaced_outline
+<a href=#633 id=633 data-nosnippet>633</a>    }
+<a href=#634 id=634 data-nosnippet>634</a>
+<a href=#635 id=635 data-nosnippet>635</a>    <span class="doccomment">/// Makes `entities` draw `children`: existing entities are updated in
+<a href=#636 id=636 data-nosnippet>636</a>    /// order, missing ones are spawned as children of the parent, and excess
+<a href=#637 id=637 data-nosnippet>637</a>    /// ones are queued in [`ExcessGlyphs`] for despawning. An entity that no
+<a href=#638 id=638 data-nosnippet>638</a>    /// longer has the components of a glyph child, such as one that was
+<a href=#639 id=639 data-nosnippet>639</a>    /// despawned, is replaced in place by a newly spawned child and queued
+<a href=#640 id=640 data-nosnippet>640</a>    /// for despawning. Spawned children get [`ImageFontGlyphOutline`] when
+<a href=#641 id=641 data-nosnippet>641</a>    /// `outline` is set.
+<a href=#642 id=642 data-nosnippet>642</a>    ///
+<a href=#643 id=643 data-nosnippet>643</a>    /// # Returns
+<a href=#644 id=644 data-nosnippet>644</a>    /// Whether an entity was replaced.
+<a href=#645 id=645 data-nosnippet>645</a>    </span><span class="kw">fn </span>sync(
+<a href=#646 id=646 data-nosnippet>646</a>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<a href=#647 id=647 data-nosnippet>647</a>        entities: <span class="kw-2">&amp;mut </span>Vec&lt;Entity&gt;,
+<a href=#648 id=648 data-nosnippet>648</a>        children: Vec&lt;GlyphChild&lt;D&gt;&gt;,
+<a href=#649 id=649 data-nosnippet>649</a>        outline: bool,
+<a href=#650 id=650 data-nosnippet>650</a>    ) -&gt; bool {
+<a href=#651 id=651 data-nosnippet>651</a>        <span class="self">self</span>.excess_glyphs
+<a href=#652 id=652 data-nosnippet>652</a>            .extend(entities.drain(children.len().min(entities.len())..));
+<a href=#653 id=653 data-nosnippet>653</a>
+<a href=#654 id=654 data-nosnippet>654</a>        <span class="kw">let </span><span class="kw-2">mut </span>replaced = <span class="bool-val">false</span>;
+<a href=#655 id=655 data-nosnippet>655</a>        <span class="kw">let </span><span class="kw-2">mut </span>children = children.into_iter();
+<a href=#656 id=656 data-nosnippet>656</a>        <span class="kw">for </span>(entity, new_child) <span class="kw">in </span>entities.iter_mut().zip(children.by_ref()) {
+<a href=#657 id=657 data-nosnippet>657</a>            <span class="kw">if let </span><span class="prelude-val">Ok</span>((components, glyph)) = <span class="self">self</span>.child_query.get_mut(<span class="kw-2">*</span>entity) {
+<a href=#658 id=658 data-nosnippet>658</a>                new_child.drawing.update(components);
+<a href=#659 id=659 data-nosnippet>659</a>                <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>glyph) = glyph {
+<a href=#660 id=660 data-nosnippet>660</a>                    glyph.set_if_neq(new_child.glyph);
+<a href=#661 id=661 data-nosnippet>661</a>                } <span class="kw">else </span>{
+<a href=#662 id=662 data-nosnippet>662</a>                    <span class="self">self</span>.commands.entity(<span class="kw-2">*</span>entity).insert(new_child.glyph);
+<a href=#663 id=663 data-nosnippet>663</a>                }
+<a href=#664 id=664 data-nosnippet>664</a>            } <span class="kw">else </span>{
+<a href=#665 id=665 data-nosnippet>665</a>                <span class="macro">bevy_log::debug!</span>(
+<a href=#666 id=666 data-nosnippet>666</a>                    <span class="string">"Replacing missing glyph {entity} of image font text {}"</span>,
+<a href=#667 id=667 data-nosnippet>667</a>                    <span class="self">self</span>.parent
+<a href=#668 id=668 data-nosnippet>668</a>                );
+<a href=#669 id=669 data-nosnippet>669</a>                <span class="self">self</span>.excess_glyphs.push(<span class="kw-2">*</span>entity);
+<a href=#670 id=670 data-nosnippet>670</a>                <span class="kw-2">*</span>entity = <span class="self">self</span>.spawn(new_child, outline);
+<a href=#671 id=671 data-nosnippet>671</a>                replaced = <span class="bool-val">true</span>;
+<a href=#672 id=672 data-nosnippet>672</a>            }
+<a href=#673 id=673 data-nosnippet>673</a>        }
+<a href=#674 id=674 data-nosnippet>674</a>
+<a href=#675 id=675 data-nosnippet>675</a>        <span class="kw">for </span>child <span class="kw">in </span>children {
+<a href=#676 id=676 data-nosnippet>676</a>            entities.push(<span class="self">self</span>.spawn(child, outline));
+<a href=#677 id=677 data-nosnippet>677</a>        }
+<a href=#678 id=678 data-nosnippet>678</a>        replaced
+<a href=#679 id=679 data-nosnippet>679</a>    }
+<a href=#680 id=680 data-nosnippet>680</a>
+<a href=#681 id=681 data-nosnippet>681</a>    <span class="doccomment">/// Spawns a child of the parent drawing `child`, marked with
+<a href=#682 id=682 data-nosnippet>682</a>    /// [`ImageFontGlyphOutline`] when `outline` is set.
+<a href=#683 id=683 data-nosnippet>683</a>    </span><span class="kw">fn </span>spawn(<span class="kw-2">&amp;mut </span><span class="self">self</span>, child: GlyphChild&lt;D&gt;, outline: bool) -&gt; Entity {
+<a href=#684 id=684 data-nosnippet>684</a>        <span class="kw">let </span>components = (
+<a href=#685 id=685 data-nosnippet>685</a>            child.drawing.into_bundle(),
+<a href=#686 id=686 data-nosnippet>686</a>            child.glyph,
+<a href=#687 id=687 data-nosnippet>687</a>            ChildOf(<span class="self">self</span>.parent),
+<a href=#688 id=688 data-nosnippet>688</a>        );
+<a href=#689 id=689 data-nosnippet>689</a>        <span class="kw">if </span>outline {
+<a href=#690 id=690 data-nosnippet>690</a>            <span class="self">self</span>.commands
+<a href=#691 id=691 data-nosnippet>691</a>                .spawn((components, ImageFontGlyphOutline))
+<a href=#692 id=692 data-nosnippet>692</a>                .id()
+<a href=#693 id=693 data-nosnippet>693</a>        } <span class="kw">else </span>{
+<a href=#694 id=694 data-nosnippet>694</a>            <span class="self">self</span>.commands.spawn(components).id()
+<a href=#695 id=695 data-nosnippet>695</a>        }
+<a href=#696 id=696 data-nosnippet>696</a>    }
+<a href=#697 id=697 data-nosnippet>697</a>}
+<a href=#698 id=698 data-nosnippet>698</a>
+<a href=#699 id=699 data-nosnippet>699</a><span class="attr">#[cfg(all(test, feature = <span class="string">"bmf"</span>))]
+<a href=#700 id=700 data-nosnippet>700</a></span><span class="kw">mod </span>tests;
 </code></pre></div></section></main></body></html>

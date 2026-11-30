@@ -1,2 +1,2 @@
-createSrcSidebar('[["bevy_image_font",["",[["atlas_sprites",[],["gizmos.rs"]],["loader",[["bmf",[],["channels.rs","charset.rs"]]],["bmf.rs"]],["render_context",[],["anchors.rs","filtered_string.rs","sprites.rs"]]],["atlas_sprites.rs","letter_spacing.rs","lib.rs","loader.rs","render_context.rs","rendered.rs","scaling_mode.rs"]]]]');
-//{"start":19,"fragment_lengths":[310]}
+createSrcSidebar('[["bevy_image_font",["",[["atlas_sprites",[],["gizmos.rs","ui.rs"]],["loader",[["bmf",[],["channels.rs","charset.rs"]]],["bmf.rs","grid.rs"]],["render_context",[["shaping",[],["arabic.rs"]]],["anchors.rs","bidi.rs","filtered_string.rs","glyph_placement.rs","shaping.rs","sprites.rs","wrapping.rs"]]],["atlas_sprites.rs","letter_spacing.rs","lib.rs","loader.rs","long_word_wrap.rs","render_context.rs","rendered.rs","scaling_mode.rs","text_justify.rs","text_measure.rs","vertical_anchor.rs"]]]]');
+//{"start":19,"fragment_lengths":[491]}

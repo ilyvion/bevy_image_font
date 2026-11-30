@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["set_up_sprites"],"mod":["gizmos"],"struct":["ImageFontSpriteText"]};
+window.SIDEBAR_ITEMS = {"fn":["set_up_sprites","set_up_ui_glyphs"],"mod":["gizmos"],"struct":["ImageFontGlyph","ImageFontGlyphOutline","ImageFontSpriteText","ImageFontUiText"]};
