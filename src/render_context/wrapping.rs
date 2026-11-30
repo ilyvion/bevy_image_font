@@ -3,6 +3,8 @@
 
 use std::mem;
 
+use unicode_bidi::BidiInfo;
+
 use super::RenderContext;
 use super::filtered_string::FilteredString;
 use crate::LongWordWrap;
@@ -15,8 +17,10 @@ impl<'assets> RenderContext<'assets> {
     /// text's maximum width, if it has one.
     ///
     /// The line height is computed from the lines before they are wrapped, so
-    /// wrapping doesn't change it.
-    pub(super) fn wrap_lines(&mut self) {
+    /// wrapping doesn't change it. Each wrapped line is measured in the order
+    /// its glyphs are drawn in, which `bidi_info`, computed for the text,
+    /// decides.
+    pub(super) fn wrap_lines(&mut self, bidi_info: &BidiInfo<'_>) {
         let Some(max_width) = self.image_font_text.max_width else {
             return;
         };
@@ -27,7 +31,7 @@ impl<'assets> RenderContext<'assets> {
         let lines = mem::take(&mut self.lines);
         let wrapped_lines = lines
             .iter()
-            .flat_map(|line| self.wrap_line(line, max_width, scale))
+            .flat_map(|line| self.wrap_line(bidi_info, line, max_width, scale))
             .collect();
         self.lines = wrapped_lines;
     }
@@ -49,12 +53,21 @@ impl<'assets> RenderContext<'assets> {
     }
 
     /// Splits `line` into the lines it wraps into at `max_width`, where the
-    /// width of a line is the sum of its advances times `scale`.
-    fn wrap_line(&self, line: &Line<'assets>, max_width: f32, scale: f32) -> Vec<Line<'assets>> {
+    /// width of a line is the sum of its advances in the order they are drawn
+    /// in times `scale`.
+    fn wrap_line(
+        &self,
+        bidi_info: &BidiInfo<'_>,
+        line: &Line<'assets>,
+        max_width: f32,
+        scale: f32,
+    ) -> Vec<Line<'assets>> {
+        let reorders = self.may_reorder(bidi_info, line);
         let mut lines = Vec::new();
         let mut start = 0;
         loop {
-            let (end, next_start) = self.fit_line(line, start, max_width, scale);
+            let (end, next_start) =
+                self.fit_line(bidi_info, line, reorders, start, max_width, scale);
             lines.push(line.substring(start..end));
             let Some(next_start) = next_start else {
                 return lines;
@@ -64,14 +77,18 @@ impl<'assets> RenderContext<'assets> {
     }
 
     /// Finds how much of `line`, from the byte index `start`, fits in
-    /// `max_width`.
+    /// `max_width`. If `reorders`, a wrapped line is reordered for display
+    /// with `bidi_info` to measure it, as its glyphs can be drawn in another
+    /// order than text order, which changes which glyphs are kerned.
     ///
     /// # Returns
     /// The byte index the wrapped line ends at, and the byte index the next
     /// wrapped line starts at, or `None` if the rest of `line` fits.
     fn fit_line(
         &self,
+        bidi_info: &BidiInfo<'_>,
         line: &Line<'assets>,
+        reorders: bool,
         start: usize,
         max_width: f32,
         scale: f32,
@@ -97,12 +114,20 @@ impl<'assets> RenderContext<'assets> {
             if let Some(whitespace_start) = whitespace_start.take() {
                 last_break = Some((whitespace_start, index));
             }
-            if has_word && width.with(filtered_character) * scale > max_width {
-                if let Some((end, next_start)) = last_break {
-                    return (end, Some(next_start));
-                }
-                if self.image_font_text.long_word_wrap == LongWordWrap::Break {
-                    return (index, Some(index));
+            if has_word {
+                let candidate_width = if reorders {
+                    let candidate = line.substring(start..index + character.len_utf8());
+                    self.glyphs_width(&self.order_line(bidi_info, &candidate))
+                } else {
+                    width.with(filtered_character)
+                };
+                if candidate_width * scale > max_width {
+                    if let Some((end, next_start)) = last_break {
+                        return (end, Some(next_start));
+                    }
+                    if self.image_font_text.long_word_wrap == LongWordWrap::Break {
+                        return (index, Some(index));
+                    }
                 }
             }
             width.push(filtered_character);
@@ -114,7 +139,7 @@ impl<'assets> RenderContext<'assets> {
 }
 
 /// The sum of the advances of a line's characters, measured one character at
-/// a time.
+/// a time in text order, each kerned towards the character after it.
 struct LineWidth<'context, 'assets> {
     /// The context the advances are computed with.
     render_context: &'context RenderContext<'assets>,

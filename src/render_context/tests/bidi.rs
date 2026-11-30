@@ -176,6 +176,64 @@ fn lines_wrap_in_text_order_before_they_are_reordered() {
     assert_eq!(lines, [vec![('ב', 1), ('א', 0)], vec![('ד', 1), ('ג', 0)]]);
 }
 
+/// The lines `text` wraps into with the [`ExampleFont::BmFont`] font at the
+/// width it has on one line, and at 1 pixel less.
+#[track_caller]
+fn lines_at_and_below_one_line_width(text: &str) -> (Vec<Vec<char>>, Vec<Vec<char>>) {
+    let (app, handle) = initialize_app_with_loaded_example_font(ExampleFont::BmFont);
+    let tester = RenderContextTester::new(&app, handle);
+    let mut one_line_width = 0.0;
+    tester.modify_and_then_test_with(
+        |tester| tester.image_font_text.text = String::from(text),
+        |render_context| {
+            let render_context = render_context.unwrap();
+            // The test texts rely on the font kerning a space after "L", but
+            // not "L" after a space.
+            assert!(
+                render_context.character_advance('L', Some(' '))
+                    < render_context.character_advance('L', None)
+            );
+            assert_eq!(render_context.character_kerning(' ', 'L'), None);
+            one_line_width = render_context.text_width();
+        },
+    );
+    let lines_at = |max_width: f32| {
+        let mut lines = Vec::new();
+        tester.modify_and_then_test_with(
+            |tester| {
+                tester.image_font_text.text = String::from(text);
+                tester.image_font_text.max_width = Some(max_width);
+            },
+            |render_context| {
+                lines = glyphs(&render_context.unwrap())
+                    .into_iter()
+                    .map(|line| line.into_iter().map(|(character, _)| character).collect())
+                    .collect();
+            },
+        );
+        lines
+    };
+    (lines_at(one_line_width), lines_at(one_line_width - 1.0))
+}
+
+#[test]
+fn wrapping_measures_a_line_with_kerning_that_only_display_order_has() {
+    // The space is before "L" in the text, but drawn right of it, so the line
+    // is drawn with the kerning and fits in its own width.
+    let (at, below) = lines_at_and_below_one_line_width("א L");
+    assert_eq!(at, [vec!['L', ' ', 'א']]);
+    assert_eq!(below, [vec!['א'], vec!['L']]);
+}
+
+#[test]
+fn wrapping_measures_a_line_without_kerning_that_only_text_order_has() {
+    // The space is after "L" in the text, but drawn left of it, so the line is
+    // drawn without the kerning and is too wide for 1 pixel less.
+    let (at, below) = lines_at_and_below_one_line_width("בL א");
+    assert_eq!(at, [vec!['א', ' ', 'L', 'ב']]);
+    assert_eq!(below, [vec!['L', 'ב'], vec!['א']]);
+}
+
 #[test]
 fn fallback_characters_are_drawn_in_place_of_missing_ones_in_right_to_left_text() {
     let (lines, _) = line_glyphs_with("א\u{E000}ב", |tester| {

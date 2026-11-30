@@ -1,6 +1,8 @@
 //! [`RenderContext`] methods for putting the glyphs of each line in the order
 //! they are drawn in, left to right, with the Unicode Bidirectional Algorithm.
 
+use std::ops::Range;
+
 use icu_properties::CodePointMapData;
 use icu_properties::props::{BidiClass, BidiMirroringGlyph};
 use unicode_bidi::{BidiInfo, Direction, LTR_LEVEL, Level, RTL_LEVEL};
@@ -31,14 +33,14 @@ struct LogicalGlyph {
 }
 
 impl<'assets> RenderContext<'assets> {
-    /// Decides the text's base direction and computes the glyphs of each line
-    /// in the order they are drawn in, left to right.
+    /// Decides the text's base direction and runs the Unicode Bidirectional
+    /// Algorithm on the text.
     ///
     /// The base direction is right-to-left if the text's first character with
     /// a strong direction, such as a Hebrew or Arabic letter, is
     /// right-to-left, and left-to-right otherwise. It applies to every line of
     /// the text.
-    pub(super) fn order_lines(&mut self) {
+    pub(super) fn resolve_bidi(&mut self) -> BidiInfo<'assets> {
         let text = self.image_font_text.text.as_str();
         let bidi_classes = CodePointMapData::<BidiClass>::new();
         self.right_to_left =
@@ -49,25 +51,54 @@ impl<'assets> RenderContext<'assets> {
         } else {
             LTR_LEVEL
         };
-        let bidi_info = BidiInfo::new_with_data_source(&bidi_classes, text, Some(base_level));
+        BidiInfo::new_with_data_source(&bidi_classes, text, Some(base_level))
+    }
 
+    /// Computes the glyphs of each line in the order they are drawn in, left
+    /// to right.
+    pub(super) fn order_lines(&mut self, bidi_info: &BidiInfo<'_>) {
         self.line_glyphs = self
             .lines
             .iter()
-            .map(|line| self.order_line(&bidi_info, line))
+            .map(|line| self.order_line(bidi_info, line))
             .collect();
+    }
+
+    /// Checks whether the glyphs of `line`, a part of the text `bidi_info` was
+    /// computed for, can be drawn in another order than text order: whether
+    /// the text is right-to-left or `line` has a right-to-left character.
+    pub(super) fn may_reorder(
+        &self,
+        bidi_info: &BidiInfo<'_>,
+        line: &FilteredString<'assets, &'assets str>,
+    ) -> bool {
+        self.right_to_left
+            || bidi_info.levels[Self::text_range(bidi_info, line)]
+                .iter()
+                .any(Level::is_rtl)
+    }
+
+    /// The byte range of `line` in the text `bidi_info` was computed for, which
+    /// `line` is a part of.
+    fn text_range(
+        bidi_info: &BidiInfo<'_>,
+        line: &FilteredString<'assets, &'assets str>,
+    ) -> Range<usize> {
+        let line_text = line.as_str();
+        let start = line_text.as_ptr().addr() - bidi_info.text.as_ptr().addr();
+        start..start + line_text.len()
     }
 
     /// Computes the glyphs of `line`, a part of the text `bidi_info` was
     /// computed for, in the order they are drawn in, left to right.
-    fn order_line(
+    pub(super) fn order_line(
         &self,
         bidi_info: &BidiInfo<'_>,
         line: &FilteredString<'assets, &'assets str>,
     ) -> Vec<LineGlyph> {
         let line_text = line.as_str();
-        let start = line_text.as_ptr().addr() - bidi_info.text.as_ptr().addr();
-        let range = start..start + line_text.len();
+        let range = Self::text_range(bidi_info, line);
+        let start = range.start;
         let logical_glyphs: Vec<_> = line_text
             .char_indices()
             .filter_map(|(offset, original)| {
@@ -89,7 +120,7 @@ impl<'assets> RenderContext<'assets> {
                 })
                 .collect()
         };
-        if !self.right_to_left && !bidi_info.levels[range.clone()].iter().any(Level::is_rtl) {
+        if !self.may_reorder(bidi_info, line) {
             return in_text_order();
         }
         let Some(paragraph) = bidi_info.paragraphs.iter().find(|paragraph| {

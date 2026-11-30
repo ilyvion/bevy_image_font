@@ -140,8 +140,9 @@ impl<'assets> RenderContext<'assets> {
             max_height: CacheCell::default(),
             text_width: CacheCell::default(),
         };
-        render_context.wrap_lines();
-        render_context.order_lines();
+        let bidi_info = render_context.resolve_bidi();
+        render_context.wrap_lines(&bidi_info);
+        render_context.order_lines(&bidi_info);
         Some(render_context)
     }
 
@@ -323,15 +324,22 @@ impl<'assets> RenderContext<'assets> {
     /// glyphs' advances (see [`Self::character_advance`]) in the order they
     /// are drawn in.
     fn line_width(&self, line_index: usize) -> f32 {
-        let mut line_width = 0.;
-        let mut glyphs = self.line_glyphs[line_index].iter().peekable();
+        self.glyphs_width(&self.line_glyphs[line_index])
+    }
+
+    /// Calculates the width of `glyphs`, a line's glyphs in the order they are
+    /// drawn in: the sum of their advances, each kerned towards the glyph
+    /// after it.
+    fn glyphs_width(&self, glyphs: &[LineGlyph]) -> f32 {
+        let mut width = 0.;
+        let mut glyphs = glyphs.iter().peekable();
         while let Some(glyph) = glyphs.next() {
-            line_width += self.character_advance(
+            width += self.character_advance(
                 glyph.character,
                 glyphs.peek().map(|next_glyph| next_glyph.character),
             );
         }
-        line_width
+        width
     }
 
     /// Calculates the total width of the text: the width of its widest line
