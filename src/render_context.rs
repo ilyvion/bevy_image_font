@@ -303,7 +303,7 @@ impl<'assets> RenderContext<'assets> {
 
     /// Whether the text's base direction is right-to-left, which its first
     /// character with a strong direction decides.
-    #[cfg(test)]
+    #[cfg(all(test, feature = "bmf"))]
     #[inline]
     pub(crate) fn is_right_to_left(&self) -> bool {
         self.right_to_left
