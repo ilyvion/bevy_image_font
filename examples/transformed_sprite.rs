@@ -12,7 +12,7 @@
 
 use bevy::color::palettes::tailwind;
 use bevy::prelude::*;
-use bevy_asset_loader::prelude::AssetCollectionApp as _;
+use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 #[cfg(feature = "gizmos")]
 use bevy_gizmos::config::GizmoConfigStore;
 use bevy_image_font::atlas_sprites::ImageFontSpriteText;
@@ -23,13 +23,13 @@ use crate::common::DemoAssets;
 mod common;
 
 fn main() {
-    App::new()
-        .add_plugins((
-            DefaultPlugins.set(ImagePlugin::default_nearest()),
-            ImageFontPlugin,
-        ))
-        .init_collection::<DemoAssets>()
-        .init_resource::<AnimationClock>()
+    let mut app = App::new();
+    app.add_plugins((
+        DefaultPlugins.set(ImagePlugin::default_nearest()),
+        ImageFontPlugin,
+    ));
+    app.world_mut().init_collection::<DemoAssets>();
+    app.init_resource::<AnimationClock>()
         .add_systems(Startup, setup)
         .add_systems(
             Update,

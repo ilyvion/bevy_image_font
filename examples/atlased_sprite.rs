@@ -14,7 +14,7 @@ use bevy::color::ColorCurve;
 use bevy::color::palettes::tailwind;
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
-use bevy_asset_loader::prelude::AssetCollectionApp as _;
+use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 #[cfg(feature = "gizmos")]
 use bevy_gizmos::config::GizmoConfigStore;
 use bevy_image_font::atlas_sprites::ImageFontSpriteText;
@@ -25,13 +25,13 @@ use crate::common::{DemoAssets, FONT_WIDTH, RAINBOW, TEXT};
 mod common;
 
 fn main() {
-    App::new()
-        .add_plugins((
-            DefaultPlugins.set(ImagePlugin::default_nearest()),
-            ImageFontPlugin,
-        ))
-        .init_collection::<DemoAssets>()
-        .add_systems(Startup, setup)
+    let mut app = App::new();
+    app.add_plugins((
+        DefaultPlugins.set(ImagePlugin::default_nearest()),
+        ImageFontPlugin,
+    ));
+    app.world_mut().init_collection::<DemoAssets>();
+    app.add_systems(Startup, setup)
         .add_systems(
             Update,
             (

@@ -8,7 +8,7 @@
 
 use bevy::input::common_conditions::input_just_pressed;
 use bevy::prelude::*;
-use bevy_asset_loader::prelude::AssetCollectionApp as _;
+use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 use bevy_image_font::rendered::ImageFontPreRenderedUiText;
 use bevy_image_font::{ImageFontPlugin, ImageFontText};
 
@@ -23,10 +23,10 @@ mod common;
 struct VowsJudged(u32);
 
 fn main() {
-    App::new()
-        .add_plugins((DefaultPlugins, ImageFontPlugin))
-        .init_collection::<DemoAssets>()
-        .insert_resource(ClearColor(Color::srgb(0.2, 0.2, 0.2)))
+    let mut app = App::new();
+    app.add_plugins((DefaultPlugins, ImageFontPlugin));
+    app.world_mut().init_collection::<DemoAssets>();
+    app.insert_resource(ClearColor(Color::srgb(0.2, 0.2, 0.2)))
         .init_resource::<VowsJudged>()
         .add_systems(Startup, spawn_ui)
         .add_systems(

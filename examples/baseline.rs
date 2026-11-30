@@ -16,7 +16,7 @@
 
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
-use bevy_asset_loader::prelude::AssetCollectionApp as _;
+use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 use bevy_image_font::atlas_sprites::ImageFontSpriteText;
 use bevy_image_font::rendered::ImageFontPreRenderedText;
 use bevy_image_font::{ImageFontPlugin, ImageFontText, VerticalAnchor};
@@ -26,13 +26,13 @@ use crate::common::{DemoAssets, RAINBOW};
 mod common;
 
 fn main() {
-    App::new()
-        .add_plugins((
-            DefaultPlugins.set(ImagePlugin::default_nearest()),
-            ImageFontPlugin,
-        ))
-        .init_collection::<DemoAssets>()
-        .add_systems(Startup, setup)
+    let mut app = App::new();
+    app.add_plugins((
+        DefaultPlugins.set(ImagePlugin::default_nearest()),
+        ImageFontPlugin,
+    ));
+    app.world_mut().init_collection::<DemoAssets>();
+    app.add_systems(Startup, setup)
         .insert_resource(ClearColor(Color::srgb(0.2, 0.2, 0.2)))
         .run();
 }

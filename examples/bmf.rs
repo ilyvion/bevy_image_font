@@ -25,7 +25,7 @@
 )]
 
 use bevy::prelude::*;
-use bevy_asset_loader::prelude::AssetCollectionApp as _;
+use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 #[cfg(feature = "gizmos")]
 use bevy_gizmos::config::GizmoConfigStore;
 use bevy_image_font::atlas_sprites::ImageFontSpriteText;
@@ -41,10 +41,10 @@ fn main() {
     app.add_plugins((
         DefaultPlugins.set(ImagePlugin::default_nearest()),
         ImageFontPlugin,
-    ))
-    .init_collection::<DemoAssets>()
-    .add_systems(Startup, setup)
-    .insert_resource(ClearColor(Color::srgb(0.2, 0.2, 0.2)));
+    ));
+    app.world_mut().init_collection::<DemoAssets>();
+    app.add_systems(Startup, setup)
+        .insert_resource(ClearColor(Color::srgb(0.2, 0.2, 0.2)));
 
     #[cfg(feature = "gizmos")]
     app.add_systems(Update, common::gizmos::toggle_gizmos);

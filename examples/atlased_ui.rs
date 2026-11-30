@@ -14,7 +14,7 @@
 use bevy::color::palettes::tailwind;
 use bevy::input::common_conditions::input_just_pressed;
 use bevy::prelude::*;
-use bevy_asset_loader::prelude::AssetCollectionApp as _;
+use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 use bevy_image_font::atlas_sprites::{ImageFontGlyph, ImageFontUiText};
 use bevy_image_font::{ImageFontPlugin, ImageFontSystems, ImageFontText, TextJustify};
 
@@ -29,13 +29,13 @@ mod common;
 struct VowsJudged(u32);
 
 fn main() {
-    App::new()
-        .add_plugins((
-            DefaultPlugins.set(ImagePlugin::default_nearest()),
-            ImageFontPlugin,
-        ))
-        .init_collection::<DemoAssets>()
-        .insert_resource(ClearColor(Color::srgb(0.2, 0.2, 0.2)))
+    let mut app = App::new();
+    app.add_plugins((
+        DefaultPlugins.set(ImagePlugin::default_nearest()),
+        ImageFontPlugin,
+    ));
+    app.world_mut().init_collection::<DemoAssets>();
+    app.insert_resource(ClearColor(Color::srgb(0.2, 0.2, 0.2)))
         .init_resource::<VowsJudged>()
         .add_systems(Startup, spawn_ui)
         .add_systems(

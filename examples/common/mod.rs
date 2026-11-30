@@ -93,6 +93,10 @@ pub(crate) static PANGRAMS: [&str; 15] = [
 ///
 /// This struct uses `bevy_asset_loader`'s `AssetCollection` to load the image
 /// font asset automatically during startup.
+///
+/// The examples initialize it with `World::init_collection`, not
+/// `App::init_collection`, which drops the handles of untyped loads it starts;
+/// that can cancel a font's load and leave it loading forever.
 #[derive(AssetCollection, Resource)]
 pub(crate) struct DemoAssets {
     /// The handle to the image font asset loaded from the specified RON file.

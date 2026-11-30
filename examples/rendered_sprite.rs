@@ -7,7 +7,7 @@
 )]
 
 use bevy::prelude::*;
-use bevy_asset_loader::prelude::AssetCollectionApp as _;
+use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 use bevy_image_font::rendered::ImageFontPreRenderedText;
 use bevy_image_font::{ImageFontPlugin, ImageFontText};
 
@@ -16,10 +16,10 @@ use crate::common::{DemoAssets, TEXT};
 mod common;
 
 fn main() {
-    App::new()
-        .add_plugins((DefaultPlugins, ImageFontPlugin))
-        .init_collection::<DemoAssets>()
-        .add_systems(Startup, spawn_text)
+    let mut app = App::new();
+    app.add_plugins((DefaultPlugins, ImageFontPlugin));
+    app.world_mut().init_collection::<DemoAssets>();
+    app.add_systems(Startup, spawn_text)
         .insert_resource(ClearColor(Color::srgb(0.2, 0.2, 0.2)))
         .run();
 }

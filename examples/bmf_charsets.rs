@@ -12,19 +12,21 @@
 use bevy::color::palettes::tailwind;
 use bevy::prelude::*;
 use bevy_asset_loader::asset_collection::AssetCollection;
-use bevy_asset_loader::prelude::AssetCollectionApp as _;
+use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 use bevy_image_font::atlas_sprites::ImageFontSpriteText;
 use bevy_image_font::rendered::ImageFontPreRenderedText;
 use bevy_image_font::{ImageFont, ImageFontPlugin, ImageFontText};
 
 fn main() {
-    App::new()
-        .add_plugins((
-            DefaultPlugins.set(ImagePlugin::default_nearest()),
-            ImageFontPlugin,
-        ))
-        .init_collection::<Cp437Assets>()
-        .add_systems(Startup, setup)
+    let mut app = App::new();
+    app.add_plugins((
+        DefaultPlugins.set(ImagePlugin::default_nearest()),
+        ImageFontPlugin,
+    ));
+    // `App::init_collection` drops the handles of untyped loads it starts,
+    // which can cancel the font's load and leave it loading forever.
+    app.world_mut().init_collection::<Cp437Assets>();
+    app.add_systems(Startup, setup)
         .insert_resource(ClearColor(Color::srgb(0.1, 0.1, 0.3)))
         .run();
 }

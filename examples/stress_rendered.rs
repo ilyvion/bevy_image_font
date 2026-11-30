@@ -35,7 +35,7 @@ use std::env;
 use bevy::diagnostic::{FrameTimeDiagnosticsPlugin, LogDiagnosticsPlugin};
 use bevy::prelude::*;
 use bevy::window::PresentMode;
-use bevy_asset_loader::prelude::AssetCollectionApp as _;
+use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 use bevy_image_font::rendered::ImageFontPreRenderedText;
 use bevy_image_font::{ImageFontPlugin, ImageFontText};
 
@@ -112,19 +112,19 @@ fn main() {
         ImageFontPlugin,
         FrameTimeDiagnosticsPlugin::default(),
         LogDiagnosticsPlugin::default(),
-    ))
-    .init_collection::<DemoAssets>()
-    .insert_resource(TextCount(text_count))
-    .insert_resource(ImageEventCounts {
-        timer: Timer::new(Duration::from_secs(1), TimerMode::Repeating),
-        added: 0,
-        modified: 0,
-        removed: 0,
-    })
-    .insert_resource(ClearColor(Color::srgb(0.2, 0.2, 0.2)))
-    .add_systems(Startup, spawn_texts)
-    .add_systems(Update, (update_counters, report_image_events))
-    .run();
+    ));
+    app.world_mut().init_collection::<DemoAssets>();
+    app.insert_resource(TextCount(text_count))
+        .insert_resource(ImageEventCounts {
+            timer: Timer::new(Duration::from_secs(1), TimerMode::Repeating),
+            added: 0,
+            modified: 0,
+            removed: 0,
+        })
+        .insert_resource(ClearColor(Color::srgb(0.2, 0.2, 0.2)))
+        .add_systems(Startup, spawn_texts)
+        .add_systems(Update, (update_counters, report_image_events))
+        .run();
 }
 
 /// Spawns the camera, zoomed out to fit the whole grid, and the counter texts.
