@@ -32,6 +32,7 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::image::TextureFormatPixelInfo as _;
 use bevy::log::LogPlugin;
 use bevy::prelude::*;
+use bevy::render::pipelined_rendering::PipelinedRenderingPlugin;
 use bevy::render::render_asset::RenderAssets;
 use bevy::render::render_resource::{
     Buffer, BufferDescriptor, BufferUsages, CommandEncoderDescriptor, Extent3d, MapMode, PollType,
@@ -54,9 +55,9 @@ use oxipng::Options;
 use crate::visual_acceptance_testing::{SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH, TestAssets};
 
 // To communicate between the main world and the render world we need a channel.
-// Since the main world and render world run in parallel, there will always be a
-// frame of latency between the data sent from the render world and the data
-// received in the main world
+// Since the render world runs after the main world in each frame, there will
+// always be a frame of latency between the data sent from the render world and
+// the data received in the main world
 //
 // frame n => render world sends data through the channel at the end of the
 // frame frame n + 1 => main world receives the data
@@ -108,6 +109,12 @@ fn setup_scene_controller(app: &mut App, category: String, image_name: String) {
 /// on each draw. This makes scenes with thousands of distinct sprite images,
 /// like the pre-rendered text tests, take seconds per frame, while scenes that
 /// share a few atlas images render faster with them.
+///
+/// Pipelined rendering is disabled so the render world is dropped on the
+/// test's thread. With it, a panic before the first extract leaves the render
+/// thread to drop the GPU device while the process exits, which hangs the
+/// process for about 30 s and then corrupts its heap
+/// (<https://github.com/bevyengine/bevy/issues/26723>).
 fn setup_plugins(app: &mut App, bindless: bool) {
     let disabled_features = (!bindless).then_some(WgpuFeatures::TEXTURE_BINDING_ARRAY);
 
@@ -130,6 +137,7 @@ fn setup_plugins(app: &mut App, bindless: bool) {
                 ..default()
             })
             .disable::<WinitPlugin>()
+            .disable::<PipelinedRenderingPlugin>()
             .disable::<LogPlugin>(),
     )
     .add_plugins(ImageFontPlugin);
@@ -1136,6 +1144,54 @@ mod tests {
                 "an untyped load of {path} was started"
             );
         }
+    }
+
+    /// Set in the child process of
+    /// `a_visual_test_panicking_in_its_first_frame_exits_promptly`.
+    const FIRST_FRAME_PANIC_CHILD: &str = "BEVY_IMAGE_FONT_FIRST_FRAME_PANIC_CHILD";
+    const FIRST_FRAME_PANIC_MESSAGE: &str = "panic in the first frame";
+
+    #[test]
+    #[cfg_attr(ci, ignore = "Does not work when headless")]
+    fn a_visual_test_panicking_in_its_first_frame_exits_promptly() {
+        use std::env;
+
+        if env::var_os(FIRST_FRAME_PANIC_CHILD).is_some() {
+            prepare_app("rendered", "first_frame_panic", || -> () {
+                panic!("{FIRST_FRAME_PANIC_MESSAGE}")
+            });
+            return;
+        }
+
+        let start = Instant::now();
+        let output = Command::new(env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "setup::tests::a_visual_test_panicking_in_its_first_frame_exits_promptly",
+                "--nocapture",
+            ])
+            .env(FIRST_FRAME_PANIC_CHILD, "1")
+            .output()
+            .unwrap();
+        let elapsed = start.elapsed();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+
+        assert!(
+            stderr.contains(FIRST_FRAME_PANIC_MESSAGE),
+            "the child didn't panic in its first frame:\n{stderr}"
+        );
+        // libtest exits with 101 when a test fails; a crash ends the process
+        // with a signal instead.
+        assert_eq!(
+            output.status.code(),
+            Some(101),
+            "the child didn't exit as a failed test: {}\n{stderr}",
+            output.status
+        );
+        assert!(
+            elapsed < Duration::from_secs(20),
+            "the child took {elapsed:?} to exit"
+        );
     }
 
     #[test]
