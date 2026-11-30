@@ -133,6 +133,21 @@ fn a_line_keeps_its_first_character_when_it_is_wider_than_the_max_width() {
 }
 
 #[test]
+fn a_line_keeps_its_first_drawn_character_after_undrawn_characters() {
+    // `U+200F` RLM is never drawn, and the font has no glyph for `é` and no
+    // fallback character.
+    assert_eq!(wrapped_lines("\u{200F}ab", 1.0), ["a", "b"]);
+    assert_eq!(wrapped_lines("éab", 1.0), ["a", "b"]);
+}
+
+#[test]
+fn whitespace_after_undrawn_characters_at_the_start_of_a_line_is_not_a_wrap() {
+    assert_eq!(wrapped_lines(" abc", characters(2)), [" a", "bc"]);
+    assert_eq!(wrapped_lines("\u{200F} abc", characters(2)), [" a", "bc"]);
+    assert_eq!(wrapped_lines("é abc", characters(2)), [" a", "bc"]);
+}
+
+#[test]
 fn characters_the_font_has_no_glyph_for_take_up_no_width() {
     assert_eq!(wrapped_lines("aé\u{1F600}a b", characters(4)), ["aa b"]);
 }

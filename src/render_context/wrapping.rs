@@ -131,7 +131,9 @@ impl<'assets> RenderContext<'assets> {
                 }
             }
             width.push(filtered_character);
-            has_word = true;
+            // Only drawn characters make a word, so a line is never broken off
+            // after nothing but undrawn characters.
+            has_word |= filtered_character.is_some();
         }
 
         (text.len(), None)
