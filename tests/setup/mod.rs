@@ -38,10 +38,15 @@ use bevy::render::render_resource::{
     Buffer, BufferDescriptor, BufferUsages, CommandEncoderDescriptor, Extent3d, MapMode, PollType,
     TexelCopyBufferInfo, TexelCopyBufferLayout, TextureFormat, TextureUsages,
 };
-use bevy::render::renderer::{RenderContext, RenderDevice, RenderGraph, RenderQueue};
-use bevy::render::settings::{RenderCreation, WgpuFeatures, WgpuSettings};
+use bevy::render::renderer::{
+    RenderAdapterInfo, RenderContext, RenderDevice, RenderGraph, RenderQueue,
+};
+use bevy::render::settings::{Backends, RenderCreation, WgpuFeatures, WgpuSettings};
 use bevy::render::texture::GpuImage;
 use bevy::render::{Extract, Render, RenderApp, RenderPlugin, RenderSystems};
+use bevy::sprite::Anchor;
+#[cfg(feature = "ui")]
+use bevy::ui::{ComputedNode, UiGlobalTransform, widget::ImageNode};
 use bevy::window::ExitCondition;
 use bevy::winit::WinitPlugin;
 use bevy_asset_loader::asset_collection::AssetCollectionWorld as _;
@@ -110,6 +115,10 @@ fn setup_scene_controller(app: &mut App, category: String, image_name: String) {
 /// like the pre-rendered text tests, take seconds per frame, while scenes that
 /// share a few atlas images render faster with them.
 ///
+/// The scene is rendered by the reference renderer, lavapipe (see
+/// [`REFERENCE_ADAPTER`]), so the accepted images match on any machine that
+/// has it.
+///
 /// Pipelined rendering is disabled so the render world is dropped on the
 /// test's thread. With it, a panic before the first extract leaves the render
 /// thread to drop the GPU device while the process exits, which hangs the
@@ -124,6 +133,8 @@ fn setup_plugins(app: &mut App, bindless: bool) {
             .set(RenderPlugin {
                 render_creation: RenderCreation::Automatic(Box::new(WgpuSettings {
                     disabled_features,
+                    backends: Some(Backends::VULKAN),
+                    adapter_name: Some(REFERENCE_ADAPTER.to_owned()),
                     ..default()
                 })),
                 // With asynchronous compilation, frames captured before the pipelines are
@@ -141,6 +152,22 @@ fn setup_plugins(app: &mut App, bindless: bool) {
             .disable::<LogPlugin>(),
     )
     .add_plugins(ImageFontPlugin);
+}
+
+/// The name of the reference renderer's adapter: lavapipe, Mesa's Vulkan
+/// driver that renders on the CPU, so its output doesn't depend on the GPU.
+const REFERENCE_ADAPTER: &str = "llvmpipe";
+
+/// Panics unless the adapter named `name`, with the driver `driver_info`, is
+/// the reference renderer. Without it, Bevy falls back to another adapter,
+/// whose output may differ from the accepted images.
+fn expect_reference_adapter(name: &str, driver_info: &str) {
+    assert!(
+        name.contains(REFERENCE_ADAPTER),
+        "The visual tests render with lavapipe, Mesa's CPU Vulkan driver, but it wasn't found, \
+         so they would render with {name} ({driver_info}). Install it: the package is \
+         mesa-vulkan-drivers on Fedora, Debian and Ubuntu.",
+    );
 }
 
 /// Inserts `TestAssets` and loads the assets in a loading state.
@@ -234,7 +261,10 @@ fn setup(
     mut images: ResMut<Assets<Image>>,
     mut scene_controller: ResMut<SceneController>,
     render_device: Res<RenderDevice>,
+    adapter: Res<RenderAdapterInfo>,
 ) {
+    expect_reference_adapter(&adapter.name, &adapter.driver_info);
+
     let render_target = setup_render_target(
         &mut commands,
         &mut images,
@@ -327,8 +357,103 @@ pub(crate) struct CaptureFramePlugin;
 impl Plugin for CaptureFramePlugin {
     fn build(&self, app: &mut App) {
         info!("Adding CaptureFramePlugin");
-        app.add_systems(PostUpdate, (update, fail_when_stuck).chain());
+        app.add_systems(PostUpdate, (update, fail_when_stuck).chain())
+            .add_systems(Last, expect_quads_on_pixel_grid);
     }
+}
+
+/// Panics, once the scene is rendered, if any of its sprites or image nodes
+/// doesn't map its texels onto whole pixels (see [`quad_misalignment`]).
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "systems take their parameters by value"
+)]
+fn expect_quads_on_pixel_grid(
+    scene_controller: Res<SceneController>,
+    images: Res<Assets<Image>>,
+    atlas_layouts: Res<Assets<TextureAtlasLayout>>,
+    sprites: Query<(Entity, &Sprite, &GlobalTransform, Option<&Anchor>)>,
+    #[cfg(feature = "ui")] image_nodes: Query<(
+        Entity,
+        &ImageNode,
+        &ComputedNode,
+        &UiGlobalTransform,
+    )>,
+) {
+    if !matches!(scene_controller.state, SceneState::Render) {
+        return;
+    }
+
+    // The size of the part of `image` that is drawn, in texels.
+    let texel_size =
+        |image: &Handle<Image>, atlas: Option<&TextureAtlas>, rect: Option<Rect>| match (
+            rect, atlas,
+        ) {
+            (Some(rect), _) => Some(rect.size()),
+            (None, Some(atlas)) => atlas
+                .texture_rect(&atlas_layouts)
+                .map(|rect| rect.size().as_vec2()),
+            (None, None) => images.get(image).map(Image::size_f32),
+        };
+
+    let mut misaligned = Vec::new();
+    for (entity, sprite, transform, anchor) in &sprites {
+        let Some(texels) = texel_size(&sprite.image, sprite.texture_atlas.as_ref(), sprite.rect)
+        else {
+            continue;
+        };
+        let size = sprite.custom_size.unwrap_or(texels) * transform.scale().truncate().abs();
+        let anchor = anchor.copied().unwrap_or_default().as_vec();
+        let corner = transform.translation().truncate() - (anchor + 0.5) * size;
+        if let Some(problem) = quad_misalignment(texels, size, corner) {
+            misaligned.push(format!("sprite {entity}: {problem}"));
+        }
+    }
+    #[cfg(feature = "ui")]
+    for (entity, image_node, node, transform) in &image_nodes {
+        let Some(texels) = texel_size(
+            &image_node.image,
+            image_node.texture_atlas.as_ref(),
+            image_node.rect,
+        ) else {
+            continue;
+        };
+        let corner = transform.translation - node.size / 2.;
+        if let Some(problem) = quad_misalignment(texels, node.size, corner) {
+            misaligned.push(format!("image node {entity}: {problem}"));
+        }
+    }
+
+    assert!(
+        misaligned.is_empty(),
+        "Visual test `{}/{}` draws {} quads whose texels don't land on whole pixels. Where they \
+         don't, pixels sample exactly between two texels, and which one they get depends on the \
+         renderer. Draw them at whole-number scales of their font's height.\n{}",
+        scene_controller.test_category,
+        scene_controller.test_name,
+        misaligned.len(),
+        misaligned.join("\n"),
+    );
+}
+
+/// Why a quad of `texels` texels, drawn `size` pixels large with a corner at
+/// `corner`, doesn't map each texel onto a square of whole pixels, or `None` if
+/// it does.
+fn quad_misalignment(texels: Vec2, size: Vec2, corner: Vec2) -> Option<String> {
+    /// How far from a whole number a value may be and still count as one.
+    const TOLERANCE: f32 = 1e-3;
+    let is_whole = |value: Vec2| (value - value.round()).abs().max_element() < TOLERANCE;
+
+    let scale = size / texels;
+    if !is_whole(scale) || scale.min_element() < 1. {
+        return Some(format!(
+            "{texels} texels drawn at {size} pixels, a scale of {scale}"
+        ));
+    }
+    if !is_whole(corner) {
+        return Some(format!("a corner at {corner}, between pixels"));
+    }
+    None
 }
 
 /// Panics with the scene's state, the asset loading state and each font's
@@ -1191,6 +1316,44 @@ mod tests {
         assert!(
             elapsed < Duration::from_secs(20),
             "the child took {elapsed:?} to exit"
+        );
+    }
+
+    #[test]
+    fn quads_scaled_by_whole_numbers_at_whole_pixels_are_aligned() {
+        assert_eq!(
+            quad_misalignment(
+                Vec2::new(5., 12.),
+                Vec2::new(10., 36.),
+                Vec2::new(-960., 3.)
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn quads_scaled_by_fractions_are_misaligned() {
+        // A 36-pixel font drawn 90 pixels high.
+        assert!(quad_misalignment(Vec2::new(20., 36.), Vec2::new(50., 90.), Vec2::ZERO).is_some());
+        // A quad drawn smaller than its texels.
+        assert!(quad_misalignment(Vec2::new(10., 10.), Vec2::new(5., 5.), Vec2::ZERO).is_some());
+    }
+
+    #[test]
+    fn quads_between_pixels_are_misaligned() {
+        assert!(
+            quad_misalignment(Vec2::new(5., 12.), Vec2::new(5., 12.), Vec2::new(0.5, 0.)).is_some()
+        );
+    }
+
+    #[test]
+    fn only_lavapipe_is_the_reference_adapter() {
+        use std::panic::catch_unwind;
+
+        expect_reference_adapter("llvmpipe (LLVM 22.1.8, 256 bits)", "Mesa 26.2.7");
+        assert!(
+            catch_unwind(|| expect_reference_adapter("NVIDIA GeForce RTX 2080", "620.70.06"))
+                .is_err()
         );
     }
 

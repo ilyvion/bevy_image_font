@@ -686,7 +686,7 @@ fn setup_outline_colors(commands: Commands, assets: Res<TestAssets>, renderer: R
                 Style::top_left()
                     .color(tailwind::GREEN_300)
                     .outline_color(tailwind::VIOLET_700),
-                Some(90.),
+                Some(72.),
             ),
         ],
     );
