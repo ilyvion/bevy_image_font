@@ -288,12 +288,6 @@ jobs:
               env:
                   RUSTDOCFLAGS: --cfg docsrs
 
-            - name: Finalize documentation
-              run: |
-                  CRATE_NAME=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]' | cut -f2 -d"/")
-                  echo "<meta http-equiv=\"refresh\" content=\"0; url=${CRATE_NAME/-/_}\">" > target/doc/index.html
-                  touch target/doc/.nojekyll
-
             - name: Install Trunk
               uses: taiki-e/install-action@v2
               with:
@@ -312,10 +306,15 @@ jobs:
               working-directory: example_runner
               run: node screenshots.mjs
 
-            - name: Add the web examples to the documentation
-              run: mv example_runner/dist target/doc/examples
+            - name: Assemble the site
+              run: |
+                  cp -r target/doc site
+                  cp -r example_runner/dist site/examples
+                  CRATE_NAME=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]' | cut -f2 -d"/")
+                  echo "<meta http-equiv=\"refresh\" content=\"0; url=${CRATE_NAME/-/_}\">" > site/index.html
+                  touch site/.nojekyll
 
             - name: Deploy
               uses: JamesIves/github-pages-deploy-action@v4
               with:
-                  folder: target/doc
+                  folder: site
