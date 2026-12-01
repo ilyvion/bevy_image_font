@@ -18,7 +18,7 @@ macro_rules! test_case {
     ($category:ident, $name:ident) => {
         paste::paste! {
             #[test]
-            #[cfg_attr(ci, ignore = "Does not work when headless")]
+            #[cfg_attr(tarpaulin, ignore = "The coverage is measured without the visual tests")]
             fn [< $category _ $name >]() {
                 $crate::setup::prepare_app(
                     stringify!($category),
@@ -31,7 +31,7 @@ macro_rules! test_case {
     ($category:ident, $name:ident:$custom_name:ident:$val:expr_2021) => {
         paste::paste! {
             #[test]
-            #[cfg_attr(ci, ignore = "Does not work when headless")]
+            #[cfg_attr(tarpaulin, ignore = "The coverage is measured without the visual tests")]
             fn [< $category _ $name >]() {
                 use bevy_ecs::system::IntoSystem;
                 $crate::setup::prepare_app(

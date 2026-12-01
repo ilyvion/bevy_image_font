@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Measures test coverage with the tarpaulin Docker image the CI coverage job
-# uses, with the CI job's tarpaulin arguments and `--cfg ci`, which ignores the
-# visual tests because the container has no GPU. Tarpaulin runs every
+# uses, with the CI job's tarpaulin arguments. Tarpaulin builds with
+# `--cfg tarpaulin`, which ignores the visual tests. It runs every
 # configuration in .tarpaulin.toml and merges them into one report.
 #
 # Usage: ./coverage.sh [extra tarpaulin arguments...]
@@ -29,7 +29,6 @@ docker run --rm \
     --volume "$volume_prefix-rustup:/usr/local/rustup" \
     --workdir /volume \
     --env CARGO_TARGET_DIR=/volume/target/tarpaulin \
-    --env RUSTFLAGS="--cfg ci" \
     --env HOST_UID="$(id -u)" \
     --env HOST_GID="$(id -g)" \
     "$image" \

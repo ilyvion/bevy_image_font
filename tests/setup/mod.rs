@@ -1437,7 +1437,10 @@ mod tests {
     const FIRST_FRAME_PANIC_MESSAGE: &str = "panic in the first frame";
 
     #[test]
-    #[cfg_attr(ci, ignore = "Does not work when headless")]
+    #[cfg_attr(
+        tarpaulin,
+        ignore = "The coverage is measured without the visual tests"
+    )]
     fn a_visual_test_panicking_in_its_first_frame_exits_promptly() {
         use std::env;
 

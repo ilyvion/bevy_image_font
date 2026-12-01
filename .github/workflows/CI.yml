@@ -14,14 +14,16 @@ on:
 
 env:
     CARGO_TERM_COLOR: always
-    RUSTFLAGS: "--cfg ci"
+    # The tests that render with lavapipe, as a nextest filterset. The Visual
+    # tests job runs them; the Test job runs the rest.
+    VISUAL_TESTS: "binary(visual) & (not test(/^setup::/) | test(=setup::tests::a_visual_test_panicking_in_its_first_frame_exits_promptly))"
 
 jobs:
     check:
         name: Check
         runs-on: ubuntu-latest
         env:
-            RUSTFLAGS: "-Dwarnings --cfg ci"
+            RUSTFLAGS: "-Dwarnings"
             RUST_BACKTRACE: 1
         steps:
             - uses: actions/checkout@v7
@@ -110,13 +112,13 @@ jobs:
 
             - name: Cargo test
               id: tests
-              run: cargo nextest run --all-features --workspace
+              run: cargo nextest run --all-features --workspace -E "not (${{ env.VISUAL_TESTS }})"
               # XXX: Broken due to running out of disk space on GitHub CI
               #run: cargo hack --feature-powerset --keep-going nextest run --no-fail-fast --workspace --exclude-features default
 
             - name: Cargo test (default features)
               if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
-              run: cargo nextest run --workspace
+              run: cargo nextest run --workspace -E "not (${{ env.VISUAL_TESTS }})"
 
             - name: Cargo doctests
               if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
@@ -143,6 +145,54 @@ jobs:
             #       tests: "tests.json"
             #       token: ${{ secrets.GITHUB_TOKEN }}
             #       name: cargo-test-annotations (${{ matrix.os }}, ${{ matrix.toolchain }})
+
+    visual:
+        name: Visual tests
+        runs-on: ubuntu-latest
+        env:
+            RUST_BACKTRACE: 1
+        needs: check
+        steps:
+            - name: Checkout source code
+              uses: actions/checkout@v7
+
+            - name: Install nightly toolchain
+              uses: dtolnay/rust-toolchain@nightly
+
+            - name: Install lavapipe
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install --yes mesa-vulkan-drivers libvulkan1
+                  dpkg-query --show mesa-vulkan-drivers
+
+            - name: Cache the Cargo build files
+              uses: Swatinem/rust-cache@v2
+              with:
+                  shared-key: visual
+                  save-if: ${{ github.event_name != 'pull_request' }}
+
+            - name: Install cargo-nextest
+              uses: taiki-e/install-action@v2
+              with:
+                  tool: cargo-nextest
+
+            - name: Visual tests
+              id: tests
+              run: cargo nextest run --all-features --no-fail-fast -E "${{ env.VISUAL_TESTS }}"
+
+            - name: Visual tests (default features)
+              if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+              run: cargo nextest run --no-fail-fast -E "${{ env.VISUAL_TESTS }}"
+
+            - name: Upload the images of failing tests
+              if: failure()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: visual-test-failures
+                  path: |
+                      tests/images/**/*.new.png
+                      tests/images/**/*.diff.png
+                  if-no-files-found: ignore
 
     style:
         name: Check Style
@@ -184,7 +234,7 @@ jobs:
     coverage:
         name: Report coverage
         runs-on: ubuntu-latest
-        needs: [style, docs, test]
+        needs: [style, docs, test, visual]
         if: github.event_name != 'pull_request'
         container:
             image: xd009642/tarpaulin:develop-nightly
