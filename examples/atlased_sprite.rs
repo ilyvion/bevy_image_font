@@ -20,14 +20,16 @@ use bevy_gizmos::config::GizmoConfigStore;
 use bevy_image_font::atlas_sprites::ImageFontSpriteText;
 use bevy_image_font::{ImageFontPlugin, ImageFontText, LetterSpacing};
 
-use crate::common::{DemoAssets, FONT_WIDTH, RAINBOW, TEXT};
+use crate::common::{DemoAssets, FONT_WIDTH, RAINBOW, TEXT, asset_plugin};
 
 mod common;
 
-fn main() {
+pub(crate) fn main() {
     let mut app = App::new();
     app.add_plugins((
-        DefaultPlugins.set(ImagePlugin::default_nearest()),
+        DefaultPlugins
+            .set(ImagePlugin::default_nearest())
+            .set(asset_plugin()),
         ImageFontPlugin,
     ));
     app.world_mut().init_collection::<DemoAssets>();

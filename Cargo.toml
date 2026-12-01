@@ -222,7 +222,21 @@ required-features = ["rendered"]
 [profile.dev.package."*"]
 debug = false
 
-[lints.rust]
+# The profile the web examples (`example_runner`) are built with, optimized for
+# a small download.
+[profile.web]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+
+[lints]
+workspace = true
+
+[workspace]
+members = ["example_runner"]
+
+[workspace.lints.rust]
 absolute_paths_not_starting_with_crate = "warn"
 ambiguous_negative_literals = "warn"
 deprecated_safe_2024 = "warn"
@@ -273,7 +287,7 @@ unused_qualifications = "warn"
 #unused_results = "warn"
 variant_size_differences = "warn"
 
-[lints.clippy]
+[workspace.lints.clippy]
 suspicious = { level = "warn", priority = -1 }
 complexity = { level = "warn", priority = -1 }
 perf = { level = "warn", priority = -1 }

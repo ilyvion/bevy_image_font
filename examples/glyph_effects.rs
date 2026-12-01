@@ -30,14 +30,16 @@ use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 use bevy_image_font::atlas_sprites::{ImageFontGlyph, ImageFontGlyphOutline, ImageFontSpriteText};
 use bevy_image_font::{ImageFontPlugin, ImageFontSystems, ImageFontText, TextJustify};
 
-use crate::common::{DemoAssets, PANGRAMS, RAINBOW, TEXT};
+use crate::common::{DemoAssets, PANGRAMS, RAINBOW, TEXT, asset_plugin};
 
 mod common;
 
-fn main() {
+pub(crate) fn main() {
     let mut app = App::new();
     app.add_plugins((
-        DefaultPlugins.set(ImagePlugin::default_nearest()),
+        DefaultPlugins
+            .set(ImagePlugin::default_nearest())
+            .set(asset_plugin()),
         ImageFontPlugin,
     ));
     app.world_mut().init_collection::<DemoAssets>();

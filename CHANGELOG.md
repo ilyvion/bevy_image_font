@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The examples run in your browser: the [example gallery](https://ilyvion.github.io/bevy_image_font/examples/) lets you switch between them and links to each one directly, and the README shows a screenshot of each example that opens it there.
+
 ## [0.14.0] - 2026-12-01
 
 ### Added

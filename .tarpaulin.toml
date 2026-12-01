@@ -4,10 +4,14 @@
 [all_features]
 all-features = true
 workspace = true
+# The example runner is made of the examples, whose coverage isn't measured.
+exclude = ["example_runner"]
 timeout = "120s"
 engine = "Llvm"
 
 [default_features]
 workspace = true
+# The example runner is made of the examples, whose coverage isn't measured.
+exclude = ["example_runner"]
 timeout = "120s"
 engine = "Llvm"

@@ -9,6 +9,7 @@
 //!
 //! The text is drawn twice, as sprite text and as pre-rendered text.
 
+use bevy::asset::AssetMetaCheck;
 use bevy::color::palettes::tailwind;
 use bevy::prelude::*;
 use bevy_asset_loader::asset_collection::AssetCollection;
@@ -17,10 +18,16 @@ use bevy_image_font::atlas_sprites::ImageFontSpriteText;
 use bevy_image_font::rendered::ImageFontPreRenderedText;
 use bevy_image_font::{ImageFont, ImageFontPlugin, ImageFontText};
 
-fn main() {
+pub(crate) fn main() {
     let mut app = App::new();
     app.add_plugins((
-        DefaultPlugins.set(ImagePlugin::default_nearest()),
+        DefaultPlugins
+            .set(ImagePlugin::default_nearest())
+            // The example's assets have no `.meta` files to look for.
+            .set(AssetPlugin {
+                meta_check: AssetMetaCheck::Never,
+                ..default()
+            }),
         ImageFontPlugin,
     ));
     // `App::init_collection` drops the handles of untyped loads it starts,

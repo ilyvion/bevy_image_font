@@ -20,7 +20,7 @@ use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 use bevy_image_font::atlas_sprites::ImageFontSpriteText;
 use bevy_image_font::{ImageFontPlugin, ImageFontText, TextJustify};
 
-use crate::common::{BMF_ARABIC_LINE_HEIGHT, BMF_LINE_HEIGHT, DemoAssets, is_arabic};
+use crate::common::{BMF_ARABIC_LINE_HEIGHT, BMF_LINE_HEIGHT, DemoAssets, asset_plugin, is_arabic};
 
 mod common;
 
@@ -40,10 +40,12 @@ const TEXTS: &[&str] = &[
 /// The height the texts are drawn at.
 const FONT_HEIGHT: f32 = 24.0;
 
-fn main() {
+pub(crate) fn main() {
     let mut app = App::new();
     app.add_plugins((
-        DefaultPlugins.set(ImagePlugin::default_nearest()),
+        DefaultPlugins
+            .set(ImagePlugin::default_nearest())
+            .set(asset_plugin()),
         ImageFontPlugin,
     ));
     app.world_mut().init_collection::<DemoAssets>();

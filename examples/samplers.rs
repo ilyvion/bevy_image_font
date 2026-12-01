@@ -18,13 +18,13 @@ use bevy_image_font::atlas_sprites::ImageFontSpriteText;
 use bevy_image_font::rendered::ImageFontPreRenderedText;
 use bevy_image_font::{ImageFont, ImageFontPlugin, ImageFontText};
 
-use crate::common::{DemoAssets, TEXT};
+use crate::common::{DemoAssets, TEXT, asset_plugin};
 
 mod common;
 
-fn main() {
+pub(crate) fn main() {
     let mut app = App::new();
-    app.add_plugins((DefaultPlugins, ImageFontPlugin));
+    app.add_plugins((DefaultPlugins.set(asset_plugin()), ImageFontPlugin));
     app.world_mut().init_collection::<DemoAssets>();
     app.init_resource::<Sampler>()
         .add_systems(Startup, setup)

@@ -1,0 +1,352 @@
+:root {
+    color-scheme: dark;
+    --background: #15161a;
+    --surface: #1e2025;
+    --surface-hover: #262930;
+    --border: #2d3038;
+    --text: #e8e8ea;
+    --muted: #9ba0aa;
+    --accent: #f0b44c;
+    --radius: 10px;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    background: var(--background);
+    color: var(--text);
+    font:
+        16px/1.5 system-ui,
+        -apple-system,
+        "Segoe UI",
+        sans-serif;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+a {
+    color: inherit;
+}
+
+code,
+kbd {
+    font-family: var(--mono);
+    font-size: 0.9em;
+}
+
+/* Header */
+
+.site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.brand {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    text-decoration: none;
+}
+
+.brand-name {
+    font-family: var(--mono);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.brand-section {
+    color: var(--muted);
+}
+
+.site-header nav {
+    display: flex;
+    gap: 1.25rem;
+}
+
+.site-header nav a {
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.site-header nav a:hover {
+    color: var(--text);
+}
+
+/* Thumbnails */
+
+.thumbnail {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: calc(var(--radius) - 4px);
+    background: #333;
+}
+
+/* Overview */
+
+#overview {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 3rem;
+}
+
+.intro {
+    margin: 0 0 1.5rem;
+    color: var(--muted);
+    font-size: 1.1rem;
+}
+
+.notice {
+    padding: 0.75rem 1rem;
+    border: 1px solid #6b4a1a;
+    border-radius: var(--radius);
+    background: #2a2013;
+}
+
+.example-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.example-grid a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    height: 100%;
+    padding: 0.6rem 0.6rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    text-decoration: none;
+    transition:
+        border-color 0.15s,
+        background 0.15s,
+        transform 0.15s;
+}
+
+.example-grid a:hover,
+.example-grid a:focus-visible {
+    border-color: var(--accent);
+    background: var(--surface-hover);
+    transform: translateY(-2px);
+}
+
+.example-grid .title {
+    padding: 0.25rem 0.4rem 0;
+    font-weight: 600;
+}
+
+.example-grid .description {
+    padding: 0 0.4rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+/* Viewer */
+
+.viewer {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 250px minmax(0, 1fr);
+    min-height: 0;
+}
+
+.sidebar {
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+    padding: 1rem;
+    border-right: 1px solid var(--border);
+}
+
+.all-examples {
+    display: block;
+    margin-bottom: 0.75rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+
+.all-examples::before {
+    content: "← ";
+}
+
+.all-examples:hover {
+    color: var(--text);
+}
+
+.example-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.example-list a {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.35rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    font-size: 0.92rem;
+    text-decoration: none;
+}
+
+.example-list a:hover {
+    background: var(--surface-hover);
+}
+
+.example-list a[aria-current="page"] {
+    border-color: var(--accent);
+    background: var(--surface);
+}
+
+.stage {
+    padding: 1.5rem;
+}
+
+.stage-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    max-width: 1280px;
+    margin-bottom: 1rem;
+}
+
+.stage-header h1 {
+    margin: 0 0 0.25rem;
+    font-size: 1.5rem;
+}
+
+.stage-header p {
+    max-width: 70ch;
+    margin: 0;
+    color: var(--muted);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.button {
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button:hover {
+    border-color: var(--accent);
+}
+
+.frame {
+    max-width: 1280px;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #333;
+}
+
+.frame iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.controls {
+    max-width: 1280px;
+    margin-top: 1rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.controls .hint {
+    margin: 0 0 0.5rem;
+}
+
+#example-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--text);
+}
+
+kbd {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--surface);
+}
+
+@media (max-width: 900px) {
+    .viewer {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sidebar {
+        position: static;
+        max-height: none;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .example-list {
+        flex-direction: row;
+        overflow-x: auto;
+    }
+
+    .example-list a {
+        grid-template-columns: 1fr;
+        width: 140px;
+        font-size: 0.85rem;
+    }
+
+    .stage {
+        padding: 1rem;
+    }
+}

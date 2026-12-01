@@ -32,14 +32,16 @@ use bevy_image_font::atlas_sprites::ImageFontSpriteText;
 use bevy_image_font::rendered::ImageFontPreRenderedText;
 use bevy_image_font::{ImageFont, ImageFontPlugin, ImageFontText, TextJustify};
 
-use crate::common::{BMF_ARABIC_LINE_HEIGHT, BMF_LINE_HEIGHT, DemoAssets, RAINBOW};
+use crate::common::{BMF_ARABIC_LINE_HEIGHT, BMF_LINE_HEIGHT, DemoAssets, RAINBOW, asset_plugin};
 
 mod common;
 
-fn main() {
+pub(crate) fn main() {
     let mut app = App::new();
     app.add_plugins((
-        DefaultPlugins.set(ImagePlugin::default_nearest()),
+        DefaultPlugins
+            .set(ImagePlugin::default_nearest())
+            .set(asset_plugin()),
         ImageFontPlugin,
     ));
     app.world_mut().init_collection::<DemoAssets>();

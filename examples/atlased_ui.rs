@@ -18,7 +18,7 @@ use bevy_asset_loader::prelude::AssetCollectionWorld as _;
 use bevy_image_font::atlas_sprites::{ImageFontGlyph, ImageFontUiText};
 use bevy_image_font::{ImageFontPlugin, ImageFontSystems, ImageFontText, TextJustify};
 
-use crate::common::{DemoAssets, TEXT};
+use crate::common::{DemoAssets, TEXT, asset_plugin};
 
 mod common;
 
@@ -28,10 +28,12 @@ mod common;
 #[derive(Default, Debug, Resource)]
 struct VowsJudged(u32);
 
-fn main() {
+pub(crate) fn main() {
     let mut app = App::new();
     app.add_plugins((
-        DefaultPlugins.set(ImagePlugin::default_nearest()),
+        DefaultPlugins
+            .set(ImagePlugin::default_nearest())
+            .set(asset_plugin()),
         ImageFontPlugin,
     ));
     app.world_mut().init_collection::<DemoAssets>();

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>bevy_image_font examples</title>
+        <meta name="description" content="The bevy_image_font examples, running in your browser." />
+        <link rel="stylesheet" href="gallery.css" />
+        <script type="module" src="gallery.js"></script>
+    </head>
+    <body>
+        <header class="site-header">
+            <a class="brand" href="./">
+                <span class="brand-name">bevy_image_font</span>
+                <span class="brand-section">examples</span>
+            </a>
+            <nav>
+                <a href="../bevy_image_font/">Documentation</a>
+                <a href="https://crates.io/crates/bevy_image_font">crates.io</a>
+                <a href="https://github.com/ilyvion/bevy_image_font">GitHub</a>
+            </nav>
+        </header>
+
+        <main id="overview" hidden>
+            <p class="intro">
+                Every example of <code>bevy_image_font</code>, built for the web and running in your
+                browser. Pick one to run it.
+            </p>
+            <p id="unknown-example" class="notice" hidden></p>
+            <ul id="example-grid" class="example-grid"></ul>
+        </main>
+
+        <div id="viewer" class="viewer" hidden>
+            <nav class="sidebar" aria-label="Examples">
+                <a class="all-examples" href="./">All examples</a>
+                <ul id="example-list" class="example-list"></ul>
+            </nav>
+            <main class="stage">
+                <div class="stage-header">
+                    <div>
+                        <h1 id="example-title"></h1>
+                        <p id="example-description"></p>
+                    </div>
+                    <div class="actions">
+                        <a id="example-source" class="button" target="_blank">Source</a>
+                        <a id="example-alone" class="button" target="_blank">Open in a new tab</a>
+                        <button id="example-fullscreen" class="button">Fullscreen</button>
+                    </div>
+                </div>
+                <div class="frame">
+                    <iframe id="example-frame" title="Running example" allow="fullscreen"></iframe>
+                </div>
+                <div class="controls">
+                    <p class="hint">
+                        Click the example to give it your keyboard. All examples share one download,
+                        so the first one takes a moment to load and the others start quickly.
+                    </p>
+                    <ul id="example-controls"></ul>
+                </div>
+            </main>
+        </div>
+    </body>
+</html>

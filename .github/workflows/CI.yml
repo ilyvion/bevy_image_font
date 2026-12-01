@@ -157,6 +157,7 @@ jobs:
               uses: dtolnay/rust-toolchain@nightly
               with:
                   components: clippy, rustfmt
+                  targets: wasm32-unknown-unknown
 
             - name: Cache the Cargo build files
               uses: Leafwing-Studios/cargo-cache@v2
@@ -174,6 +175,11 @@ jobs:
 
             - name: Run cargo clippy
               run: cargo hack --feature-powerset clippy --all-targets --exclude-features default -- -D warnings
+
+            - name: Run cargo clippy on the example runner
+              run: |
+                  cargo clippy -p example_runner --all-targets -- -D warnings
+                  cargo clippy -p example_runner --target wasm32-unknown-unknown -- -D warnings
 
     coverage:
         name: Report coverage
@@ -205,7 +211,7 @@ jobs:
                   fail_ci_if_error: true
 
     docs:
-        name: Documentation
+        name: Documentation and web examples
         runs-on: ubuntu-latest
         needs: check
         if: github.event_name != 'pull_request'
@@ -221,6 +227,7 @@ jobs:
               uses: dtolnay/rust-toolchain@nightly
               with:
                   components: clippy, rustfmt
+                  targets: wasm32-unknown-unknown
 
             - name: Cache the Cargo build files
               uses: Leafwing-Studios/cargo-cache@v2
@@ -228,7 +235,7 @@ jobs:
                   cache-group: documentation
 
             - name: Build documentation
-              run: cargo doc -Zunstable-options -Zrustdoc-scrape-examples --no-deps --all-features --workspace
+              run: cargo doc -Zunstable-options -Zrustdoc-scrape-examples --no-deps --all-features
               env:
                   RUSTDOCFLAGS: --cfg docsrs
 
@@ -237,6 +244,24 @@ jobs:
                   CRATE_NAME=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]' | cut -f2 -d"/")
                   echo "<meta http-equiv=\"refresh\" content=\"0; url=${CRATE_NAME/-/_}\">" > target/doc/index.html
                   touch target/doc/.nojekyll
+
+            - name: Install Trunk
+              uses: taiki-e/install-action@v2
+              with:
+                  tool: trunk
+
+            - name: Build web examples
+              run: example_runner/build-web.sh
+
+            - name: Take screenshots of the web examples
+              working-directory: example_runner
+              run: |
+                  npm install --no-save playwright
+                  npx playwright install --with-deps chromium
+                  node screenshots.mjs
+
+            - name: Add the web examples to the documentation
+              run: mv example_runner/dist target/doc/examples
 
             - name: Upload as artifact
               uses: actions/upload-artifact@v7

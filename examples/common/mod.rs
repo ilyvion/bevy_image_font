@@ -23,7 +23,7 @@
     will sometimes be missing uses"
 )]
 
-use bevy::asset::Handle;
+use bevy::asset::{AssetMetaCheck, AssetPath, AssetPlugin, Handle};
 use bevy::color::Srgba;
 use bevy::color::palettes::tailwind;
 use bevy::prelude::Resource;
@@ -104,6 +104,21 @@ pub(crate) fn is_arabic(text: &str) -> bool {
         .any(|character| ('\u{0600}'..='\u{06FF}').contains(&character))
 }
 
+/// The asset paths that have a `.meta` file in the `assets` directory.
+pub(crate) const ASSETS_WITH_META: [&str; 1] = ["example_font_linear.image_font.ron"];
+
+/// The examples' `AssetPlugin`, which looks for the `.meta` files of only the
+/// assets in [`ASSETS_WITH_META`]: on the web, looking for one that doesn't
+/// exist costs a request that fails.
+pub(crate) fn asset_plugin() -> AssetPlugin {
+    AssetPlugin {
+        meta_check: AssetMetaCheck::Paths(
+            ASSETS_WITH_META.into_iter().map(AssetPath::from).collect(),
+        ),
+        ..AssetPlugin::default()
+    }
+}
+
 /// A resource containing the image font asset used in this example.
 ///
 /// This struct uses `bevy_asset_loader`'s `AssetCollection` to load the image
@@ -167,15 +182,16 @@ pub(crate) mod gizmos {
     /// rendering by default.
     ///
     /// # Default Behavior
+    /// - **Gizmos**: Enabled, except on the web, where `G` shows them.
     /// - **Text anchor points**: Enabled (`render_text_anchor_point = true`).
     /// - **Character anchor points**: Enabled (`render_character_anchor_point =
     ///   true`).
     /// - **Character bounding boxes**: Enabled (`render_character_box = true`).
     ///
-    /// This function is called at startup to ensure gizmos are visible by
-    /// default.
+    /// This function is called at startup.
     pub(crate) fn configure_gizmo_defaults(mut store: ResMut<'_, GizmoConfigStore>) {
-        let (_, atlas_sprites_config) = store.config_mut::<AtlasSpritesGizmoConfigGroup>();
+        let (config, atlas_sprites_config) = store.config_mut::<AtlasSpritesGizmoConfigGroup>();
+        config.enabled = !cfg!(target_arch = "wasm32");
         atlas_sprites_config.render_text_anchor_point = true;
         atlas_sprites_config.render_character_anchor_point = true;
         atlas_sprites_config.render_character_box = true;
