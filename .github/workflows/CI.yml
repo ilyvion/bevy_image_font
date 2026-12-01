@@ -253,12 +253,15 @@ jobs:
             - name: Build web examples
               run: example_runner/build-web.sh
 
-            - name: Take screenshots of the web examples
+            - name: Install Playwright
               working-directory: example_runner
               run: |
                   npm install --no-save playwright
                   npx playwright install --with-deps chromium
-                  node screenshots.mjs
+
+            - name: Take screenshots of the web examples
+              working-directory: example_runner
+              run: node screenshots.mjs
 
             - name: Add the web examples to the documentation
               run: mv example_runner/dist target/doc/examples

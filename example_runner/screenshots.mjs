@@ -38,6 +38,33 @@ const CONTENT_TYPES = {
     ".wasm": "application/wasm",
 };
 
+/** Whether the output is colored: on a terminal or on GitHub Actions, unless `NO_COLOR` is set. */
+const COLOR =
+    !process.env.NO_COLOR && (process.stdout.isTTY || process.env.GITHUB_ACTIONS === "true");
+
+/** A function that styles text with the ANSI escape code `code`, if the output is colored. */
+function style(code) {
+    return (text) => (COLOR ? `\x1b[${code}m${text}\x1b[0m` : text);
+}
+const bold = style("1");
+const dim = style("2");
+const green = style("32");
+const red = style("31");
+
+/** `milliseconds` as e.g. "4.2 s" or "3 min 6 s". */
+function formatDuration(milliseconds) {
+    const seconds = milliseconds / 1000;
+    if (seconds < 60) {
+        return `${seconds.toFixed(1)} s`;
+    }
+    return `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`;
+}
+
+/** The time since `start`, a `performance.now()` time. */
+function since(start) {
+    return formatDuration(performance.now() - start);
+}
+
 /** Serves the files in `DIST`. */
 const server = createServer(async (request, response) => {
     let path = normalize(decodeURIComponent(new URL(request.url, "http://localhost").pathname));
@@ -69,8 +96,16 @@ const browser = await chromium.launch({
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
 
+console.log(
+    bold(`Taking screenshots of ${examples.length} web examples`) +
+        dim(` (${WIDTH}×${HEIGHT}, ${formatDuration(DELAY)} after loading)`)
+);
+const nameWidth = Math.max(...examples.map(({ name }) => name.length));
+const started = performance.now();
+
 let failures = 0;
 for (const { name, thumbnail_crop } of examples) {
+    const exampleStarted = performance.now();
     const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } });
     const log = [];
     page.on("console", (message) => log.push(`${message.type()}: ${message.text()}`));
@@ -84,12 +119,9 @@ for (const { name, thumbnail_crop } of examples) {
     try {
         await page.goto(`${base}/run/?example=${name}`);
         await page.waitForSelector("canvas, #status.error", { timeout: 120_000 });
-        const error = await page
-            .locator("#status.error")
-            .textContent({ timeout: 1 })
-            .catch(() => null);
-        if (error !== null) {
-            throw new Error(error);
+        const status = page.locator("#status.error");
+        if ((await status.count()) > 0) {
+            throw new Error(await status.textContent());
         }
         await page.waitForLoadState("networkidle", { timeout: 120_000 });
         await page.waitForTimeout(DELAY);
@@ -104,17 +136,28 @@ for (const { name, thumbnail_crop } of examples) {
         if (failedRequests.length > 0) {
             throw new Error(`requests failed:\n${failedRequests.join("\n")}`);
         }
-        console.log(`${name}: done`);
+        console.log(`  ${green("✓")} ${name.padEnd(nameWidth)}  ${dim(since(exampleStarted))}`);
     } catch (error) {
         failures++;
-        console.error(`${name}: ${error.message}\n${log.join("\n")}`);
+        console.log(`  ${red("✗")} ${bold(name.padEnd(nameWidth))}  ${dim(since(exampleStarted))}`);
+        for (const line of error.message.split("\n")) {
+            console.log(`      ${red(line)}`);
+        }
+        for (const line of log) {
+            console.log(`      ${dim(line)}`);
+        }
     }
     await page.close();
 }
 
 await browser.close();
 server.close();
+console.log();
 if (failures > 0) {
-    console.error(`${failures} of ${examples.length} screenshots failed`);
+    console.log(
+        red(bold(`${failures} of ${examples.length} screenshots failed`)) +
+            dim(` in ${since(started)}`)
+    );
     process.exit(1);
 }
+console.log(green(bold(`${examples.length} screenshots taken`)) + dim(` in ${since(started)}`));
