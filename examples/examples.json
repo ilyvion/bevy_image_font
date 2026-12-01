@@ -1,0 +1,102 @@
+[
+    {
+        "name": "rendered_sprite",
+        "title": "Rendered sprite",
+        "description": "Pre-renders text into a sprite's image, at the font's native height and scaled up, for in-world text like damage numbers.",
+        "thumbnail_crop": [320, 180, 640, 360]
+    },
+    {
+        "name": "rendered_ui",
+        "title": "Rendered UI",
+        "description": "Pre-renders text into UI image nodes, with the texture and font loaded by bevy_asset_loader.",
+        "controls": ["Space: judge a vow"]
+    },
+    {
+        "name": "atlased_sprite",
+        "title": "Atlased sprite",
+        "description": "Draws text glyph by glyph from a texture atlas, with animations for dynamic text display and changing colors.",
+        "controls": [
+            "G: show and hide the gizmos",
+            "A, B, T: toggle the anchor point, bounding box and text anchor gizmos"
+        ]
+    },
+    {
+        "name": "atlased_ui",
+        "title": "Atlased UI",
+        "description": "Lays out atlased UI text in a column of nodes, with an outlined title and a counter whose glyphs bounce one at a time through their UiTransform.",
+        "controls": ["Space: judge a vow"],
+        "thumbnail_crop": [320, 180, 640, 360]
+    },
+    {
+        "name": "transformed_sprite",
+        "title": "Transformed sprite",
+        "description": "Rotates and scales atlased sprite text through its Transform, with the debug gizmos following the text.",
+        "controls": [
+            "Space: pause and resume the animation",
+            "G: show and hide the gizmos",
+            "A, B, T: toggle the anchor point, bounding box and text anchor gizmos"
+        ]
+    },
+    {
+        "name": "samplers",
+        "title": "Samplers",
+        "description": "Switches scaled pre-rendered and atlased sprite text between a font loaded with a nearest sampler and one loaded with a linear sampler.",
+        "controls": ["Space: switch the sampler"]
+    },
+    {
+        "name": "bmf",
+        "title": "BMFont",
+        "description": "Loads BMFont fonts in their text, XML and binary formats and draws pangrams in many scripts with them.",
+        "controls": [
+            "G: show and hide the gizmos",
+            "A, B, T: toggle the anchor point, bounding box and text anchor gizmos"
+        ]
+    },
+    {
+        "name": "newlines",
+        "title": "Newlines",
+        "description": "Draws multi-line text as atlased sprites, as a pre-rendered sprite, and with a BMFont font.",
+        "thumbnail_crop": [20, 7, 1040, 585]
+    },
+    {
+        "name": "wrapping",
+        "title": "Wrapping",
+        "description": "Wraps a paragraph at a maximum width as atlased sprites that break a long word, as a pre-rendered sprite that lets it overflow, and with a BMFont font."
+    },
+    {
+        "name": "justify",
+        "title": "Justify",
+        "description": "Draws multi-line text left-justified, centered and right-justified, as atlased sprites, as a pre-rendered sprite, and as a paragraph wrapped with a BMFont font."
+    },
+    {
+        "name": "bidi",
+        "title": "Bidirectional text",
+        "description": "Draws Hebrew and Arabic text mixed with English words, numbers and brackets, justified to the start and the end, as atlased sprites, wrapped, and pre-rendered. The Arabic text is drawn with joined letters."
+    },
+    {
+        "name": "bidi_compare",
+        "title": "Bidi comparison",
+        "description": "Draws right-to-left and mixed-direction texts next to the same texts drawn by bevy_text, to compare the order they are drawn in."
+    },
+    {
+        "name": "baseline",
+        "title": "Baseline",
+        "description": "Draws a large and a small text in one BMFont font on a shared baseline, as atlased sprites and as pre-rendered sprites."
+    },
+    {
+        "name": "glyph_effects",
+        "title": "Glyph effects",
+        "description": "Animates atlased sprite text glyph by glyph: a typewriter, a wave with a rainbow on outlined text, and a rippling flag."
+    },
+    {
+        "name": "bmf_packed",
+        "title": "Packed BMFont",
+        "description": "Loads BMFont fonts whose glyphs are packed into the texture's four color channels, including one with a baked outline, drawn in the font's black and in an outline color of your choice."
+    },
+    {
+        "name": "bmf_charsets",
+        "title": "Non-Unicode BMFont",
+        "description": "Loads a code page 437 BMFont font and draws box-drawing, shading and Greek characters with it from ordinary Unicode text.",
+        "thumbnail_crop": [320, 180, 640, 360]
+    }
+]

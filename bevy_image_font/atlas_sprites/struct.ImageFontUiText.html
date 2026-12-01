@@ -32,112 +32,112 @@ scaled to <a href="../struct.ImageFontText.html#method.font_height" title="metho
 at the font’s native height and is scaled proportionally based on the
 current font height.</p>
 </div><h2 id="implementations" class="section-header">Implementations<a href="#implementations" class="anchor">§</a></h2><div id="implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-ImageFontUiText" class="impl"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites/ui.rs.html#63">Source</a><a href="#impl-ImageFontUiText" class="anchor">§</a><h3 class="code-header">impl <a class="struct" href="struct.ImageFontUiText.html" title="struct bevy_image_font::atlas_sprites::ImageFontUiText">ImageFontUiText</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.color" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites/ui.rs.html#63">Source</a><h4 class="code-header">pub fn <a href="#method.color" class="fn">color</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;Color&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.color"><code>color</code></a> field of this struct.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[26,26],&#34;../../src/atlased_ui/atlased_ui.rs.html#84&#34;,&#34;line 84&#34;],[[46,46],&#34;../../src/atlased_ui/atlased_ui.rs.html#104&#34;,&#34;line 104&#34;]]"><div class="scraped-example-title">examples/atlased_ui.rs (<a href="../../src/atlased_ui/atlased_ui.rs.html#84">line 84</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>58</span><span class="kw">fn </span>spawn_ui(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
-<span data-nosnippet>59</span>    commands.spawn(Camera2d);
-<span data-nosnippet>60</span>
-<span data-nosnippet>61</span>    <span class="kw">let </span>text_box = || {
-<span data-nosnippet>62</span>        (
-<span data-nosnippet>63</span>            Node {
-<span data-nosnippet>64</span>                padding: UiRect::all(Val::Px(<span class="number">12.0</span>)),
-<span data-nosnippet>65</span>                ..default()
-<span data-nosnippet>66</span>            },
-<span data-nosnippet>67</span>            BackgroundColor(tailwind::SLATE_700.into()),
-<span data-nosnippet>68</span>        )
-<span data-nosnippet>69</span>    };
-<span data-nosnippet>70</span>
-<span data-nosnippet>71</span>    commands
-<span data-nosnippet>72</span>        .spawn(Node {
-<span data-nosnippet>73</span>            width: Val::Percent(<span class="number">100.0</span>),
-<span data-nosnippet>74</span>            height: Val::Percent(<span class="number">100.0</span>),
-<span data-nosnippet>75</span>            flex_direction: FlexDirection::Column,
-<span data-nosnippet>76</span>            align_items: AlignItems::Center,
-<span data-nosnippet>77</span>            justify_content: JustifyContent::Center,
-<span data-nosnippet>78</span>            row_gap: Val::Px(<span class="number">24.0</span>),
-<span data-nosnippet>79</span>            ..default()
-<span data-nosnippet>80</span>        })
-<span data-nosnippet>81</span>        .with_children(|root| {
-<span data-nosnippet>82</span>            root.spawn(text_box()).with_child((
-<span data-nosnippet>83</span>                ImageFontUiText::default()
-<span data-nosnippet>84</span>                    .<span class="highlight focus">color</span>(tailwind::AMBER_200)
-<span data-nosnippet>85</span>                    .outline_color(Color::from(tailwind::GRAY_900)),
-<span data-nosnippet>86</span>                ImageFontText::default()
-<span data-nosnippet>87</span>                    .text(<span class="string">"Atlased UI text"</span>)
-<span data-nosnippet>88</span>                    .font(assets.bmf_packed_outline.clone())
-<span data-nosnippet>89</span>                    .font_height(<span class="number">72.0</span>),
-<span data-nosnippet>90</span>            ));
-<span data-nosnippet>91</span>
-<span data-nosnippet>92</span>            root.spawn(text_box()).with_child((
-<span data-nosnippet>93</span>                ImageFontUiText::default(),
-<span data-nosnippet>94</span>                ImageFontText::default()
-<span data-nosnippet>95</span>                    .text(TEXT)
-<span data-nosnippet>96</span>                    .font(assets.example.clone())
-<span data-nosnippet>97</span>                    .font_height(<span class="number">24.0</span>)
-<span data-nosnippet>98</span>                    .max_width(<span class="number">300.0</span>)
-<span data-nosnippet>99</span>                    .justify(TextJustify::Center),
-<span data-nosnippet>100</span>            ));
-<span data-nosnippet>101</span>
-<span data-nosnippet>102</span>            root.spawn(text_box()).with_child((
-<span data-nosnippet>103</span>                VowsText,
-<span data-nosnippet>104</span>                ImageFontUiText::default().<span class="highlight">color</span>(tailwind::SKY_300),
-<span data-nosnippet>105</span>                ImageFontText::default()
-<span data-nosnippet>106</span>                    .text(<span class="string">"Press SPACE to judge!"</span>)
-<span data-nosnippet>107</span>                    .font(assets.bmf_txt.clone()),
-<span data-nosnippet>108</span>            ));
-<span data-nosnippet>109</span>        });
-<span data-nosnippet>110</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.outline_color" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites/ui.rs.html#63">Source</a><h4 class="code-header">pub fn <a href="#method.outline_color" class="fn">outline_color</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;<a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;Color&gt;&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.outline_color"><code>outline_color</code></a> field of this struct.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[27,27],&#34;../../src/atlased_ui/atlased_ui.rs.html#85&#34;,&#34;line 85&#34;]]"><div class="scraped-example-title">examples/atlased_ui.rs (<a href="../../src/atlased_ui/atlased_ui.rs.html#85">line 85</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>58</span><span class="kw">fn </span>spawn_ui(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
-<span data-nosnippet>59</span>    commands.spawn(Camera2d);
-<span data-nosnippet>60</span>
-<span data-nosnippet>61</span>    <span class="kw">let </span>text_box = || {
-<span data-nosnippet>62</span>        (
-<span data-nosnippet>63</span>            Node {
-<span data-nosnippet>64</span>                padding: UiRect::all(Val::Px(<span class="number">12.0</span>)),
-<span data-nosnippet>65</span>                ..default()
-<span data-nosnippet>66</span>            },
-<span data-nosnippet>67</span>            BackgroundColor(tailwind::SLATE_700.into()),
-<span data-nosnippet>68</span>        )
-<span data-nosnippet>69</span>    };
-<span data-nosnippet>70</span>
-<span data-nosnippet>71</span>    commands
-<span data-nosnippet>72</span>        .spawn(Node {
-<span data-nosnippet>73</span>            width: Val::Percent(<span class="number">100.0</span>),
-<span data-nosnippet>74</span>            height: Val::Percent(<span class="number">100.0</span>),
-<span data-nosnippet>75</span>            flex_direction: FlexDirection::Column,
-<span data-nosnippet>76</span>            align_items: AlignItems::Center,
-<span data-nosnippet>77</span>            justify_content: JustifyContent::Center,
-<span data-nosnippet>78</span>            row_gap: Val::Px(<span class="number">24.0</span>),
-<span data-nosnippet>79</span>            ..default()
-<span data-nosnippet>80</span>        })
-<span data-nosnippet>81</span>        .with_children(|root| {
-<span data-nosnippet>82</span>            root.spawn(text_box()).with_child((
-<span data-nosnippet>83</span>                ImageFontUiText::default()
-<span data-nosnippet>84</span>                    .color(tailwind::AMBER_200)
-<span data-nosnippet>85</span>                    .<span class="highlight focus">outline_color</span>(Color::from(tailwind::GRAY_900)),
-<span data-nosnippet>86</span>                ImageFontText::default()
-<span data-nosnippet>87</span>                    .text(<span class="string">"Atlased UI text"</span>)
-<span data-nosnippet>88</span>                    .font(assets.bmf_packed_outline.clone())
-<span data-nosnippet>89</span>                    .font_height(<span class="number">72.0</span>),
-<span data-nosnippet>90</span>            ));
-<span data-nosnippet>91</span>
-<span data-nosnippet>92</span>            root.spawn(text_box()).with_child((
-<span data-nosnippet>93</span>                ImageFontUiText::default(),
-<span data-nosnippet>94</span>                ImageFontText::default()
-<span data-nosnippet>95</span>                    .text(TEXT)
-<span data-nosnippet>96</span>                    .font(assets.example.clone())
-<span data-nosnippet>97</span>                    .font_height(<span class="number">24.0</span>)
-<span data-nosnippet>98</span>                    .max_width(<span class="number">300.0</span>)
-<span data-nosnippet>99</span>                    .justify(TextJustify::Center),
-<span data-nosnippet>100</span>            ));
-<span data-nosnippet>101</span>
-<span data-nosnippet>102</span>            root.spawn(text_box()).with_child((
-<span data-nosnippet>103</span>                VowsText,
-<span data-nosnippet>104</span>                ImageFontUiText::default().color(tailwind::SKY_300),
-<span data-nosnippet>105</span>                ImageFontText::default()
-<span data-nosnippet>106</span>                    .text(<span class="string">"Press SPACE to judge!"</span>)
-<span data-nosnippet>107</span>                    .font(assets.bmf_txt.clone()),
-<span data-nosnippet>108</span>            ));
-<span data-nosnippet>109</span>        });
-<span data-nosnippet>110</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.scaling_mode" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites/ui.rs.html#63">Source</a><h4 class="code-header">pub fn <a href="#method.scaling_mode" class="fn">scaling_mode</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;<a class="enum" href="../enum.ImageFontScalingMode.html" title="enum bevy_image_font::ImageFontScalingMode">ImageFontScalingMode</a>&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.scaling_mode"><code>scaling_mode</code></a> field of this struct.</p>
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[26,26],&#34;../../src/atlased_ui/atlased_ui.rs.html#86&#34;,&#34;line 86&#34;],[[46,46],&#34;../../src/atlased_ui/atlased_ui.rs.html#106&#34;,&#34;line 106&#34;]]"><div class="scraped-example-title">examples/atlased_ui.rs (<a href="../../src/atlased_ui/atlased_ui.rs.html#86">line 86</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>60</span><span class="kw">fn </span>spawn_ui(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>61</span>    commands.spawn(Camera2d);
+<span data-nosnippet>62</span>
+<span data-nosnippet>63</span>    <span class="kw">let </span>text_box = || {
+<span data-nosnippet>64</span>        (
+<span data-nosnippet>65</span>            Node {
+<span data-nosnippet>66</span>                padding: UiRect::all(Val::Px(<span class="number">12.0</span>)),
+<span data-nosnippet>67</span>                ..default()
+<span data-nosnippet>68</span>            },
+<span data-nosnippet>69</span>            BackgroundColor(tailwind::SLATE_700.into()),
+<span data-nosnippet>70</span>        )
+<span data-nosnippet>71</span>    };
+<span data-nosnippet>72</span>
+<span data-nosnippet>73</span>    commands
+<span data-nosnippet>74</span>        .spawn(Node {
+<span data-nosnippet>75</span>            width: Val::Percent(<span class="number">100.0</span>),
+<span data-nosnippet>76</span>            height: Val::Percent(<span class="number">100.0</span>),
+<span data-nosnippet>77</span>            flex_direction: FlexDirection::Column,
+<span data-nosnippet>78</span>            align_items: AlignItems::Center,
+<span data-nosnippet>79</span>            justify_content: JustifyContent::Center,
+<span data-nosnippet>80</span>            row_gap: Val::Px(<span class="number">24.0</span>),
+<span data-nosnippet>81</span>            ..default()
+<span data-nosnippet>82</span>        })
+<span data-nosnippet>83</span>        .with_children(|root| {
+<span data-nosnippet>84</span>            root.spawn(text_box()).with_child((
+<span data-nosnippet>85</span>                ImageFontUiText::default()
+<span data-nosnippet>86</span>                    .<span class="highlight focus">color</span>(tailwind::AMBER_200)
+<span data-nosnippet>87</span>                    .outline_color(Color::from(tailwind::GRAY_900)),
+<span data-nosnippet>88</span>                ImageFontText::default()
+<span data-nosnippet>89</span>                    .text(<span class="string">"Atlased UI text"</span>)
+<span data-nosnippet>90</span>                    .font(assets.bmf_packed_outline.clone())
+<span data-nosnippet>91</span>                    .font_height(<span class="number">72.0</span>),
+<span data-nosnippet>92</span>            ));
+<span data-nosnippet>93</span>
+<span data-nosnippet>94</span>            root.spawn(text_box()).with_child((
+<span data-nosnippet>95</span>                ImageFontUiText::default(),
+<span data-nosnippet>96</span>                ImageFontText::default()
+<span data-nosnippet>97</span>                    .text(TEXT)
+<span data-nosnippet>98</span>                    .font(assets.example.clone())
+<span data-nosnippet>99</span>                    .font_height(<span class="number">24.0</span>)
+<span data-nosnippet>100</span>                    .max_width(<span class="number">300.0</span>)
+<span data-nosnippet>101</span>                    .justify(TextJustify::Center),
+<span data-nosnippet>102</span>            ));
+<span data-nosnippet>103</span>
+<span data-nosnippet>104</span>            root.spawn(text_box()).with_child((
+<span data-nosnippet>105</span>                VowsText,
+<span data-nosnippet>106</span>                ImageFontUiText::default().<span class="highlight">color</span>(tailwind::SKY_300),
+<span data-nosnippet>107</span>                ImageFontText::default()
+<span data-nosnippet>108</span>                    .text(<span class="string">"Press SPACE to judge!"</span>)
+<span data-nosnippet>109</span>                    .font(assets.bmf_txt.clone()),
+<span data-nosnippet>110</span>            ));
+<span data-nosnippet>111</span>        });
+<span data-nosnippet>112</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.outline_color" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites/ui.rs.html#63">Source</a><h4 class="code-header">pub fn <a href="#method.outline_color" class="fn">outline_color</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;<a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;Color&gt;&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.outline_color"><code>outline_color</code></a> field of this struct.</p>
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[27,27],&#34;../../src/atlased_ui/atlased_ui.rs.html#87&#34;,&#34;line 87&#34;]]"><div class="scraped-example-title">examples/atlased_ui.rs (<a href="../../src/atlased_ui/atlased_ui.rs.html#87">line 87</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>60</span><span class="kw">fn </span>spawn_ui(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>61</span>    commands.spawn(Camera2d);
+<span data-nosnippet>62</span>
+<span data-nosnippet>63</span>    <span class="kw">let </span>text_box = || {
+<span data-nosnippet>64</span>        (
+<span data-nosnippet>65</span>            Node {
+<span data-nosnippet>66</span>                padding: UiRect::all(Val::Px(<span class="number">12.0</span>)),
+<span data-nosnippet>67</span>                ..default()
+<span data-nosnippet>68</span>            },
+<span data-nosnippet>69</span>            BackgroundColor(tailwind::SLATE_700.into()),
+<span data-nosnippet>70</span>        )
+<span data-nosnippet>71</span>    };
+<span data-nosnippet>72</span>
+<span data-nosnippet>73</span>    commands
+<span data-nosnippet>74</span>        .spawn(Node {
+<span data-nosnippet>75</span>            width: Val::Percent(<span class="number">100.0</span>),
+<span data-nosnippet>76</span>            height: Val::Percent(<span class="number">100.0</span>),
+<span data-nosnippet>77</span>            flex_direction: FlexDirection::Column,
+<span data-nosnippet>78</span>            align_items: AlignItems::Center,
+<span data-nosnippet>79</span>            justify_content: JustifyContent::Center,
+<span data-nosnippet>80</span>            row_gap: Val::Px(<span class="number">24.0</span>),
+<span data-nosnippet>81</span>            ..default()
+<span data-nosnippet>82</span>        })
+<span data-nosnippet>83</span>        .with_children(|root| {
+<span data-nosnippet>84</span>            root.spawn(text_box()).with_child((
+<span data-nosnippet>85</span>                ImageFontUiText::default()
+<span data-nosnippet>86</span>                    .color(tailwind::AMBER_200)
+<span data-nosnippet>87</span>                    .<span class="highlight focus">outline_color</span>(Color::from(tailwind::GRAY_900)),
+<span data-nosnippet>88</span>                ImageFontText::default()
+<span data-nosnippet>89</span>                    .text(<span class="string">"Atlased UI text"</span>)
+<span data-nosnippet>90</span>                    .font(assets.bmf_packed_outline.clone())
+<span data-nosnippet>91</span>                    .font_height(<span class="number">72.0</span>),
+<span data-nosnippet>92</span>            ));
+<span data-nosnippet>93</span>
+<span data-nosnippet>94</span>            root.spawn(text_box()).with_child((
+<span data-nosnippet>95</span>                ImageFontUiText::default(),
+<span data-nosnippet>96</span>                ImageFontText::default()
+<span data-nosnippet>97</span>                    .text(TEXT)
+<span data-nosnippet>98</span>                    .font(assets.example.clone())
+<span data-nosnippet>99</span>                    .font_height(<span class="number">24.0</span>)
+<span data-nosnippet>100</span>                    .max_width(<span class="number">300.0</span>)
+<span data-nosnippet>101</span>                    .justify(TextJustify::Center),
+<span data-nosnippet>102</span>            ));
+<span data-nosnippet>103</span>
+<span data-nosnippet>104</span>            root.spawn(text_box()).with_child((
+<span data-nosnippet>105</span>                VowsText,
+<span data-nosnippet>106</span>                ImageFontUiText::default().color(tailwind::SKY_300),
+<span data-nosnippet>107</span>                ImageFontText::default()
+<span data-nosnippet>108</span>                    .text(<span class="string">"Press SPACE to judge!"</span>)
+<span data-nosnippet>109</span>                    .font(assets.bmf_txt.clone()),
+<span data-nosnippet>110</span>            ));
+<span data-nosnippet>111</span>        });
+<span data-nosnippet>112</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.scaling_mode" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites/ui.rs.html#63">Source</a><h4 class="code-header">pub fn <a href="#method.scaling_mode" class="fn">scaling_mode</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;<a class="enum" href="../enum.ImageFontScalingMode.html" title="enum bevy_image_font::ImageFontScalingMode">ImageFontScalingMode</a>&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.scaling_mode"><code>scaling_mode</code></a> field of this struct.</p>
 </div></details><details class="toggle method-toggle" open><summary><section id="method.letter_spacing" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites/ui.rs.html#63">Source</a><h4 class="code-header">pub fn <a href="#method.letter_spacing" class="fn">letter_spacing</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;<a class="enum" href="../enum.LetterSpacing.html" title="enum bevy_image_font::LetterSpacing">LetterSpacing</a>&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.letter_spacing"><code>letter_spacing</code></a> field of this struct.</p>
 </div></details></div></details></div><h2 id="trait-implementations" class="section-header">Trait Implementations<a href="#trait-implementations" class="anchor">§</a></h2><div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Clone-for-ImageFontUiText" class="impl"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites/ui.rs.html#63">Source</a><a href="#impl-Clone-for-ImageFontUiText" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.ImageFontUiText.html" title="struct bevy_image_font::atlas_sprites::ImageFontUiText">ImageFontUiText</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.clone" class="method trait-impl"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites/ui.rs.html#63">Source</a><a href="#method.clone" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone" class="fn">clone</a>(&amp;self) -&gt; Self</h4></section></summary><div class='docblock'>Returns a duplicate of the value. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">Read more</a></div></details><details class="toggle method-toggle" open><summary><section id="method.clone_from" class="method trait-impl"><span class="rightside"><span class="since" title="Stable since Rust version 1.0.0, const unstable">1.0.0 (const: <a href="https://github.com/rust-lang/rust/issues/142757" title="Tracking issue for const_clone">unstable</a>)</span> · <a class="src" href="https://doc.rust-lang.org/nightly/src/core/clone.rs.html#245-247">Source</a></span><a href="#method.clone_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from" class="fn">clone_from</a>(&amp;mut self, source: &amp;Self)</h4></section></summary><div class='docblock'>Performs copy-assignment from <code>source</code>. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from">Read more</a></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-Component-for-ImageFontUiText" class="impl"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites/ui.rs.html#63">Source</a><a href="#impl-Component-for-ImageFontUiText" class="anchor">§</a><h3 class="code-header">impl Component for <a class="struct" href="struct.ImageFontUiText.html" title="struct bevy_image_font::atlas_sprites::ImageFontUiText">ImageFontUiText</a><div class="where">where
     Self: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a> + <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a> + 'static,</div></h3><div class="docblock"><p><strong>Required Components</strong>: <a href="../struct.ImageFontText.html" title="struct bevy_image_font::ImageFontText"><code>ImageFontText</code></a>, [<code>Node</code>].</p>

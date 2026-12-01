@@ -37,852 +37,852 @@ your rendering requirements.</p>
 at the font’s native height and is scaled proportionally based on the
 current font height.</p>
 </div><h2 id="implementations" class="section-header">Implementations<a href="#implementations" class="anchor">§</a></h2><div id="implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-ImageFontSpriteText" class="impl"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><a href="#impl-ImageFontSpriteText" class="anchor">§</a><h3 class="code-header">impl <a class="struct" href="struct.ImageFontSpriteText.html" title="struct bevy_image_font::atlas_sprites::ImageFontSpriteText">ImageFontSpriteText</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.anchor" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><h4 class="code-header">pub fn <a href="#method.anchor" class="fn">anchor</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;Anchor&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.anchor"><code>anchor</code></a> field of this struct.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[5,5],&#34;../../src/newlines/newlines.rs.html#50&#34;,&#34;line 50&#34;],[[28,28],&#34;../../src/newlines/newlines.rs.html#73&#34;,&#34;line 73&#34;]]"><div class="scraped-example-title">examples/newlines.rs (<a href="../../src/newlines/newlines.rs.html#50">line 50</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>45</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
-<span data-nosnippet>46</span>    commands.spawn(Camera2d);
-<span data-nosnippet>47</span>
-<span data-nosnippet>48</span>    commands.spawn((
-<span data-nosnippet>49</span>        ImageFontSpriteText::default()
-<span data-nosnippet>50</span>            .<span class="highlight focus">anchor</span>(Anchor::TOP_LEFT)
-<span data-nosnippet>51</span>            .color(RAINBOW[<span class="number">0</span>]),
-<span data-nosnippet>52</span>        ImageFontText::default()
-<span data-nosnippet>53</span>            .text(<span class="macro">format!</span>(<span class="string">"Atlased sprites\n\n{TEXT}"</span>))
-<span data-nosnippet>54</span>            .font(assets.example.clone())
-<span data-nosnippet>55</span>            .font_height(<span class="number">24.0</span>),
-<span data-nosnippet>56</span>        Transform::from_translation(Vec3::new(-<span class="number">600.</span>, <span class="number">150.</span>, <span class="number">0.</span>)),
-<span data-nosnippet>57</span>    ));
-<span data-nosnippet>58</span>
-<span data-nosnippet>59</span>    <span class="comment">// Pre-rendered text is a single sprite holding every line, so the sprite's
-<span data-nosnippet>60</span>    // anchor positions the whole block.
-<span data-nosnippet>61</span>    </span>commands.spawn((
-<span data-nosnippet>62</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
-<span data-nosnippet>63</span>        ImageFontText::default()
-<span data-nosnippet>64</span>            .text(<span class="macro">format!</span>(<span class="string">"Rendered sprite\n\n{TEXT}"</span>))
-<span data-nosnippet>65</span>            .font(assets.example.clone())
-<span data-nosnippet>66</span>            .font_height(<span class="number">24.0</span>),
-<span data-nosnippet>67</span>        Anchor::TOP_LEFT,
-<span data-nosnippet>68</span>        Transform::from_translation(Vec3::new(-<span class="number">200.</span>, <span class="number">150.</span>, <span class="number">0.</span>)),
-<span data-nosnippet>69</span>    ));
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[5,5],&#34;../../src/newlines/newlines.rs.html#52&#34;,&#34;line 52&#34;],[[28,28],&#34;../../src/newlines/newlines.rs.html#75&#34;,&#34;line 75&#34;]]"><div class="scraped-example-title">examples/newlines.rs (<a href="../../src/newlines/newlines.rs.html#52">line 52</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>47</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>48</span>    commands.spawn(Camera2d);
+<span data-nosnippet>49</span>
+<span data-nosnippet>50</span>    commands.spawn((
+<span data-nosnippet>51</span>        ImageFontSpriteText::default()
+<span data-nosnippet>52</span>            .<span class="highlight focus">anchor</span>(Anchor::TOP_LEFT)
+<span data-nosnippet>53</span>            .color(RAINBOW[<span class="number">0</span>]),
+<span data-nosnippet>54</span>        ImageFontText::default()
+<span data-nosnippet>55</span>            .text(<span class="macro">format!</span>(<span class="string">"Atlased sprites\n\n{TEXT}"</span>))
+<span data-nosnippet>56</span>            .font(assets.example.clone())
+<span data-nosnippet>57</span>            .font_height(<span class="number">24.0</span>),
+<span data-nosnippet>58</span>        Transform::from_translation(Vec3::new(-<span class="number">600.</span>, <span class="number">150.</span>, <span class="number">0.</span>)),
+<span data-nosnippet>59</span>    ));
+<span data-nosnippet>60</span>
+<span data-nosnippet>61</span>    <span class="comment">// Pre-rendered text is a single sprite holding every line, so the sprite's
+<span data-nosnippet>62</span>    // anchor positions the whole block.
+<span data-nosnippet>63</span>    </span>commands.spawn((
+<span data-nosnippet>64</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
+<span data-nosnippet>65</span>        ImageFontText::default()
+<span data-nosnippet>66</span>            .text(<span class="macro">format!</span>(<span class="string">"Rendered sprite\n\n{TEXT}"</span>))
+<span data-nosnippet>67</span>            .font(assets.example.clone())
+<span data-nosnippet>68</span>            .font_height(<span class="number">24.0</span>),
+<span data-nosnippet>69</span>        Anchor::TOP_LEFT,
+<span data-nosnippet>70</span>        Transform::from_translation(Vec3::new(-<span class="number">200.</span>, <span class="number">150.</span>, <span class="number">0.</span>)),
+<span data-nosnippet>71</span>    ));
+<span data-nosnippet>72</span>
+<span data-nosnippet>73</span>    commands.spawn((
+<span data-nosnippet>74</span>        ImageFontSpriteText::default()
+<span data-nosnippet>75</span>            .<span class="highlight">anchor</span>(Anchor::TOP_LEFT)
+<span data-nosnippet>76</span>            .color(RAINBOW[<span class="number">4</span>]),
+<span data-nosnippet>77</span>        ImageFontText::default()
+<span data-nosnippet>78</span>            .text(<span class="macro">format!</span>(<span class="string">"BMFont\r\n\r\n{TEXT}"</span>))
+<span data-nosnippet>79</span>            .font(assets.bmf_txt.clone()),
+<span data-nosnippet>80</span>        Transform::from_translation(Vec3::new(<span class="number">200.</span>, <span class="number">150.</span>, <span class="number">0.</span>)),
+<span data-nosnippet>81</span>    ));
+<span data-nosnippet>82</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[13,13],&#34;../../src/wrapping/wrapping.rs.html#73&#34;,&#34;line 73&#34;],[[37,37],&#34;../../src/wrapping/wrapping.rs.html#97&#34;,&#34;line 97&#34;]]"><div class="scraped-example-title">examples/wrapping.rs (<a href="../../src/wrapping/wrapping.rs.html#73">line 73</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>60</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>61</span>    commands.spawn(Camera2d);
+<span data-nosnippet>62</span>
+<span data-nosnippet>63</span>    <span class="kw">for </span>left <span class="kw">in </span>[-<span class="number">600.0</span>, -<span class="number">150.0</span>, <span class="number">300.0</span>] {
+<span data-nosnippet>64</span>        commands.spawn((
+<span data-nosnippet>65</span>            Sprite::from_color(Color::srgb(<span class="number">0.1</span>, <span class="number">0.1</span>, <span class="number">0.1</span>), Vec2::new(MAX_WIDTH, BOX_HEIGHT)),
+<span data-nosnippet>66</span>            Anchor::TOP_LEFT,
+<span data-nosnippet>67</span>            Transform::from_translation(Vec3::new(left, TOP, -<span class="number">1.0</span>)),
+<span data-nosnippet>68</span>        ));
+<span data-nosnippet>69</span>    }
 <span data-nosnippet>70</span>
 <span data-nosnippet>71</span>    commands.spawn((
 <span data-nosnippet>72</span>        ImageFontSpriteText::default()
-<span data-nosnippet>73</span>            .<span class="highlight">anchor</span>(Anchor::TOP_LEFT)
-<span data-nosnippet>74</span>            .color(RAINBOW[<span class="number">4</span>]),
+<span data-nosnippet>73</span>            .<span class="highlight focus">anchor</span>(Anchor::TOP_LEFT)
+<span data-nosnippet>74</span>            .color(RAINBOW[<span class="number">0</span>]),
 <span data-nosnippet>75</span>        ImageFontText::default()
-<span data-nosnippet>76</span>            .text(<span class="macro">format!</span>(<span class="string">"BMFont\r\n\r\n{TEXT}"</span>))
-<span data-nosnippet>77</span>            .font(assets.bmf_txt.clone()),
-<span data-nosnippet>78</span>        Transform::from_translation(Vec3::new(<span class="number">200.</span>, <span class="number">150.</span>, <span class="number">0.</span>)),
-<span data-nosnippet>79</span>    ));
-<span data-nosnippet>80</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[13,13],&#34;../../src/wrapping/wrapping.rs.html#71&#34;,&#34;line 71&#34;],[[37,37],&#34;../../src/wrapping/wrapping.rs.html#95&#34;,&#34;line 95&#34;]]"><div class="scraped-example-title">examples/wrapping.rs (<a href="../../src/wrapping/wrapping.rs.html#71">line 71</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>58</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
-<span data-nosnippet>59</span>    commands.spawn(Camera2d);
-<span data-nosnippet>60</span>
-<span data-nosnippet>61</span>    <span class="kw">for </span>left <span class="kw">in </span>[-<span class="number">600.0</span>, -<span class="number">150.0</span>, <span class="number">300.0</span>] {
-<span data-nosnippet>62</span>        commands.spawn((
-<span data-nosnippet>63</span>            Sprite::from_color(Color::srgb(<span class="number">0.1</span>, <span class="number">0.1</span>, <span class="number">0.1</span>), Vec2::new(MAX_WIDTH, BOX_HEIGHT)),
-<span data-nosnippet>64</span>            Anchor::TOP_LEFT,
-<span data-nosnippet>65</span>            Transform::from_translation(Vec3::new(left, TOP, -<span class="number">1.0</span>)),
-<span data-nosnippet>66</span>        ));
-<span data-nosnippet>67</span>    }
-<span data-nosnippet>68</span>
-<span data-nosnippet>69</span>    commands.spawn((
-<span data-nosnippet>70</span>        ImageFontSpriteText::default()
-<span data-nosnippet>71</span>            .<span class="highlight focus">anchor</span>(Anchor::TOP_LEFT)
-<span data-nosnippet>72</span>            .color(RAINBOW[<span class="number">0</span>]),
-<span data-nosnippet>73</span>        ImageFontText::default()
-<span data-nosnippet>74</span>            .text(<span class="macro">format!</span>(<span class="string">"Atlased sprites, Break\n\n{TEXT}"</span>))
-<span data-nosnippet>75</span>            .font(assets.example.clone())
-<span data-nosnippet>76</span>            .font_height(<span class="number">24.0</span>)
-<span data-nosnippet>77</span>            .max_width(MAX_WIDTH),
-<span data-nosnippet>78</span>        Transform::from_translation(Vec3::new(-<span class="number">600.</span>, TOP, <span class="number">0.</span>)),
-<span data-nosnippet>79</span>    ));
-<span data-nosnippet>80</span>
-<span data-nosnippet>81</span>    commands.spawn((
-<span data-nosnippet>82</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
-<span data-nosnippet>83</span>        ImageFontText::default()
-<span data-nosnippet>84</span>            .text(<span class="macro">format!</span>(<span class="string">"Rendered sprite, Overflow\n\n{TEXT}"</span>))
-<span data-nosnippet>85</span>            .font(assets.example.clone())
-<span data-nosnippet>86</span>            .font_height(<span class="number">24.0</span>)
-<span data-nosnippet>87</span>            .max_width(MAX_WIDTH)
-<span data-nosnippet>88</span>            .long_word_wrap(LongWordWrap::Overflow),
-<span data-nosnippet>89</span>        Anchor::TOP_LEFT,
-<span data-nosnippet>90</span>        Transform::from_translation(Vec3::new(-<span class="number">150.</span>, TOP, <span class="number">0.</span>)),
-<span data-nosnippet>91</span>    ));
-<span data-nosnippet>92</span>
-<span data-nosnippet>93</span>    commands.spawn((
-<span data-nosnippet>94</span>        ImageFontSpriteText::default()
-<span data-nosnippet>95</span>            .<span class="highlight">anchor</span>(Anchor::TOP_LEFT)
-<span data-nosnippet>96</span>            .color(RAINBOW[<span class="number">4</span>]),
-<span data-nosnippet>97</span>        ImageFontText::default()
-<span data-nosnippet>98</span>            .text(<span class="macro">format!</span>(<span class="string">"BMFont\n\n{TEXT}"</span>))
-<span data-nosnippet>99</span>            .font(assets.bmf_txt.clone())
-<span data-nosnippet>100</span>            .max_width(MAX_WIDTH),
-<span data-nosnippet>101</span>        Transform::from_translation(Vec3::new(<span class="number">300.</span>, TOP, <span class="number">0.</span>)),
-<span data-nosnippet>102</span>    ));
-<span data-nosnippet>103</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[21,21],&#34;../../src/baseline/baseline.rs.html#84&#34;,&#34;line 84&#34;],[[28,28],&#34;../../src/baseline/baseline.rs.html#91&#34;,&#34;line 91&#34;],[[63,63],&#34;../../src/baseline/baseline.rs.html#126&#34;,&#34;line 126&#34;]]"><div class="scraped-example-title">examples/baseline.rs (<a href="../../src/baseline/baseline.rs.html#84">line 84</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>63</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
-<span data-nosnippet>64</span>    commands.spawn(Camera2d);
-<span data-nosnippet>65</span>
-<span data-nosnippet>66</span>    <span class="kw">let </span>text = |text: <span class="kw-2">&amp;</span>str, font_height: f32| {
-<span data-nosnippet>67</span>        ImageFontText::default()
-<span data-nosnippet>68</span>            .text(text)
-<span data-nosnippet>69</span>            .font(assets.bmf_txt.clone())
-<span data-nosnippet>70</span>            .font_height(font_height)
-<span data-nosnippet>71</span>            .vertical_anchor(VerticalAnchor::Baseline)
-<span data-nosnippet>72</span>    };
-<span data-nosnippet>73</span>    <span class="kw">let </span>at_baseline = |y: f32| Transform::from_translation(Vec3::new(<span class="number">0.0</span>, y, <span class="number">0.0</span>));
-<span data-nosnippet>74</span>
-<span data-nosnippet>75</span>    spawn_row_decorations(
-<span data-nosnippet>76</span>        <span class="kw-2">&amp;mut </span>commands,
-<span data-nosnippet>77</span>        <span class="kw-2">&amp;</span>assets,
-<span data-nosnippet>78</span>        <span class="string">"ImageFontSpriteText"</span>,
-<span data-nosnippet>79</span>        SPRITE_ROW_BASELINE,
-<span data-nosnippet>80</span>    );
-<span data-nosnippet>81</span>    commands.spawn((
-<span data-nosnippet>82</span>        text(LARGE_TEXT, LARGE_FONT_HEIGHT),
-<span data-nosnippet>83</span>        ImageFontSpriteText::default()
-<span data-nosnippet>84</span>            .<span class="highlight focus">anchor</span>(Anchor::CENTER_RIGHT)
-<span data-nosnippet>85</span>            .color(RAINBOW[<span class="number">0</span>]),
-<span data-nosnippet>86</span>        at_baseline(SPRITE_ROW_BASELINE),
-<span data-nosnippet>87</span>    ));
-<span data-nosnippet>88</span>    commands.spawn((
-<span data-nosnippet>89</span>        text(SMALL_TEXT, SMALL_FONT_HEIGHT),
-<span data-nosnippet>90</span>        ImageFontSpriteText::default()
-<span data-nosnippet>91</span>            .<span class="highlight">anchor</span>(Anchor::CENTER_LEFT)
-<span data-nosnippet>92</span>            .color(RAINBOW[<span class="number">2</span>]),
-<span data-nosnippet>93</span>        at_baseline(SPRITE_ROW_BASELINE),
-<span data-nosnippet>94</span>    ));
-<span data-nosnippet>95</span>
-<span data-nosnippet>96</span>    spawn_row_decorations(
-<span data-nosnippet>97</span>        <span class="kw-2">&amp;mut </span>commands,
-<span data-nosnippet>98</span>        <span class="kw-2">&amp;</span>assets,
-<span data-nosnippet>99</span>        <span class="string">"ImageFontPreRenderedText"</span>,
-<span data-nosnippet>100</span>        PRE_RENDERED_ROW_BASELINE,
-<span data-nosnippet>101</span>    );
-<span data-nosnippet>102</span>    commands.spawn((
-<span data-nosnippet>103</span>        text(LARGE_TEXT, LARGE_FONT_HEIGHT),
-<span data-nosnippet>104</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
-<span data-nosnippet>105</span>        Anchor::CENTER_RIGHT,
-<span data-nosnippet>106</span>        at_baseline(PRE_RENDERED_ROW_BASELINE),
-<span data-nosnippet>107</span>    ));
-<span data-nosnippet>108</span>    commands.spawn((
-<span data-nosnippet>109</span>        text(SMALL_TEXT, SMALL_FONT_HEIGHT),
-<span data-nosnippet>110</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">5</span>]),
-<span data-nosnippet>111</span>        Anchor::CENTER_LEFT,
-<span data-nosnippet>112</span>        at_baseline(PRE_RENDERED_ROW_BASELINE),
-<span data-nosnippet>113</span>    ));
-<span data-nosnippet>114</span>}
-<span data-nosnippet>115</span>
-<span data-nosnippet>116</span><span class="doccomment">/// Spawns a row's heading, `name`, and a gray line just below its baseline at
-<span data-nosnippet>117</span>/// `baseline_y`.
-<span data-nosnippet>118</span></span><span class="kw">fn </span>spawn_row_decorations(
-<span data-nosnippet>119</span>    commands: <span class="kw-2">&amp;mut </span>Commands,
-<span data-nosnippet>120</span>    assets: <span class="kw-2">&amp;</span>DemoAssets,
-<span data-nosnippet>121</span>    name: <span class="kw-2">&amp;</span>str,
-<span data-nosnippet>122</span>    baseline_y: f32,
-<span data-nosnippet>123</span>) {
-<span data-nosnippet>124</span>    commands.spawn((
-<span data-nosnippet>125</span>        ImageFontSpriteText::default()
-<span data-nosnippet>126</span>            .<span class="highlight">anchor</span>(Anchor::BOTTOM_CENTER)
-<span data-nosnippet>127</span>            .color(Color::WHITE),
-<span data-nosnippet>128</span>        ImageFontText::default()
-<span data-nosnippet>129</span>            .text(name)
-<span data-nosnippet>130</span>            .font(assets.example.clone())
-<span data-nosnippet>131</span>            .font_height(<span class="number">24.0</span>),
-<span data-nosnippet>132</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, baseline_y + <span class="number">90.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>133</span>    ));
-<span data-nosnippet>134</span>
-<span data-nosnippet>135</span>    commands.spawn((
-<span data-nosnippet>136</span>        Sprite::from_color(Color::srgb(<span class="number">0.5</span>, <span class="number">0.5</span>, <span class="number">0.5</span>), Vec2::new(<span class="number">1000.0</span>, <span class="number">1.0</span>)),
-<span data-nosnippet>137</span>        Anchor::TOP_CENTER,
-<span data-nosnippet>138</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, baseline_y, -<span class="number">1.0</span>)),
-<span data-nosnippet>139</span>    ));
-<span data-nosnippet>140</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[6,6],&#34;../../src/glyph_effects/glyph_effects.rs.html#88&#34;,&#34;line 88&#34;],[[25,25],&#34;../../src/glyph_effects/glyph_effects.rs.html#107&#34;,&#34;line 107&#34;],[[38,38],&#34;../../src/glyph_effects/glyph_effects.rs.html#120&#34;,&#34;line 120&#34;],[[49,49],&#34;../../src/glyph_effects/glyph_effects.rs.html#131&#34;,&#34;line 131&#34;]]"><div class="scraped-example-title">examples/glyph_effects.rs (<a href="../../src/glyph_effects/glyph_effects.rs.html#88">line 88</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>82</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
-<span data-nosnippet>83</span>    commands.spawn(Camera2d);
-<span data-nosnippet>84</span>
-<span data-nosnippet>85</span>    <span class="kw">let </span><span class="kw-2">mut </span>label = |text: <span class="kw-2">&amp;</span>str, y: f32| {
-<span data-nosnippet>86</span>        commands.spawn((
-<span data-nosnippet>87</span>            ImageFontSpriteText::default()
-<span data-nosnippet>88</span>                .<span class="highlight focus">anchor</span>(Anchor::TOP_CENTER)
-<span data-nosnippet>89</span>                .color(Color::WHITE),
-<span data-nosnippet>90</span>            ImageFontText::default()
-<span data-nosnippet>91</span>                .text(text)
-<span data-nosnippet>92</span>                .font(assets.example.clone())
-<span data-nosnippet>93</span>                .font_height(<span class="number">24.0</span>),
-<span data-nosnippet>94</span>            Transform::from_translation(Vec3::new(<span class="number">0.0</span>, y, <span class="number">0.0</span>)),
-<span data-nosnippet>95</span>        ));
-<span data-nosnippet>96</span>    };
-<span data-nosnippet>97</span>    label(<span class="string">"Typewriter"</span>, <span class="number">320.0</span>);
-<span data-nosnippet>98</span>    label(<span class="string">"Wave and rainbow"</span>, <span class="number">110.0</span>);
-<span data-nosnippet>99</span>    label(<span class="string">"Flag"</span>, -<span class="number">90.0</span>);
-<span data-nosnippet>100</span>
-<span data-nosnippet>101</span>    commands.spawn((
-<span data-nosnippet>102</span>        Typewriter {
-<span data-nosnippet>103</span>            text_index: <span class="number">0</span>,
-<span data-nosnippet>104</span>            elapsed: <span class="number">0.0</span>,
-<span data-nosnippet>105</span>        },
-<span data-nosnippet>106</span>        ImageFontSpriteText::default()
-<span data-nosnippet>107</span>            .<span class="highlight">anchor</span>(Anchor::TOP_CENTER)
-<span data-nosnippet>108</span>            .color(RAINBOW[<span class="number">0</span>]),
-<span data-nosnippet>109</span>        ImageFontText::default()
-<span data-nosnippet>110</span>            .text(PANGRAMS[<span class="number">0</span>])
-<span data-nosnippet>111</span>            .font(assets.bmf_txt.clone())
-<span data-nosnippet>112</span>            .max_width(<span class="number">600.0</span>)
-<span data-nosnippet>113</span>            .justify(TextJustify::Center),
-<span data-nosnippet>114</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, <span class="number">280.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>76</span>            .text(<span class="macro">format!</span>(<span class="string">"Atlased sprites, Break\n\n{TEXT}"</span>))
+<span data-nosnippet>77</span>            .font(assets.example.clone())
+<span data-nosnippet>78</span>            .font_height(<span class="number">24.0</span>)
+<span data-nosnippet>79</span>            .max_width(MAX_WIDTH),
+<span data-nosnippet>80</span>        Transform::from_translation(Vec3::new(-<span class="number">600.</span>, TOP, <span class="number">0.</span>)),
+<span data-nosnippet>81</span>    ));
+<span data-nosnippet>82</span>
+<span data-nosnippet>83</span>    commands.spawn((
+<span data-nosnippet>84</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
+<span data-nosnippet>85</span>        ImageFontText::default()
+<span data-nosnippet>86</span>            .text(<span class="macro">format!</span>(<span class="string">"Rendered sprite, Overflow\n\n{TEXT}"</span>))
+<span data-nosnippet>87</span>            .font(assets.example.clone())
+<span data-nosnippet>88</span>            .font_height(<span class="number">24.0</span>)
+<span data-nosnippet>89</span>            .max_width(MAX_WIDTH)
+<span data-nosnippet>90</span>            .long_word_wrap(LongWordWrap::Overflow),
+<span data-nosnippet>91</span>        Anchor::TOP_LEFT,
+<span data-nosnippet>92</span>        Transform::from_translation(Vec3::new(-<span class="number">150.</span>, TOP, <span class="number">0.</span>)),
+<span data-nosnippet>93</span>    ));
+<span data-nosnippet>94</span>
+<span data-nosnippet>95</span>    commands.spawn((
+<span data-nosnippet>96</span>        ImageFontSpriteText::default()
+<span data-nosnippet>97</span>            .<span class="highlight">anchor</span>(Anchor::TOP_LEFT)
+<span data-nosnippet>98</span>            .color(RAINBOW[<span class="number">4</span>]),
+<span data-nosnippet>99</span>        ImageFontText::default()
+<span data-nosnippet>100</span>            .text(<span class="macro">format!</span>(<span class="string">"BMFont\n\n{TEXT}"</span>))
+<span data-nosnippet>101</span>            .font(assets.bmf_txt.clone())
+<span data-nosnippet>102</span>            .max_width(MAX_WIDTH),
+<span data-nosnippet>103</span>        Transform::from_translation(Vec3::new(<span class="number">300.</span>, TOP, <span class="number">0.</span>)),
+<span data-nosnippet>104</span>    ));
+<span data-nosnippet>105</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[21,21],&#34;../../src/baseline/baseline.rs.html#86&#34;,&#34;line 86&#34;],[[28,28],&#34;../../src/baseline/baseline.rs.html#93&#34;,&#34;line 93&#34;],[[63,63],&#34;../../src/baseline/baseline.rs.html#128&#34;,&#34;line 128&#34;]]"><div class="scraped-example-title">examples/baseline.rs (<a href="../../src/baseline/baseline.rs.html#86">line 86</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>65</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>66</span>    commands.spawn(Camera2d);
+<span data-nosnippet>67</span>
+<span data-nosnippet>68</span>    <span class="kw">let </span>text = |text: <span class="kw-2">&amp;</span>str, font_height: f32| {
+<span data-nosnippet>69</span>        ImageFontText::default()
+<span data-nosnippet>70</span>            .text(text)
+<span data-nosnippet>71</span>            .font(assets.bmf_txt.clone())
+<span data-nosnippet>72</span>            .font_height(font_height)
+<span data-nosnippet>73</span>            .vertical_anchor(VerticalAnchor::Baseline)
+<span data-nosnippet>74</span>    };
+<span data-nosnippet>75</span>    <span class="kw">let </span>at_baseline = |y: f32| Transform::from_translation(Vec3::new(<span class="number">0.0</span>, y, <span class="number">0.0</span>));
+<span data-nosnippet>76</span>
+<span data-nosnippet>77</span>    spawn_row_decorations(
+<span data-nosnippet>78</span>        <span class="kw-2">&amp;mut </span>commands,
+<span data-nosnippet>79</span>        <span class="kw-2">&amp;</span>assets,
+<span data-nosnippet>80</span>        <span class="string">"ImageFontSpriteText"</span>,
+<span data-nosnippet>81</span>        SPRITE_ROW_BASELINE,
+<span data-nosnippet>82</span>    );
+<span data-nosnippet>83</span>    commands.spawn((
+<span data-nosnippet>84</span>        text(LARGE_TEXT, LARGE_FONT_HEIGHT),
+<span data-nosnippet>85</span>        ImageFontSpriteText::default()
+<span data-nosnippet>86</span>            .<span class="highlight focus">anchor</span>(Anchor::CENTER_RIGHT)
+<span data-nosnippet>87</span>            .color(RAINBOW[<span class="number">0</span>]),
+<span data-nosnippet>88</span>        at_baseline(SPRITE_ROW_BASELINE),
+<span data-nosnippet>89</span>    ));
+<span data-nosnippet>90</span>    commands.spawn((
+<span data-nosnippet>91</span>        text(SMALL_TEXT, SMALL_FONT_HEIGHT),
+<span data-nosnippet>92</span>        ImageFontSpriteText::default()
+<span data-nosnippet>93</span>            .<span class="highlight">anchor</span>(Anchor::CENTER_LEFT)
+<span data-nosnippet>94</span>            .color(RAINBOW[<span class="number">2</span>]),
+<span data-nosnippet>95</span>        at_baseline(SPRITE_ROW_BASELINE),
+<span data-nosnippet>96</span>    ));
+<span data-nosnippet>97</span>
+<span data-nosnippet>98</span>    spawn_row_decorations(
+<span data-nosnippet>99</span>        <span class="kw-2">&amp;mut </span>commands,
+<span data-nosnippet>100</span>        <span class="kw-2">&amp;</span>assets,
+<span data-nosnippet>101</span>        <span class="string">"ImageFontPreRenderedText"</span>,
+<span data-nosnippet>102</span>        PRE_RENDERED_ROW_BASELINE,
+<span data-nosnippet>103</span>    );
+<span data-nosnippet>104</span>    commands.spawn((
+<span data-nosnippet>105</span>        text(LARGE_TEXT, LARGE_FONT_HEIGHT),
+<span data-nosnippet>106</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
+<span data-nosnippet>107</span>        Anchor::CENTER_RIGHT,
+<span data-nosnippet>108</span>        at_baseline(PRE_RENDERED_ROW_BASELINE),
+<span data-nosnippet>109</span>    ));
+<span data-nosnippet>110</span>    commands.spawn((
+<span data-nosnippet>111</span>        text(SMALL_TEXT, SMALL_FONT_HEIGHT),
+<span data-nosnippet>112</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">5</span>]),
+<span data-nosnippet>113</span>        Anchor::CENTER_LEFT,
+<span data-nosnippet>114</span>        at_baseline(PRE_RENDERED_ROW_BASELINE),
 <span data-nosnippet>115</span>    ));
-<span data-nosnippet>116</span>
-<span data-nosnippet>117</span>    commands.spawn((
-<span data-nosnippet>118</span>        WaveAndRainbow,
-<span data-nosnippet>119</span>        ImageFontSpriteText::default()
-<span data-nosnippet>120</span>            .<span class="highlight">anchor</span>(Anchor::TOP_CENTER)
-<span data-nosnippet>121</span>            .outline_color(Color::from(tailwind::GRAY_900)),
-<span data-nosnippet>122</span>        ImageFontText::default()
-<span data-nosnippet>123</span>            .text(TEXT)
-<span data-nosnippet>124</span>            .font(assets.bmf_packed_outline.clone()),
-<span data-nosnippet>125</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, <span class="number">50.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>126</span>    ));
-<span data-nosnippet>127</span>
-<span data-nosnippet>128</span>    commands.spawn((
-<span data-nosnippet>129</span>        Flag,
-<span data-nosnippet>130</span>        ImageFontSpriteText::default()
-<span data-nosnippet>131</span>            .<span class="highlight">anchor</span>(Anchor::TOP_CENTER)
-<span data-nosnippet>132</span>            .color(RAINBOW[<span class="number">4</span>]),
-<span data-nosnippet>133</span>        ImageFontText::default()
-<span data-nosnippet>134</span>            .text(<span class="string">"Sphinx of\nblack quartz,\njudge my vow!"</span>)
-<span data-nosnippet>135</span>            .font(assets.bmf_txt.clone())
-<span data-nosnippet>136</span>            .justify(TextJustify::Center),
-<span data-nosnippet>137</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, -<span class="number">130.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>138</span>    ));
-<span data-nosnippet>139</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[15,15],&#34;../../src/justify/justify.rs.html#73&#34;,&#34;line 73&#34;],[[26,26],&#34;../../src/justify/justify.rs.html#84&#34;,&#34;line 84&#34;],[[49,49],&#34;../../src/justify/justify.rs.html#107&#34;,&#34;line 107&#34;]]"><div class="scraped-example-title">examples/justify.rs (<a href="../../src/justify/justify.rs.html#73">line 73</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>58</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>116</span>}
+<span data-nosnippet>117</span>
+<span data-nosnippet>118</span><span class="doccomment">/// Spawns a row's heading, `name`, and a gray line just below its baseline at
+<span data-nosnippet>119</span>/// `baseline_y`.
+<span data-nosnippet>120</span></span><span class="kw">fn </span>spawn_row_decorations(
+<span data-nosnippet>121</span>    commands: <span class="kw-2">&amp;mut </span>Commands,
+<span data-nosnippet>122</span>    assets: <span class="kw-2">&amp;</span>DemoAssets,
+<span data-nosnippet>123</span>    name: <span class="kw-2">&amp;</span>str,
+<span data-nosnippet>124</span>    baseline_y: f32,
+<span data-nosnippet>125</span>) {
+<span data-nosnippet>126</span>    commands.spawn((
+<span data-nosnippet>127</span>        ImageFontSpriteText::default()
+<span data-nosnippet>128</span>            .<span class="highlight">anchor</span>(Anchor::BOTTOM_CENTER)
+<span data-nosnippet>129</span>            .color(Color::WHITE),
+<span data-nosnippet>130</span>        ImageFontText::default()
+<span data-nosnippet>131</span>            .text(name)
+<span data-nosnippet>132</span>            .font(assets.example.clone())
+<span data-nosnippet>133</span>            .font_height(<span class="number">24.0</span>),
+<span data-nosnippet>134</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, baseline_y + <span class="number">90.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>135</span>    ));
+<span data-nosnippet>136</span>
+<span data-nosnippet>137</span>    commands.spawn((
+<span data-nosnippet>138</span>        Sprite::from_color(Color::srgb(<span class="number">0.5</span>, <span class="number">0.5</span>, <span class="number">0.5</span>), Vec2::new(<span class="number">1000.0</span>, <span class="number">1.0</span>)),
+<span data-nosnippet>139</span>        Anchor::TOP_CENTER,
+<span data-nosnippet>140</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, baseline_y, -<span class="number">1.0</span>)),
+<span data-nosnippet>141</span>    ));
+<span data-nosnippet>142</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[6,6],&#34;../../src/glyph_effects/glyph_effects.rs.html#90&#34;,&#34;line 90&#34;],[[25,25],&#34;../../src/glyph_effects/glyph_effects.rs.html#109&#34;,&#34;line 109&#34;],[[38,38],&#34;../../src/glyph_effects/glyph_effects.rs.html#122&#34;,&#34;line 122&#34;],[[49,49],&#34;../../src/glyph_effects/glyph_effects.rs.html#133&#34;,&#34;line 133&#34;]]"><div class="scraped-example-title">examples/glyph_effects.rs (<a href="../../src/glyph_effects/glyph_effects.rs.html#90">line 90</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>84</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>85</span>    commands.spawn(Camera2d);
+<span data-nosnippet>86</span>
+<span data-nosnippet>87</span>    <span class="kw">let </span><span class="kw-2">mut </span>label = |text: <span class="kw-2">&amp;</span>str, y: f32| {
+<span data-nosnippet>88</span>        commands.spawn((
+<span data-nosnippet>89</span>            ImageFontSpriteText::default()
+<span data-nosnippet>90</span>                .<span class="highlight focus">anchor</span>(Anchor::TOP_CENTER)
+<span data-nosnippet>91</span>                .color(Color::WHITE),
+<span data-nosnippet>92</span>            ImageFontText::default()
+<span data-nosnippet>93</span>                .text(text)
+<span data-nosnippet>94</span>                .font(assets.example.clone())
+<span data-nosnippet>95</span>                .font_height(<span class="number">24.0</span>),
+<span data-nosnippet>96</span>            Transform::from_translation(Vec3::new(<span class="number">0.0</span>, y, <span class="number">0.0</span>)),
+<span data-nosnippet>97</span>        ));
+<span data-nosnippet>98</span>    };
+<span data-nosnippet>99</span>    label(<span class="string">"Typewriter"</span>, <span class="number">320.0</span>);
+<span data-nosnippet>100</span>    label(<span class="string">"Wave and rainbow"</span>, <span class="number">110.0</span>);
+<span data-nosnippet>101</span>    label(<span class="string">"Flag"</span>, -<span class="number">90.0</span>);
+<span data-nosnippet>102</span>
+<span data-nosnippet>103</span>    commands.spawn((
+<span data-nosnippet>104</span>        Typewriter {
+<span data-nosnippet>105</span>            text_index: <span class="number">0</span>,
+<span data-nosnippet>106</span>            elapsed: <span class="number">0.0</span>,
+<span data-nosnippet>107</span>        },
+<span data-nosnippet>108</span>        ImageFontSpriteText::default()
+<span data-nosnippet>109</span>            .<span class="highlight">anchor</span>(Anchor::TOP_CENTER)
+<span data-nosnippet>110</span>            .color(RAINBOW[<span class="number">0</span>]),
+<span data-nosnippet>111</span>        ImageFontText::default()
+<span data-nosnippet>112</span>            .text(PANGRAMS[<span class="number">0</span>])
+<span data-nosnippet>113</span>            .font(assets.bmf_txt.clone())
+<span data-nosnippet>114</span>            .max_width(<span class="number">600.0</span>)
+<span data-nosnippet>115</span>            .justify(TextJustify::Center),
+<span data-nosnippet>116</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, <span class="number">280.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>117</span>    ));
+<span data-nosnippet>118</span>
+<span data-nosnippet>119</span>    commands.spawn((
+<span data-nosnippet>120</span>        WaveAndRainbow,
+<span data-nosnippet>121</span>        ImageFontSpriteText::default()
+<span data-nosnippet>122</span>            .<span class="highlight">anchor</span>(Anchor::TOP_CENTER)
+<span data-nosnippet>123</span>            .outline_color(Color::from(tailwind::GRAY_900)),
+<span data-nosnippet>124</span>        ImageFontText::default()
+<span data-nosnippet>125</span>            .text(TEXT)
+<span data-nosnippet>126</span>            .font(assets.bmf_packed_outline.clone()),
+<span data-nosnippet>127</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, <span class="number">50.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>128</span>    ));
+<span data-nosnippet>129</span>
+<span data-nosnippet>130</span>    commands.spawn((
+<span data-nosnippet>131</span>        Flag,
+<span data-nosnippet>132</span>        ImageFontSpriteText::default()
+<span data-nosnippet>133</span>            .<span class="highlight">anchor</span>(Anchor::TOP_CENTER)
+<span data-nosnippet>134</span>            .color(RAINBOW[<span class="number">4</span>]),
+<span data-nosnippet>135</span>        ImageFontText::default()
+<span data-nosnippet>136</span>            .text(<span class="string">"Sphinx of\nblack quartz,\njudge my vow!"</span>)
+<span data-nosnippet>137</span>            .font(assets.bmf_txt.clone())
+<span data-nosnippet>138</span>            .justify(TextJustify::Center),
+<span data-nosnippet>139</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, -<span class="number">130.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>140</span>    ));
+<span data-nosnippet>141</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[15,15],&#34;../../src/justify/justify.rs.html#75&#34;,&#34;line 75&#34;],[[26,26],&#34;../../src/justify/justify.rs.html#86&#34;,&#34;line 86&#34;],[[49,49],&#34;../../src/justify/justify.rs.html#109&#34;,&#34;line 109&#34;]]"><div class="scraped-example-title">examples/justify.rs (<a href="../../src/justify/justify.rs.html#75">line 75</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>60</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>61</span>    commands.spawn(Camera2d);
+<span data-nosnippet>62</span>
+<span data-nosnippet>63</span>    <span class="kw">let </span>justifications = [
+<span data-nosnippet>64</span>        (<span class="string">"TextJustify::Left"</span>, TextJustify::Left),
+<span data-nosnippet>65</span>        (<span class="string">"TextJustify::Center"</span>, TextJustify::Center),
+<span data-nosnippet>66</span>        (<span class="string">"TextJustify::Right"</span>, TextJustify::Right),
+<span data-nosnippet>67</span>    ];
+<span data-nosnippet>68</span>
+<span data-nosnippet>69</span>    <span class="kw">for </span>(column, (name, justify)) <span class="kw">in </span>justifications.into_iter().enumerate() {
+<span data-nosnippet>70</span>        <span class="attr">#[expect(clippy::cast_precision_loss, reason = <span class="string">"the column index is tiny"</span>)]
+<span data-nosnippet>71</span>        </span><span class="kw">let </span>x = (column <span class="kw">as </span>f32 - <span class="number">1.0</span>) * COLUMN_SPACING;
+<span data-nosnippet>72</span>
+<span data-nosnippet>73</span>        commands.spawn((
+<span data-nosnippet>74</span>            ImageFontSpriteText::default()
+<span data-nosnippet>75</span>                .<span class="highlight focus">anchor</span>(Anchor::TOP_CENTER)
+<span data-nosnippet>76</span>                .color(Color::WHITE),
+<span data-nosnippet>77</span>            ImageFontText::default()
+<span data-nosnippet>78</span>                .text(name)
+<span data-nosnippet>79</span>                .font(assets.example.clone())
+<span data-nosnippet>80</span>                .font_height(<span class="number">24.0</span>),
+<span data-nosnippet>81</span>            Transform::from_translation(Vec3::new(x, <span class="number">320.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>82</span>        ));
+<span data-nosnippet>83</span>
+<span data-nosnippet>84</span>        commands.spawn((
+<span data-nosnippet>85</span>            ImageFontSpriteText::default()
+<span data-nosnippet>86</span>                .<span class="highlight">anchor</span>(Anchor::TOP_CENTER)
+<span data-nosnippet>87</span>                .color(RAINBOW[<span class="number">0</span>]),
+<span data-nosnippet>88</span>            ImageFontText::default()
+<span data-nosnippet>89</span>                .text(LINES)
+<span data-nosnippet>90</span>                .font(assets.example.clone())
+<span data-nosnippet>91</span>                .font_height(<span class="number">24.0</span>)
+<span data-nosnippet>92</span>                .justify(justify),
+<span data-nosnippet>93</span>            Transform::from_translation(Vec3::new(x, <span class="number">250.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>94</span>        ));
+<span data-nosnippet>95</span>
+<span data-nosnippet>96</span>        commands.spawn((
+<span data-nosnippet>97</span>            ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
+<span data-nosnippet>98</span>            ImageFontText::default()
+<span data-nosnippet>99</span>                .text(LINES)
+<span data-nosnippet>100</span>                .font(assets.example.clone())
+<span data-nosnippet>101</span>                .font_height(<span class="number">24.0</span>)
+<span data-nosnippet>102</span>                .justify(justify),
+<span data-nosnippet>103</span>            Anchor::TOP_CENTER,
+<span data-nosnippet>104</span>            Transform::from_translation(Vec3::new(x, <span class="number">140.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>105</span>        ));
+<span data-nosnippet>106</span>
+<span data-nosnippet>107</span>        commands.spawn((
+<span data-nosnippet>108</span>            ImageFontSpriteText::default()
+<span data-nosnippet>109</span>                .<span class="highlight">anchor</span>(Anchor::TOP_CENTER)
+<span data-nosnippet>110</span>                .color(RAINBOW[<span class="number">4</span>]),
+<span data-nosnippet>111</span>            ImageFontText::default()
+<span data-nosnippet>112</span>                .text(PARAGRAPH)
+<span data-nosnippet>113</span>                .font(assets.bmf_txt.clone())
+<span data-nosnippet>114</span>                .max_width(MAX_WIDTH)
+<span data-nosnippet>115</span>                .justify(justify),
+<span data-nosnippet>116</span>            Transform::from_translation(Vec3::new(x, <span class="number">20.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>117</span>        ));
+<span data-nosnippet>118</span>    }
+<span data-nosnippet>119</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[11,11],&#34;../../src/bidi_compare/bidi_compare.rs.html#69&#34;,&#34;line 69&#34;],[[34,34],&#34;../../src/bidi_compare/bidi_compare.rs.html#92&#34;,&#34;line 92&#34;]]"><div class="scraped-example-title">examples/bidi_compare.rs (<a href="../../src/bidi_compare/bidi_compare.rs.html#69">line 69</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>58</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;, asset_server: Res&lt;AssetServer&gt;) {
 <span data-nosnippet>59</span>    commands.spawn(Camera2d);
 <span data-nosnippet>60</span>
-<span data-nosnippet>61</span>    <span class="kw">let </span>justifications = [
-<span data-nosnippet>62</span>        (<span class="string">"TextJustify::Left"</span>, TextJustify::Left),
-<span data-nosnippet>63</span>        (<span class="string">"TextJustify::Center"</span>, TextJustify::Center),
-<span data-nosnippet>64</span>        (<span class="string">"TextJustify::Right"</span>, TextJustify::Right),
-<span data-nosnippet>65</span>    ];
+<span data-nosnippet>61</span>    <span class="kw">let </span>noto_sans = FontSource::list([
+<span data-nosnippet>62</span>        asset_server.load::&lt;Font&gt;(<span class="string">"NotoSans.ttf"</span>),
+<span data-nosnippet>63</span>        asset_server.load::&lt;Font&gt;(<span class="string">"NotoSansHebrew.ttf"</span>),
+<span data-nosnippet>64</span>        asset_server.load::&lt;Font&gt;(<span class="string">"NotoSansArabic.ttf"</span>),
+<span data-nosnippet>65</span>    ]);
 <span data-nosnippet>66</span>
-<span data-nosnippet>67</span>    <span class="kw">for </span>(column, (name, justify)) <span class="kw">in </span>justifications.into_iter().enumerate() {
-<span data-nosnippet>68</span>        <span class="attr">#[expect(clippy::cast_precision_loss, reason = <span class="string">"the column index is tiny"</span>)]
-<span data-nosnippet>69</span>        </span><span class="kw">let </span>x = (column <span class="kw">as </span>f32 - <span class="number">1.0</span>) * COLUMN_SPACING;
-<span data-nosnippet>70</span>
-<span data-nosnippet>71</span>        commands.spawn((
-<span data-nosnippet>72</span>            ImageFontSpriteText::default()
-<span data-nosnippet>73</span>                .<span class="highlight focus">anchor</span>(Anchor::TOP_CENTER)
-<span data-nosnippet>74</span>                .color(Color::WHITE),
-<span data-nosnippet>75</span>            ImageFontText::default()
-<span data-nosnippet>76</span>                .text(name)
-<span data-nosnippet>77</span>                .font(assets.example.clone())
-<span data-nosnippet>78</span>                .font_height(<span class="number">24.0</span>),
-<span data-nosnippet>79</span>            Transform::from_translation(Vec3::new(x, <span class="number">320.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>80</span>        ));
-<span data-nosnippet>81</span>
-<span data-nosnippet>82</span>        commands.spawn((
-<span data-nosnippet>83</span>            ImageFontSpriteText::default()
-<span data-nosnippet>84</span>                .<span class="highlight">anchor</span>(Anchor::TOP_CENTER)
-<span data-nosnippet>85</span>                .color(RAINBOW[<span class="number">0</span>]),
-<span data-nosnippet>86</span>            ImageFontText::default()
-<span data-nosnippet>87</span>                .text(LINES)
-<span data-nosnippet>88</span>                .font(assets.example.clone())
-<span data-nosnippet>89</span>                .font_height(<span class="number">24.0</span>)
-<span data-nosnippet>90</span>                .justify(justify),
-<span data-nosnippet>91</span>            Transform::from_translation(Vec3::new(x, <span class="number">250.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>92</span>        ));
-<span data-nosnippet>93</span>
-<span data-nosnippet>94</span>        commands.spawn((
-<span data-nosnippet>95</span>            ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
-<span data-nosnippet>96</span>            ImageFontText::default()
-<span data-nosnippet>97</span>                .text(LINES)
-<span data-nosnippet>98</span>                .font(assets.example.clone())
-<span data-nosnippet>99</span>                .font_height(<span class="number">24.0</span>)
-<span data-nosnippet>100</span>                .justify(justify),
-<span data-nosnippet>101</span>            Anchor::TOP_CENTER,
-<span data-nosnippet>102</span>            Transform::from_translation(Vec3::new(x, <span class="number">140.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>103</span>        ));
-<span data-nosnippet>104</span>
-<span data-nosnippet>105</span>        commands.spawn((
-<span data-nosnippet>106</span>            ImageFontSpriteText::default()
-<span data-nosnippet>107</span>                .<span class="highlight">anchor</span>(Anchor::TOP_CENTER)
-<span data-nosnippet>108</span>                .color(RAINBOW[<span class="number">4</span>]),
-<span data-nosnippet>109</span>            ImageFontText::default()
-<span data-nosnippet>110</span>                .text(PARAGRAPH)
-<span data-nosnippet>111</span>                .font(assets.bmf_txt.clone())
-<span data-nosnippet>112</span>                .max_width(MAX_WIDTH)
-<span data-nosnippet>113</span>                .justify(justify),
-<span data-nosnippet>114</span>            Transform::from_translation(Vec3::new(x, <span class="number">20.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>115</span>        ));
-<span data-nosnippet>116</span>    }
-<span data-nosnippet>117</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[11,11],&#34;../../src/bidi_compare/bidi_compare.rs.html#67&#34;,&#34;line 67&#34;],[[34,34],&#34;../../src/bidi_compare/bidi_compare.rs.html#90&#34;,&#34;line 90&#34;]]"><div class="scraped-example-title">examples/bidi_compare.rs (<a href="../../src/bidi_compare/bidi_compare.rs.html#67">line 67</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>56</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;, asset_server: Res&lt;AssetServer&gt;) {
-<span data-nosnippet>57</span>    commands.spawn(Camera2d);
-<span data-nosnippet>58</span>
-<span data-nosnippet>59</span>    <span class="kw">let </span>noto_sans = FontSource::list([
-<span data-nosnippet>60</span>        asset_server.load::&lt;Font&gt;(<span class="string">"NotoSans.ttf"</span>),
-<span data-nosnippet>61</span>        asset_server.load::&lt;Font&gt;(<span class="string">"NotoSansHebrew.ttf"</span>),
-<span data-nosnippet>62</span>        asset_server.load::&lt;Font&gt;(<span class="string">"NotoSansArabic.ttf"</span>),
-<span data-nosnippet>63</span>    ]);
-<span data-nosnippet>64</span>
-<span data-nosnippet>65</span>    <span class="kw">for </span>(x, name) <span class="kw">in </span>[(-<span class="number">300.0</span>, <span class="string">"bevy_image_font"</span>), (<span class="number">300.0</span>, <span class="string">"bevy_text"</span>)] {
-<span data-nosnippet>66</span>        commands.spawn((
-<span data-nosnippet>67</span>            ImageFontSpriteText::default().<span class="highlight focus">anchor</span>(Anchor::TOP_CENTER),
-<span data-nosnippet>68</span>            ImageFontText::default()
-<span data-nosnippet>69</span>                .text(name)
-<span data-nosnippet>70</span>                .font(assets.example.clone())
-<span data-nosnippet>71</span>                .font_height(FONT_HEIGHT),
-<span data-nosnippet>72</span>            Transform::from_translation(Vec3::new(x, <span class="number">350.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>73</span>        ));
-<span data-nosnippet>74</span>    }
-<span data-nosnippet>75</span>
-<span data-nosnippet>76</span>    <span class="kw">let </span><span class="kw-2">mut </span>y = <span class="number">300.0</span>;
-<span data-nosnippet>77</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>text <span class="kw">in </span>TEXTS {
-<span data-nosnippet>78</span>        <span class="comment">// The Arabic font's lines are taller for letters of the same size, so
-<span data-nosnippet>79</span>        // its font height is scaled up to give its letters the size of the
-<span data-nosnippet>80</span>        // others, as `bevy_text` sizes them.
-<span data-nosnippet>81</span>        </span><span class="kw">let </span>(font, font_height) = <span class="kw">if </span>is_arabic(text) {
-<span data-nosnippet>82</span>            (
-<span data-nosnippet>83</span>                assets.bmf_arabic.clone(),
-<span data-nosnippet>84</span>                FONT_HEIGHT * BMF_ARABIC_LINE_HEIGHT / BMF_LINE_HEIGHT,
-<span data-nosnippet>85</span>            )
-<span data-nosnippet>86</span>        } <span class="kw">else </span>{
-<span data-nosnippet>87</span>            (assets.bmf_txt.clone(), FONT_HEIGHT)
-<span data-nosnippet>88</span>        };
-<span data-nosnippet>89</span>        commands.spawn((
-<span data-nosnippet>90</span>            ImageFontSpriteText::default().<span class="highlight">anchor</span>(Anchor::TOP_CENTER),
-<span data-nosnippet>91</span>            ImageFontText::default()
-<span data-nosnippet>92</span>                .text(text)
-<span data-nosnippet>93</span>                .font(font)
-<span data-nosnippet>94</span>                .font_height(font_height)
-<span data-nosnippet>95</span>                .justify(TextJustify::Start),
-<span data-nosnippet>96</span>            Transform::from_translation(Vec3::new(-<span class="number">300.0</span>, y, <span class="number">0.0</span>)),
-<span data-nosnippet>97</span>        ));
-<span data-nosnippet>98</span>        commands.spawn((
-<span data-nosnippet>99</span>            Text2d::new(text),
-<span data-nosnippet>100</span>            TextFont {
-<span data-nosnippet>101</span>                font: noto_sans.clone(),
-<span data-nosnippet>102</span>                font_size: FontSize::Px(FONT_HEIGHT),
-<span data-nosnippet>103</span>                ..default()
-<span data-nosnippet>104</span>            },
-<span data-nosnippet>105</span>            TextLayout::justify(Justify::Start),
-<span data-nosnippet>106</span>            Anchor::TOP_CENTER,
-<span data-nosnippet>107</span>            Transform::from_translation(Vec3::new(<span class="number">300.0</span>, y, <span class="number">0.0</span>)),
-<span data-nosnippet>108</span>        ));
-<span data-nosnippet>109</span>
-<span data-nosnippet>110</span>        <span class="attr">#[expect(clippy::cast_precision_loss, reason = <span class="string">"line counts are tiny"</span>)]
-<span data-nosnippet>111</span>        </span><span class="kw">let </span>lines = text.lines().count() <span class="kw">as </span>f32;
-<span data-nosnippet>112</span>        y -= lines * FONT_HEIGHT * <span class="number">1.2 </span>+ <span class="number">12.0</span>;
-<span data-nosnippet>113</span>    }
-<span data-nosnippet>114</span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../src/bidi/bidi.rs.html#94">examples/bidi.rs</a></li><li><a href="../../src/atlased_sprite/atlased_sprite.rs.html#92">examples/atlased_sprite.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.color" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><h4 class="code-header">pub fn <a href="#method.color" class="fn">color</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;Color&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.color"><code>color</code></a> field of this struct.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[6,6],&#34;../../src/newlines/newlines.rs.html#51&#34;,&#34;line 51&#34;],[[29,29],&#34;../../src/newlines/newlines.rs.html#74&#34;,&#34;line 74&#34;]]"><div class="scraped-example-title">examples/newlines.rs (<a href="../../src/newlines/newlines.rs.html#51">line 51</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>45</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
-<span data-nosnippet>46</span>    commands.spawn(Camera2d);
-<span data-nosnippet>47</span>
-<span data-nosnippet>48</span>    commands.spawn((
-<span data-nosnippet>49</span>        ImageFontSpriteText::default()
-<span data-nosnippet>50</span>            .anchor(Anchor::TOP_LEFT)
-<span data-nosnippet>51</span>            .<span class="highlight focus">color</span>(RAINBOW[<span class="number">0</span>]),
-<span data-nosnippet>52</span>        ImageFontText::default()
-<span data-nosnippet>53</span>            .text(<span class="macro">format!</span>(<span class="string">"Atlased sprites\n\n{TEXT}"</span>))
-<span data-nosnippet>54</span>            .font(assets.example.clone())
-<span data-nosnippet>55</span>            .font_height(<span class="number">24.0</span>),
-<span data-nosnippet>56</span>        Transform::from_translation(Vec3::new(-<span class="number">600.</span>, <span class="number">150.</span>, <span class="number">0.</span>)),
-<span data-nosnippet>57</span>    ));
-<span data-nosnippet>58</span>
-<span data-nosnippet>59</span>    <span class="comment">// Pre-rendered text is a single sprite holding every line, so the sprite's
-<span data-nosnippet>60</span>    // anchor positions the whole block.
-<span data-nosnippet>61</span>    </span>commands.spawn((
-<span data-nosnippet>62</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
-<span data-nosnippet>63</span>        ImageFontText::default()
-<span data-nosnippet>64</span>            .text(<span class="macro">format!</span>(<span class="string">"Rendered sprite\n\n{TEXT}"</span>))
-<span data-nosnippet>65</span>            .font(assets.example.clone())
-<span data-nosnippet>66</span>            .font_height(<span class="number">24.0</span>),
-<span data-nosnippet>67</span>        Anchor::TOP_LEFT,
-<span data-nosnippet>68</span>        Transform::from_translation(Vec3::new(-<span class="number">200.</span>, <span class="number">150.</span>, <span class="number">0.</span>)),
-<span data-nosnippet>69</span>    ));
+<span data-nosnippet>67</span>    <span class="kw">for </span>(x, name) <span class="kw">in </span>[(-<span class="number">300.0</span>, <span class="string">"bevy_image_font"</span>), (<span class="number">300.0</span>, <span class="string">"bevy_text"</span>)] {
+<span data-nosnippet>68</span>        commands.spawn((
+<span data-nosnippet>69</span>            ImageFontSpriteText::default().<span class="highlight focus">anchor</span>(Anchor::TOP_CENTER),
+<span data-nosnippet>70</span>            ImageFontText::default()
+<span data-nosnippet>71</span>                .text(name)
+<span data-nosnippet>72</span>                .font(assets.example.clone())
+<span data-nosnippet>73</span>                .font_height(FONT_HEIGHT),
+<span data-nosnippet>74</span>            Transform::from_translation(Vec3::new(x, <span class="number">350.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>75</span>        ));
+<span data-nosnippet>76</span>    }
+<span data-nosnippet>77</span>
+<span data-nosnippet>78</span>    <span class="kw">let </span><span class="kw-2">mut </span>y = <span class="number">300.0</span>;
+<span data-nosnippet>79</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>text <span class="kw">in </span>TEXTS {
+<span data-nosnippet>80</span>        <span class="comment">// The Arabic font's lines are taller for letters of the same size, so
+<span data-nosnippet>81</span>        // its font height is scaled up to give its letters the size of the
+<span data-nosnippet>82</span>        // others, as `bevy_text` sizes them.
+<span data-nosnippet>83</span>        </span><span class="kw">let </span>(font, font_height) = <span class="kw">if </span>is_arabic(text) {
+<span data-nosnippet>84</span>            (
+<span data-nosnippet>85</span>                assets.bmf_arabic.clone(),
+<span data-nosnippet>86</span>                FONT_HEIGHT * BMF_ARABIC_LINE_HEIGHT / BMF_LINE_HEIGHT,
+<span data-nosnippet>87</span>            )
+<span data-nosnippet>88</span>        } <span class="kw">else </span>{
+<span data-nosnippet>89</span>            (assets.bmf_txt.clone(), FONT_HEIGHT)
+<span data-nosnippet>90</span>        };
+<span data-nosnippet>91</span>        commands.spawn((
+<span data-nosnippet>92</span>            ImageFontSpriteText::default().<span class="highlight">anchor</span>(Anchor::TOP_CENTER),
+<span data-nosnippet>93</span>            ImageFontText::default()
+<span data-nosnippet>94</span>                .text(text)
+<span data-nosnippet>95</span>                .font(font)
+<span data-nosnippet>96</span>                .font_height(font_height)
+<span data-nosnippet>97</span>                .justify(TextJustify::Start),
+<span data-nosnippet>98</span>            Transform::from_translation(Vec3::new(-<span class="number">300.0</span>, y, <span class="number">0.0</span>)),
+<span data-nosnippet>99</span>        ));
+<span data-nosnippet>100</span>        commands.spawn((
+<span data-nosnippet>101</span>            Text2d::new(text),
+<span data-nosnippet>102</span>            TextFont {
+<span data-nosnippet>103</span>                font: noto_sans.clone(),
+<span data-nosnippet>104</span>                font_size: FontSize::Px(FONT_HEIGHT),
+<span data-nosnippet>105</span>                ..default()
+<span data-nosnippet>106</span>            },
+<span data-nosnippet>107</span>            TextLayout::justify(Justify::Start),
+<span data-nosnippet>108</span>            Anchor::TOP_CENTER,
+<span data-nosnippet>109</span>            Transform::from_translation(Vec3::new(<span class="number">300.0</span>, y, <span class="number">0.0</span>)),
+<span data-nosnippet>110</span>        ));
+<span data-nosnippet>111</span>
+<span data-nosnippet>112</span>        <span class="attr">#[expect(clippy::cast_precision_loss, reason = <span class="string">"line counts are tiny"</span>)]
+<span data-nosnippet>113</span>        </span><span class="kw">let </span>lines = text.lines().count() <span class="kw">as </span>f32;
+<span data-nosnippet>114</span>        y -= lines * FONT_HEIGHT * <span class="number">1.2 </span>+ <span class="number">12.0</span>;
+<span data-nosnippet>115</span>    }
+<span data-nosnippet>116</span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../src/bidi/bidi.rs.html#96">examples/bidi.rs</a></li><li><a href="../../src/atlased_sprite/atlased_sprite.rs.html#94">examples/atlased_sprite.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.color" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><h4 class="code-header">pub fn <a href="#method.color" class="fn">color</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;Color&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.color"><code>color</code></a> field of this struct.</p>
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[6,6],&#34;../../src/newlines/newlines.rs.html#53&#34;,&#34;line 53&#34;],[[29,29],&#34;../../src/newlines/newlines.rs.html#76&#34;,&#34;line 76&#34;]]"><div class="scraped-example-title">examples/newlines.rs (<a href="../../src/newlines/newlines.rs.html#53">line 53</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>47</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>48</span>    commands.spawn(Camera2d);
+<span data-nosnippet>49</span>
+<span data-nosnippet>50</span>    commands.spawn((
+<span data-nosnippet>51</span>        ImageFontSpriteText::default()
+<span data-nosnippet>52</span>            .anchor(Anchor::TOP_LEFT)
+<span data-nosnippet>53</span>            .<span class="highlight focus">color</span>(RAINBOW[<span class="number">0</span>]),
+<span data-nosnippet>54</span>        ImageFontText::default()
+<span data-nosnippet>55</span>            .text(<span class="macro">format!</span>(<span class="string">"Atlased sprites\n\n{TEXT}"</span>))
+<span data-nosnippet>56</span>            .font(assets.example.clone())
+<span data-nosnippet>57</span>            .font_height(<span class="number">24.0</span>),
+<span data-nosnippet>58</span>        Transform::from_translation(Vec3::new(-<span class="number">600.</span>, <span class="number">150.</span>, <span class="number">0.</span>)),
+<span data-nosnippet>59</span>    ));
+<span data-nosnippet>60</span>
+<span data-nosnippet>61</span>    <span class="comment">// Pre-rendered text is a single sprite holding every line, so the sprite's
+<span data-nosnippet>62</span>    // anchor positions the whole block.
+<span data-nosnippet>63</span>    </span>commands.spawn((
+<span data-nosnippet>64</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
+<span data-nosnippet>65</span>        ImageFontText::default()
+<span data-nosnippet>66</span>            .text(<span class="macro">format!</span>(<span class="string">"Rendered sprite\n\n{TEXT}"</span>))
+<span data-nosnippet>67</span>            .font(assets.example.clone())
+<span data-nosnippet>68</span>            .font_height(<span class="number">24.0</span>),
+<span data-nosnippet>69</span>        Anchor::TOP_LEFT,
+<span data-nosnippet>70</span>        Transform::from_translation(Vec3::new(-<span class="number">200.</span>, <span class="number">150.</span>, <span class="number">0.</span>)),
+<span data-nosnippet>71</span>    ));
+<span data-nosnippet>72</span>
+<span data-nosnippet>73</span>    commands.spawn((
+<span data-nosnippet>74</span>        ImageFontSpriteText::default()
+<span data-nosnippet>75</span>            .anchor(Anchor::TOP_LEFT)
+<span data-nosnippet>76</span>            .<span class="highlight">color</span>(RAINBOW[<span class="number">4</span>]),
+<span data-nosnippet>77</span>        ImageFontText::default()
+<span data-nosnippet>78</span>            .text(<span class="macro">format!</span>(<span class="string">"BMFont\r\n\r\n{TEXT}"</span>))
+<span data-nosnippet>79</span>            .font(assets.bmf_txt.clone()),
+<span data-nosnippet>80</span>        Transform::from_translation(Vec3::new(<span class="number">200.</span>, <span class="number">150.</span>, <span class="number">0.</span>)),
+<span data-nosnippet>81</span>    ));
+<span data-nosnippet>82</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[36,36],&#34;../../src/bmf_charsets/bmf_charsets.rs.html#116&#34;,&#34;line 116&#34;]]"><div class="scraped-example-title">examples/bmf_charsets.rs (<a href="../../src/bmf_charsets/bmf_charsets.rs.html#116">line 116</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>80</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;Cp437Assets&gt;) {
+<span data-nosnippet>81</span>    commands.spawn(Camera2d);
+<span data-nosnippet>82</span>
+<span data-nosnippet>83</span>    <span class="kw">let </span>lines = boxed_lines();
+<span data-nosnippet>84</span>    <span class="attr">#[expect(
+<span data-nosnippet>85</span>        clippy::cast_precision_loss,
+<span data-nosnippet>86</span>        reason = <span class="string">"the magnitude of the numbers we're working on here are too small to lose \
+<span data-nosnippet>87</span>        anything"
+<span data-nosnippet>88</span>    </span>)]
+<span data-nosnippet>89</span>    </span><span class="kw">let </span>box_height = lines.len() <span class="kw">as </span>f32 * LINE_HEIGHT;
+<span data-nosnippet>90</span>
+<span data-nosnippet>91</span>    <span class="kw">for </span>(pre_rendered, box_top) <span class="kw">in </span>[(<span class="bool-val">false</span>, box_height + <span class="number">20.</span>), (<span class="bool-val">true</span>, -<span class="number">20.</span>)] {
+<span data-nosnippet>92</span>        <span class="kw">for </span>(line_no, line) <span class="kw">in </span>lines.iter().enumerate() {
+<span data-nosnippet>93</span>            <span class="kw">let </span>font_text = ImageFontText::default()
+<span data-nosnippet>94</span>                .text(line.clone())
+<span data-nosnippet>95</span>                .font(assets.cp437.clone())
+<span data-nosnippet>96</span>                .font_height(LINE_HEIGHT);
+<span data-nosnippet>97</span>            <span class="attr">#[expect(
+<span data-nosnippet>98</span>                clippy::cast_precision_loss,
+<span data-nosnippet>99</span>                reason = <span class="string">"the magnitude of the numbers we're working on here are too small to \
+<span data-nosnippet>100</span>                lose anything"
+<span data-nosnippet>101</span>            </span>)]
+<span data-nosnippet>102</span>            </span><span class="kw">let </span>transform = Transform::from_translation(Vec3::new(
+<span data-nosnippet>103</span>                <span class="number">0.</span>,
+<span data-nosnippet>104</span>                box_top - line_no <span class="kw">as </span>f32 * LINE_HEIGHT,
+<span data-nosnippet>105</span>                <span class="number">0.</span>,
+<span data-nosnippet>106</span>            ));
+<span data-nosnippet>107</span>
+<span data-nosnippet>108</span>            <span class="kw">if </span>pre_rendered {
+<span data-nosnippet>109</span>                commands.spawn((
+<span data-nosnippet>110</span>                    ImageFontPreRenderedText::default().color(tailwind::SKY_300),
+<span data-nosnippet>111</span>                    font_text,
+<span data-nosnippet>112</span>                    transform,
+<span data-nosnippet>113</span>                ));
+<span data-nosnippet>114</span>            } <span class="kw">else </span>{
+<span data-nosnippet>115</span>                commands.spawn((
+<span data-nosnippet>116</span>                    ImageFontSpriteText::default().<span class="highlight focus">color</span>(tailwind::YELLOW_300),
+<span data-nosnippet>117</span>                    font_text,
+<span data-nosnippet>118</span>                    transform,
+<span data-nosnippet>119</span>                ));
+<span data-nosnippet>120</span>            }
+<span data-nosnippet>121</span>        }
+<span data-nosnippet>122</span>    }
+<span data-nosnippet>123</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[14,14],&#34;../../src/wrapping/wrapping.rs.html#74&#34;,&#34;line 74&#34;],[[38,38],&#34;../../src/wrapping/wrapping.rs.html#98&#34;,&#34;line 98&#34;]]"><div class="scraped-example-title">examples/wrapping.rs (<a href="../../src/wrapping/wrapping.rs.html#74">line 74</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>60</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>61</span>    commands.spawn(Camera2d);
+<span data-nosnippet>62</span>
+<span data-nosnippet>63</span>    <span class="kw">for </span>left <span class="kw">in </span>[-<span class="number">600.0</span>, -<span class="number">150.0</span>, <span class="number">300.0</span>] {
+<span data-nosnippet>64</span>        commands.spawn((
+<span data-nosnippet>65</span>            Sprite::from_color(Color::srgb(<span class="number">0.1</span>, <span class="number">0.1</span>, <span class="number">0.1</span>), Vec2::new(MAX_WIDTH, BOX_HEIGHT)),
+<span data-nosnippet>66</span>            Anchor::TOP_LEFT,
+<span data-nosnippet>67</span>            Transform::from_translation(Vec3::new(left, TOP, -<span class="number">1.0</span>)),
+<span data-nosnippet>68</span>        ));
+<span data-nosnippet>69</span>    }
 <span data-nosnippet>70</span>
 <span data-nosnippet>71</span>    commands.spawn((
 <span data-nosnippet>72</span>        ImageFontSpriteText::default()
 <span data-nosnippet>73</span>            .anchor(Anchor::TOP_LEFT)
-<span data-nosnippet>74</span>            .<span class="highlight">color</span>(RAINBOW[<span class="number">4</span>]),
+<span data-nosnippet>74</span>            .<span class="highlight focus">color</span>(RAINBOW[<span class="number">0</span>]),
 <span data-nosnippet>75</span>        ImageFontText::default()
-<span data-nosnippet>76</span>            .text(<span class="macro">format!</span>(<span class="string">"BMFont\r\n\r\n{TEXT}"</span>))
-<span data-nosnippet>77</span>            .font(assets.bmf_txt.clone()),
-<span data-nosnippet>78</span>        Transform::from_translation(Vec3::new(<span class="number">200.</span>, <span class="number">150.</span>, <span class="number">0.</span>)),
-<span data-nosnippet>79</span>    ));
-<span data-nosnippet>80</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[36,36],&#34;../../src/bmf_charsets/bmf_charsets.rs.html#109&#34;,&#34;line 109&#34;]]"><div class="scraped-example-title">examples/bmf_charsets.rs (<a href="../../src/bmf_charsets/bmf_charsets.rs.html#109">line 109</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>73</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;Cp437Assets&gt;) {
-<span data-nosnippet>74</span>    commands.spawn(Camera2d);
-<span data-nosnippet>75</span>
-<span data-nosnippet>76</span>    <span class="kw">let </span>lines = boxed_lines();
-<span data-nosnippet>77</span>    <span class="attr">#[expect(
-<span data-nosnippet>78</span>        clippy::cast_precision_loss,
-<span data-nosnippet>79</span>        reason = <span class="string">"the magnitude of the numbers we're working on here are too small to lose \
-<span data-nosnippet>80</span>        anything"
-<span data-nosnippet>81</span>    </span>)]
-<span data-nosnippet>82</span>    </span><span class="kw">let </span>box_height = lines.len() <span class="kw">as </span>f32 * LINE_HEIGHT;
+<span data-nosnippet>76</span>            .text(<span class="macro">format!</span>(<span class="string">"Atlased sprites, Break\n\n{TEXT}"</span>))
+<span data-nosnippet>77</span>            .font(assets.example.clone())
+<span data-nosnippet>78</span>            .font_height(<span class="number">24.0</span>)
+<span data-nosnippet>79</span>            .max_width(MAX_WIDTH),
+<span data-nosnippet>80</span>        Transform::from_translation(Vec3::new(-<span class="number">600.</span>, TOP, <span class="number">0.</span>)),
+<span data-nosnippet>81</span>    ));
+<span data-nosnippet>82</span>
+<span data-nosnippet>83</span>    commands.spawn((
+<span data-nosnippet>84</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
+<span data-nosnippet>85</span>        ImageFontText::default()
+<span data-nosnippet>86</span>            .text(<span class="macro">format!</span>(<span class="string">"Rendered sprite, Overflow\n\n{TEXT}"</span>))
+<span data-nosnippet>87</span>            .font(assets.example.clone())
+<span data-nosnippet>88</span>            .font_height(<span class="number">24.0</span>)
+<span data-nosnippet>89</span>            .max_width(MAX_WIDTH)
+<span data-nosnippet>90</span>            .long_word_wrap(LongWordWrap::Overflow),
+<span data-nosnippet>91</span>        Anchor::TOP_LEFT,
+<span data-nosnippet>92</span>        Transform::from_translation(Vec3::new(-<span class="number">150.</span>, TOP, <span class="number">0.</span>)),
+<span data-nosnippet>93</span>    ));
+<span data-nosnippet>94</span>
+<span data-nosnippet>95</span>    commands.spawn((
+<span data-nosnippet>96</span>        ImageFontSpriteText::default()
+<span data-nosnippet>97</span>            .anchor(Anchor::TOP_LEFT)
+<span data-nosnippet>98</span>            .<span class="highlight">color</span>(RAINBOW[<span class="number">4</span>]),
+<span data-nosnippet>99</span>        ImageFontText::default()
+<span data-nosnippet>100</span>            .text(<span class="macro">format!</span>(<span class="string">"BMFont\n\n{TEXT}"</span>))
+<span data-nosnippet>101</span>            .font(assets.bmf_txt.clone())
+<span data-nosnippet>102</span>            .max_width(MAX_WIDTH),
+<span data-nosnippet>103</span>        Transform::from_translation(Vec3::new(<span class="number">300.</span>, TOP, <span class="number">0.</span>)),
+<span data-nosnippet>104</span>    ));
+<span data-nosnippet>105</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[22,22],&#34;../../src/baseline/baseline.rs.html#87&#34;,&#34;line 87&#34;],[[29,29],&#34;../../src/baseline/baseline.rs.html#94&#34;,&#34;line 94&#34;],[[64,64],&#34;../../src/baseline/baseline.rs.html#129&#34;,&#34;line 129&#34;]]"><div class="scraped-example-title">examples/baseline.rs (<a href="../../src/baseline/baseline.rs.html#87">line 87</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>65</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>66</span>    commands.spawn(Camera2d);
+<span data-nosnippet>67</span>
+<span data-nosnippet>68</span>    <span class="kw">let </span>text = |text: <span class="kw-2">&amp;</span>str, font_height: f32| {
+<span data-nosnippet>69</span>        ImageFontText::default()
+<span data-nosnippet>70</span>            .text(text)
+<span data-nosnippet>71</span>            .font(assets.bmf_txt.clone())
+<span data-nosnippet>72</span>            .font_height(font_height)
+<span data-nosnippet>73</span>            .vertical_anchor(VerticalAnchor::Baseline)
+<span data-nosnippet>74</span>    };
+<span data-nosnippet>75</span>    <span class="kw">let </span>at_baseline = |y: f32| Transform::from_translation(Vec3::new(<span class="number">0.0</span>, y, <span class="number">0.0</span>));
+<span data-nosnippet>76</span>
+<span data-nosnippet>77</span>    spawn_row_decorations(
+<span data-nosnippet>78</span>        <span class="kw-2">&amp;mut </span>commands,
+<span data-nosnippet>79</span>        <span class="kw-2">&amp;</span>assets,
+<span data-nosnippet>80</span>        <span class="string">"ImageFontSpriteText"</span>,
+<span data-nosnippet>81</span>        SPRITE_ROW_BASELINE,
+<span data-nosnippet>82</span>    );
+<span data-nosnippet>83</span>    commands.spawn((
+<span data-nosnippet>84</span>        text(LARGE_TEXT, LARGE_FONT_HEIGHT),
+<span data-nosnippet>85</span>        ImageFontSpriteText::default()
+<span data-nosnippet>86</span>            .anchor(Anchor::CENTER_RIGHT)
+<span data-nosnippet>87</span>            .<span class="highlight focus">color</span>(RAINBOW[<span class="number">0</span>]),
+<span data-nosnippet>88</span>        at_baseline(SPRITE_ROW_BASELINE),
+<span data-nosnippet>89</span>    ));
+<span data-nosnippet>90</span>    commands.spawn((
+<span data-nosnippet>91</span>        text(SMALL_TEXT, SMALL_FONT_HEIGHT),
+<span data-nosnippet>92</span>        ImageFontSpriteText::default()
+<span data-nosnippet>93</span>            .anchor(Anchor::CENTER_LEFT)
+<span data-nosnippet>94</span>            .<span class="highlight">color</span>(RAINBOW[<span class="number">2</span>]),
+<span data-nosnippet>95</span>        at_baseline(SPRITE_ROW_BASELINE),
+<span data-nosnippet>96</span>    ));
+<span data-nosnippet>97</span>
+<span data-nosnippet>98</span>    spawn_row_decorations(
+<span data-nosnippet>99</span>        <span class="kw-2">&amp;mut </span>commands,
+<span data-nosnippet>100</span>        <span class="kw-2">&amp;</span>assets,
+<span data-nosnippet>101</span>        <span class="string">"ImageFontPreRenderedText"</span>,
+<span data-nosnippet>102</span>        PRE_RENDERED_ROW_BASELINE,
+<span data-nosnippet>103</span>    );
+<span data-nosnippet>104</span>    commands.spawn((
+<span data-nosnippet>105</span>        text(LARGE_TEXT, LARGE_FONT_HEIGHT),
+<span data-nosnippet>106</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
+<span data-nosnippet>107</span>        Anchor::CENTER_RIGHT,
+<span data-nosnippet>108</span>        at_baseline(PRE_RENDERED_ROW_BASELINE),
+<span data-nosnippet>109</span>    ));
+<span data-nosnippet>110</span>    commands.spawn((
+<span data-nosnippet>111</span>        text(SMALL_TEXT, SMALL_FONT_HEIGHT),
+<span data-nosnippet>112</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">5</span>]),
+<span data-nosnippet>113</span>        Anchor::CENTER_LEFT,
+<span data-nosnippet>114</span>        at_baseline(PRE_RENDERED_ROW_BASELINE),
+<span data-nosnippet>115</span>    ));
+<span data-nosnippet>116</span>}
+<span data-nosnippet>117</span>
+<span data-nosnippet>118</span><span class="doccomment">/// Spawns a row's heading, `name`, and a gray line just below its baseline at
+<span data-nosnippet>119</span>/// `baseline_y`.
+<span data-nosnippet>120</span></span><span class="kw">fn </span>spawn_row_decorations(
+<span data-nosnippet>121</span>    commands: <span class="kw-2">&amp;mut </span>Commands,
+<span data-nosnippet>122</span>    assets: <span class="kw-2">&amp;</span>DemoAssets,
+<span data-nosnippet>123</span>    name: <span class="kw-2">&amp;</span>str,
+<span data-nosnippet>124</span>    baseline_y: f32,
+<span data-nosnippet>125</span>) {
+<span data-nosnippet>126</span>    commands.spawn((
+<span data-nosnippet>127</span>        ImageFontSpriteText::default()
+<span data-nosnippet>128</span>            .anchor(Anchor::BOTTOM_CENTER)
+<span data-nosnippet>129</span>            .<span class="highlight">color</span>(Color::WHITE),
+<span data-nosnippet>130</span>        ImageFontText::default()
+<span data-nosnippet>131</span>            .text(name)
+<span data-nosnippet>132</span>            .font(assets.example.clone())
+<span data-nosnippet>133</span>            .font_height(<span class="number">24.0</span>),
+<span data-nosnippet>134</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, baseline_y + <span class="number">90.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>135</span>    ));
+<span data-nosnippet>136</span>
+<span data-nosnippet>137</span>    commands.spawn((
+<span data-nosnippet>138</span>        Sprite::from_color(Color::srgb(<span class="number">0.5</span>, <span class="number">0.5</span>, <span class="number">0.5</span>), Vec2::new(<span class="number">1000.0</span>, <span class="number">1.0</span>)),
+<span data-nosnippet>139</span>        Anchor::TOP_CENTER,
+<span data-nosnippet>140</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, baseline_y, -<span class="number">1.0</span>)),
+<span data-nosnippet>141</span>    ));
+<span data-nosnippet>142</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[7,7],&#34;../../src/glyph_effects/glyph_effects.rs.html#91&#34;,&#34;line 91&#34;],[[26,26],&#34;../../src/glyph_effects/glyph_effects.rs.html#110&#34;,&#34;line 110&#34;],[[50,50],&#34;../../src/glyph_effects/glyph_effects.rs.html#134&#34;,&#34;line 134&#34;]]"><div class="scraped-example-title">examples/glyph_effects.rs (<a href="../../src/glyph_effects/glyph_effects.rs.html#91">line 91</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>84</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>85</span>    commands.spawn(Camera2d);
+<span data-nosnippet>86</span>
+<span data-nosnippet>87</span>    <span class="kw">let </span><span class="kw-2">mut </span>label = |text: <span class="kw-2">&amp;</span>str, y: f32| {
+<span data-nosnippet>88</span>        commands.spawn((
+<span data-nosnippet>89</span>            ImageFontSpriteText::default()
+<span data-nosnippet>90</span>                .anchor(Anchor::TOP_CENTER)
+<span data-nosnippet>91</span>                .<span class="highlight focus">color</span>(Color::WHITE),
+<span data-nosnippet>92</span>            ImageFontText::default()
+<span data-nosnippet>93</span>                .text(text)
+<span data-nosnippet>94</span>                .font(assets.example.clone())
+<span data-nosnippet>95</span>                .font_height(<span class="number">24.0</span>),
+<span data-nosnippet>96</span>            Transform::from_translation(Vec3::new(<span class="number">0.0</span>, y, <span class="number">0.0</span>)),
+<span data-nosnippet>97</span>        ));
+<span data-nosnippet>98</span>    };
+<span data-nosnippet>99</span>    label(<span class="string">"Typewriter"</span>, <span class="number">320.0</span>);
+<span data-nosnippet>100</span>    label(<span class="string">"Wave and rainbow"</span>, <span class="number">110.0</span>);
+<span data-nosnippet>101</span>    label(<span class="string">"Flag"</span>, -<span class="number">90.0</span>);
+<span data-nosnippet>102</span>
+<span data-nosnippet>103</span>    commands.spawn((
+<span data-nosnippet>104</span>        Typewriter {
+<span data-nosnippet>105</span>            text_index: <span class="number">0</span>,
+<span data-nosnippet>106</span>            elapsed: <span class="number">0.0</span>,
+<span data-nosnippet>107</span>        },
+<span data-nosnippet>108</span>        ImageFontSpriteText::default()
+<span data-nosnippet>109</span>            .anchor(Anchor::TOP_CENTER)
+<span data-nosnippet>110</span>            .<span class="highlight">color</span>(RAINBOW[<span class="number">0</span>]),
+<span data-nosnippet>111</span>        ImageFontText::default()
+<span data-nosnippet>112</span>            .text(PANGRAMS[<span class="number">0</span>])
+<span data-nosnippet>113</span>            .font(assets.bmf_txt.clone())
+<span data-nosnippet>114</span>            .max_width(<span class="number">600.0</span>)
+<span data-nosnippet>115</span>            .justify(TextJustify::Center),
+<span data-nosnippet>116</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, <span class="number">280.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>117</span>    ));
+<span data-nosnippet>118</span>
+<span data-nosnippet>119</span>    commands.spawn((
+<span data-nosnippet>120</span>        WaveAndRainbow,
+<span data-nosnippet>121</span>        ImageFontSpriteText::default()
+<span data-nosnippet>122</span>            .anchor(Anchor::TOP_CENTER)
+<span data-nosnippet>123</span>            .outline_color(Color::from(tailwind::GRAY_900)),
+<span data-nosnippet>124</span>        ImageFontText::default()
+<span data-nosnippet>125</span>            .text(TEXT)
+<span data-nosnippet>126</span>            .font(assets.bmf_packed_outline.clone()),
+<span data-nosnippet>127</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, <span class="number">50.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>128</span>    ));
+<span data-nosnippet>129</span>
+<span data-nosnippet>130</span>    commands.spawn((
+<span data-nosnippet>131</span>        Flag,
+<span data-nosnippet>132</span>        ImageFontSpriteText::default()
+<span data-nosnippet>133</span>            .anchor(Anchor::TOP_CENTER)
+<span data-nosnippet>134</span>            .<span class="highlight">color</span>(RAINBOW[<span class="number">4</span>]),
+<span data-nosnippet>135</span>        ImageFontText::default()
+<span data-nosnippet>136</span>            .text(<span class="string">"Sphinx of\nblack quartz,\njudge my vow!"</span>)
+<span data-nosnippet>137</span>            .font(assets.bmf_txt.clone())
+<span data-nosnippet>138</span>            .justify(TextJustify::Center),
+<span data-nosnippet>139</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, -<span class="number">130.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>140</span>    ));
+<span data-nosnippet>141</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[16,16],&#34;../../src/justify/justify.rs.html#76&#34;,&#34;line 76&#34;],[[27,27],&#34;../../src/justify/justify.rs.html#87&#34;,&#34;line 87&#34;],[[50,50],&#34;../../src/justify/justify.rs.html#110&#34;,&#34;line 110&#34;]]"><div class="scraped-example-title">examples/justify.rs (<a href="../../src/justify/justify.rs.html#76">line 76</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>60</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>61</span>    commands.spawn(Camera2d);
+<span data-nosnippet>62</span>
+<span data-nosnippet>63</span>    <span class="kw">let </span>justifications = [
+<span data-nosnippet>64</span>        (<span class="string">"TextJustify::Left"</span>, TextJustify::Left),
+<span data-nosnippet>65</span>        (<span class="string">"TextJustify::Center"</span>, TextJustify::Center),
+<span data-nosnippet>66</span>        (<span class="string">"TextJustify::Right"</span>, TextJustify::Right),
+<span data-nosnippet>67</span>    ];
+<span data-nosnippet>68</span>
+<span data-nosnippet>69</span>    <span class="kw">for </span>(column, (name, justify)) <span class="kw">in </span>justifications.into_iter().enumerate() {
+<span data-nosnippet>70</span>        <span class="attr">#[expect(clippy::cast_precision_loss, reason = <span class="string">"the column index is tiny"</span>)]
+<span data-nosnippet>71</span>        </span><span class="kw">let </span>x = (column <span class="kw">as </span>f32 - <span class="number">1.0</span>) * COLUMN_SPACING;
+<span data-nosnippet>72</span>
+<span data-nosnippet>73</span>        commands.spawn((
+<span data-nosnippet>74</span>            ImageFontSpriteText::default()
+<span data-nosnippet>75</span>                .anchor(Anchor::TOP_CENTER)
+<span data-nosnippet>76</span>                .<span class="highlight focus">color</span>(Color::WHITE),
+<span data-nosnippet>77</span>            ImageFontText::default()
+<span data-nosnippet>78</span>                .text(name)
+<span data-nosnippet>79</span>                .font(assets.example.clone())
+<span data-nosnippet>80</span>                .font_height(<span class="number">24.0</span>),
+<span data-nosnippet>81</span>            Transform::from_translation(Vec3::new(x, <span class="number">320.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>82</span>        ));
 <span data-nosnippet>83</span>
-<span data-nosnippet>84</span>    <span class="kw">for </span>(pre_rendered, box_top) <span class="kw">in </span>[(<span class="bool-val">false</span>, box_height + <span class="number">20.</span>), (<span class="bool-val">true</span>, -<span class="number">20.</span>)] {
-<span data-nosnippet>85</span>        <span class="kw">for </span>(line_no, line) <span class="kw">in </span>lines.iter().enumerate() {
-<span data-nosnippet>86</span>            <span class="kw">let </span>font_text = ImageFontText::default()
-<span data-nosnippet>87</span>                .text(line.clone())
-<span data-nosnippet>88</span>                .font(assets.cp437.clone())
-<span data-nosnippet>89</span>                .font_height(LINE_HEIGHT);
-<span data-nosnippet>90</span>            <span class="attr">#[expect(
-<span data-nosnippet>91</span>                clippy::cast_precision_loss,
-<span data-nosnippet>92</span>                reason = <span class="string">"the magnitude of the numbers we're working on here are too small to \
-<span data-nosnippet>93</span>                lose anything"
-<span data-nosnippet>94</span>            </span>)]
-<span data-nosnippet>95</span>            </span><span class="kw">let </span>transform = Transform::from_translation(Vec3::new(
-<span data-nosnippet>96</span>                <span class="number">0.</span>,
-<span data-nosnippet>97</span>                box_top - line_no <span class="kw">as </span>f32 * LINE_HEIGHT,
-<span data-nosnippet>98</span>                <span class="number">0.</span>,
-<span data-nosnippet>99</span>            ));
-<span data-nosnippet>100</span>
-<span data-nosnippet>101</span>            <span class="kw">if </span>pre_rendered {
-<span data-nosnippet>102</span>                commands.spawn((
-<span data-nosnippet>103</span>                    ImageFontPreRenderedText::default().color(tailwind::SKY_300),
-<span data-nosnippet>104</span>                    font_text,
-<span data-nosnippet>105</span>                    transform,
-<span data-nosnippet>106</span>                ));
-<span data-nosnippet>107</span>            } <span class="kw">else </span>{
-<span data-nosnippet>108</span>                commands.spawn((
-<span data-nosnippet>109</span>                    ImageFontSpriteText::default().<span class="highlight focus">color</span>(tailwind::YELLOW_300),
-<span data-nosnippet>110</span>                    font_text,
-<span data-nosnippet>111</span>                    transform,
-<span data-nosnippet>112</span>                ));
-<span data-nosnippet>113</span>            }
-<span data-nosnippet>114</span>        }
-<span data-nosnippet>115</span>    }
-<span data-nosnippet>116</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[14,14],&#34;../../src/wrapping/wrapping.rs.html#72&#34;,&#34;line 72&#34;],[[38,38],&#34;../../src/wrapping/wrapping.rs.html#96&#34;,&#34;line 96&#34;]]"><div class="scraped-example-title">examples/wrapping.rs (<a href="../../src/wrapping/wrapping.rs.html#72">line 72</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>58</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>84</span>        commands.spawn((
+<span data-nosnippet>85</span>            ImageFontSpriteText::default()
+<span data-nosnippet>86</span>                .anchor(Anchor::TOP_CENTER)
+<span data-nosnippet>87</span>                .<span class="highlight">color</span>(RAINBOW[<span class="number">0</span>]),
+<span data-nosnippet>88</span>            ImageFontText::default()
+<span data-nosnippet>89</span>                .text(LINES)
+<span data-nosnippet>90</span>                .font(assets.example.clone())
+<span data-nosnippet>91</span>                .font_height(<span class="number">24.0</span>)
+<span data-nosnippet>92</span>                .justify(justify),
+<span data-nosnippet>93</span>            Transform::from_translation(Vec3::new(x, <span class="number">250.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>94</span>        ));
+<span data-nosnippet>95</span>
+<span data-nosnippet>96</span>        commands.spawn((
+<span data-nosnippet>97</span>            ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
+<span data-nosnippet>98</span>            ImageFontText::default()
+<span data-nosnippet>99</span>                .text(LINES)
+<span data-nosnippet>100</span>                .font(assets.example.clone())
+<span data-nosnippet>101</span>                .font_height(<span class="number">24.0</span>)
+<span data-nosnippet>102</span>                .justify(justify),
+<span data-nosnippet>103</span>            Anchor::TOP_CENTER,
+<span data-nosnippet>104</span>            Transform::from_translation(Vec3::new(x, <span class="number">140.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>105</span>        ));
+<span data-nosnippet>106</span>
+<span data-nosnippet>107</span>        commands.spawn((
+<span data-nosnippet>108</span>            ImageFontSpriteText::default()
+<span data-nosnippet>109</span>                .anchor(Anchor::TOP_CENTER)
+<span data-nosnippet>110</span>                .<span class="highlight">color</span>(RAINBOW[<span class="number">4</span>]),
+<span data-nosnippet>111</span>            ImageFontText::default()
+<span data-nosnippet>112</span>                .text(PARAGRAPH)
+<span data-nosnippet>113</span>                .font(assets.bmf_txt.clone())
+<span data-nosnippet>114</span>                .max_width(MAX_WIDTH)
+<span data-nosnippet>115</span>                .justify(justify),
+<span data-nosnippet>116</span>            Transform::from_translation(Vec3::new(x, <span class="number">20.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>117</span>        ));
+<span data-nosnippet>118</span>    }
+<span data-nosnippet>119</span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../src/transformed_sprite/transformed_sprite.rs.html#102">examples/transformed_sprite.rs</a></li><li><a href="../../src/bmf_packed/bmf_packed.rs.html#122">examples/bmf_packed.rs</a></li><li><a href="../../src/bidi/bidi.rs.html#97">examples/bidi.rs</a></li><li><a href="../../src/atlased_sprite/atlased_sprite.rs.html#93">examples/atlased_sprite.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.outline_color" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><h4 class="code-header">pub fn <a href="#method.outline_color" class="fn">outline_color</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;<a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;Color&gt;&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.outline_color"><code>outline_color</code></a> field of this struct.</p>
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[39,39],&#34;../../src/glyph_effects/glyph_effects.rs.html#123&#34;,&#34;line 123&#34;]]"><div class="scraped-example-title">examples/glyph_effects.rs (<a href="../../src/glyph_effects/glyph_effects.rs.html#123">line 123</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>84</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
+<span data-nosnippet>85</span>    commands.spawn(Camera2d);
+<span data-nosnippet>86</span>
+<span data-nosnippet>87</span>    <span class="kw">let </span><span class="kw-2">mut </span>label = |text: <span class="kw-2">&amp;</span>str, y: f32| {
+<span data-nosnippet>88</span>        commands.spawn((
+<span data-nosnippet>89</span>            ImageFontSpriteText::default()
+<span data-nosnippet>90</span>                .anchor(Anchor::TOP_CENTER)
+<span data-nosnippet>91</span>                .color(Color::WHITE),
+<span data-nosnippet>92</span>            ImageFontText::default()
+<span data-nosnippet>93</span>                .text(text)
+<span data-nosnippet>94</span>                .font(assets.example.clone())
+<span data-nosnippet>95</span>                .font_height(<span class="number">24.0</span>),
+<span data-nosnippet>96</span>            Transform::from_translation(Vec3::new(<span class="number">0.0</span>, y, <span class="number">0.0</span>)),
+<span data-nosnippet>97</span>        ));
+<span data-nosnippet>98</span>    };
+<span data-nosnippet>99</span>    label(<span class="string">"Typewriter"</span>, <span class="number">320.0</span>);
+<span data-nosnippet>100</span>    label(<span class="string">"Wave and rainbow"</span>, <span class="number">110.0</span>);
+<span data-nosnippet>101</span>    label(<span class="string">"Flag"</span>, -<span class="number">90.0</span>);
+<span data-nosnippet>102</span>
+<span data-nosnippet>103</span>    commands.spawn((
+<span data-nosnippet>104</span>        Typewriter {
+<span data-nosnippet>105</span>            text_index: <span class="number">0</span>,
+<span data-nosnippet>106</span>            elapsed: <span class="number">0.0</span>,
+<span data-nosnippet>107</span>        },
+<span data-nosnippet>108</span>        ImageFontSpriteText::default()
+<span data-nosnippet>109</span>            .anchor(Anchor::TOP_CENTER)
+<span data-nosnippet>110</span>            .color(RAINBOW[<span class="number">0</span>]),
+<span data-nosnippet>111</span>        ImageFontText::default()
+<span data-nosnippet>112</span>            .text(PANGRAMS[<span class="number">0</span>])
+<span data-nosnippet>113</span>            .font(assets.bmf_txt.clone())
+<span data-nosnippet>114</span>            .max_width(<span class="number">600.0</span>)
+<span data-nosnippet>115</span>            .justify(TextJustify::Center),
+<span data-nosnippet>116</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, <span class="number">280.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>117</span>    ));
+<span data-nosnippet>118</span>
+<span data-nosnippet>119</span>    commands.spawn((
+<span data-nosnippet>120</span>        WaveAndRainbow,
+<span data-nosnippet>121</span>        ImageFontSpriteText::default()
+<span data-nosnippet>122</span>            .anchor(Anchor::TOP_CENTER)
+<span data-nosnippet>123</span>            .<span class="highlight focus">outline_color</span>(Color::from(tailwind::GRAY_900)),
+<span data-nosnippet>124</span>        ImageFontText::default()
+<span data-nosnippet>125</span>            .text(TEXT)
+<span data-nosnippet>126</span>            .font(assets.bmf_packed_outline.clone()),
+<span data-nosnippet>127</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, <span class="number">50.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>128</span>    ));
+<span data-nosnippet>129</span>
+<span data-nosnippet>130</span>    commands.spawn((
+<span data-nosnippet>131</span>        Flag,
+<span data-nosnippet>132</span>        ImageFontSpriteText::default()
+<span data-nosnippet>133</span>            .anchor(Anchor::TOP_CENTER)
+<span data-nosnippet>134</span>            .color(RAINBOW[<span class="number">4</span>]),
+<span data-nosnippet>135</span>        ImageFontText::default()
+<span data-nosnippet>136</span>            .text(<span class="string">"Sphinx of\nblack quartz,\njudge my vow!"</span>)
+<span data-nosnippet>137</span>            .font(assets.bmf_txt.clone())
+<span data-nosnippet>138</span>            .justify(TextJustify::Center),
+<span data-nosnippet>139</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, -<span class="number">130.0</span>, <span class="number">0.0</span>)),
+<span data-nosnippet>140</span>    ));
+<span data-nosnippet>141</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[65,65],&#34;../../src/bmf_packed/bmf_packed.rs.html#123&#34;,&#34;line 123&#34;]]"><div class="scraped-example-title">examples/bmf_packed.rs (<a href="../../src/bmf_packed/bmf_packed.rs.html#123">line 123</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>58</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
 <span data-nosnippet>59</span>    commands.spawn(Camera2d);
 <span data-nosnippet>60</span>
-<span data-nosnippet>61</span>    <span class="kw">for </span>left <span class="kw">in </span>[-<span class="number">600.0</span>, -<span class="number">150.0</span>, <span class="number">300.0</span>] {
-<span data-nosnippet>62</span>        commands.spawn((
-<span data-nosnippet>63</span>            Sprite::from_color(Color::srgb(<span class="number">0.1</span>, <span class="number">0.1</span>, <span class="number">0.1</span>), Vec2::new(MAX_WIDTH, BOX_HEIGHT)),
-<span data-nosnippet>64</span>            Anchor::TOP_LEFT,
-<span data-nosnippet>65</span>            Transform::from_translation(Vec3::new(left, TOP, -<span class="number">1.0</span>)),
-<span data-nosnippet>66</span>        ));
-<span data-nosnippet>67</span>    }
-<span data-nosnippet>68</span>
-<span data-nosnippet>69</span>    commands.spawn((
-<span data-nosnippet>70</span>        ImageFontSpriteText::default()
-<span data-nosnippet>71</span>            .anchor(Anchor::TOP_LEFT)
-<span data-nosnippet>72</span>            .<span class="highlight focus">color</span>(RAINBOW[<span class="number">0</span>]),
-<span data-nosnippet>73</span>        ImageFontText::default()
-<span data-nosnippet>74</span>            .text(<span class="macro">format!</span>(<span class="string">"Atlased sprites, Break\n\n{TEXT}"</span>))
-<span data-nosnippet>75</span>            .font(assets.example.clone())
-<span data-nosnippet>76</span>            .font_height(<span class="number">24.0</span>)
-<span data-nosnippet>77</span>            .max_width(MAX_WIDTH),
-<span data-nosnippet>78</span>        Transform::from_translation(Vec3::new(-<span class="number">600.</span>, TOP, <span class="number">0.</span>)),
-<span data-nosnippet>79</span>    ));
-<span data-nosnippet>80</span>
-<span data-nosnippet>81</span>    commands.spawn((
-<span data-nosnippet>82</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
-<span data-nosnippet>83</span>        ImageFontText::default()
-<span data-nosnippet>84</span>            .text(<span class="macro">format!</span>(<span class="string">"Rendered sprite, Overflow\n\n{TEXT}"</span>))
-<span data-nosnippet>85</span>            .font(assets.example.clone())
-<span data-nosnippet>86</span>            .font_height(<span class="number">24.0</span>)
-<span data-nosnippet>87</span>            .max_width(MAX_WIDTH)
-<span data-nosnippet>88</span>            .long_word_wrap(LongWordWrap::Overflow),
-<span data-nosnippet>89</span>        Anchor::TOP_LEFT,
-<span data-nosnippet>90</span>        Transform::from_translation(Vec3::new(-<span class="number">150.</span>, TOP, <span class="number">0.</span>)),
-<span data-nosnippet>91</span>    ));
-<span data-nosnippet>92</span>
-<span data-nosnippet>93</span>    commands.spawn((
-<span data-nosnippet>94</span>        ImageFontSpriteText::default()
-<span data-nosnippet>95</span>            .anchor(Anchor::TOP_LEFT)
-<span data-nosnippet>96</span>            .<span class="highlight">color</span>(RAINBOW[<span class="number">4</span>]),
-<span data-nosnippet>97</span>        ImageFontText::default()
-<span data-nosnippet>98</span>            .text(<span class="macro">format!</span>(<span class="string">"BMFont\n\n{TEXT}"</span>))
-<span data-nosnippet>99</span>            .font(assets.bmf_txt.clone())
-<span data-nosnippet>100</span>            .max_width(MAX_WIDTH),
-<span data-nosnippet>101</span>        Transform::from_translation(Vec3::new(<span class="number">300.</span>, TOP, <span class="number">0.</span>)),
-<span data-nosnippet>102</span>    ));
-<span data-nosnippet>103</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[22,22],&#34;../../src/baseline/baseline.rs.html#85&#34;,&#34;line 85&#34;],[[29,29],&#34;../../src/baseline/baseline.rs.html#92&#34;,&#34;line 92&#34;],[[64,64],&#34;../../src/baseline/baseline.rs.html#127&#34;,&#34;line 127&#34;]]"><div class="scraped-example-title">examples/baseline.rs (<a href="../../src/baseline/baseline.rs.html#85">line 85</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>63</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
-<span data-nosnippet>64</span>    commands.spawn(Camera2d);
-<span data-nosnippet>65</span>
-<span data-nosnippet>66</span>    <span class="kw">let </span>text = |text: <span class="kw-2">&amp;</span>str, font_height: f32| {
-<span data-nosnippet>67</span>        ImageFontText::default()
-<span data-nosnippet>68</span>            .text(text)
-<span data-nosnippet>69</span>            .font(assets.bmf_txt.clone())
-<span data-nosnippet>70</span>            .font_height(font_height)
-<span data-nosnippet>71</span>            .vertical_anchor(VerticalAnchor::Baseline)
-<span data-nosnippet>72</span>    };
-<span data-nosnippet>73</span>    <span class="kw">let </span>at_baseline = |y: f32| Transform::from_translation(Vec3::new(<span class="number">0.0</span>, y, <span class="number">0.0</span>));
+<span data-nosnippet>61</span>    <span class="kw">let </span>text = PANGRAMS[<span class="number">0</span>];
+<span data-nosnippet>62</span>    <span class="kw">let </span>outline_color = <span class="prelude-val">Some</span>(tailwind::RED_700.into());
+<span data-nosnippet>63</span>    <span class="kw">let </span>lines = [
+<span data-nosnippet>64</span>        Line {
+<span data-nosnippet>65</span>            font: <span class="kw-2">&amp;</span>assets.bmf_packed,
+<span data-nosnippet>66</span>            color: tailwind::YELLOW_300.into(),
+<span data-nosnippet>67</span>            outline_color: <span class="prelude-val">None</span>,
+<span data-nosnippet>68</span>            pre_rendered: <span class="bool-val">false</span>,
+<span data-nosnippet>69</span>        },
+<span data-nosnippet>70</span>        Line {
+<span data-nosnippet>71</span>            font: <span class="kw-2">&amp;</span>assets.bmf_packed,
+<span data-nosnippet>72</span>            color: tailwind::SKY_300.into(),
+<span data-nosnippet>73</span>            outline_color: <span class="prelude-val">None</span>,
+<span data-nosnippet>74</span>            pre_rendered: <span class="bool-val">true</span>,
+<span data-nosnippet>75</span>        },
+<span data-nosnippet>76</span>        Line {
+<span data-nosnippet>77</span>            font: <span class="kw-2">&amp;</span>assets.bmf_packed_outline,
+<span data-nosnippet>78</span>            color: tailwind::YELLOW_300.into(),
+<span data-nosnippet>79</span>            outline_color: <span class="prelude-val">None</span>,
+<span data-nosnippet>80</span>            pre_rendered: <span class="bool-val">false</span>,
+<span data-nosnippet>81</span>        },
+<span data-nosnippet>82</span>        Line {
+<span data-nosnippet>83</span>            font: <span class="kw-2">&amp;</span>assets.bmf_packed_outline,
+<span data-nosnippet>84</span>            color: tailwind::SKY_300.into(),
+<span data-nosnippet>85</span>            outline_color: <span class="prelude-val">None</span>,
+<span data-nosnippet>86</span>            pre_rendered: <span class="bool-val">true</span>,
+<span data-nosnippet>87</span>        },
+<span data-nosnippet>88</span>        Line {
+<span data-nosnippet>89</span>            font: <span class="kw-2">&amp;</span>assets.bmf_packed_outline,
+<span data-nosnippet>90</span>            color: tailwind::YELLOW_300.into(),
+<span data-nosnippet>91</span>            outline_color,
+<span data-nosnippet>92</span>            pre_rendered: <span class="bool-val">false</span>,
+<span data-nosnippet>93</span>        },
+<span data-nosnippet>94</span>        Line {
+<span data-nosnippet>95</span>            font: <span class="kw-2">&amp;</span>assets.bmf_packed_outline,
+<span data-nosnippet>96</span>            color: tailwind::SKY_300.into(),
+<span data-nosnippet>97</span>            outline_color,
+<span data-nosnippet>98</span>            pre_rendered: <span class="bool-val">true</span>,
+<span data-nosnippet>99</span>        },
+<span data-nosnippet>100</span>    ];
+<span data-nosnippet>101</span>
+<span data-nosnippet>102</span>    <span class="kw">for </span>(line_no, line) <span class="kw">in </span>lines.iter().enumerate() {
+<span data-nosnippet>103</span>        <span class="kw">let </span>font_text = ImageFontText::default().text(text).font(line.font.clone());
+<span data-nosnippet>104</span>        <span class="attr">#[expect(
+<span data-nosnippet>105</span>            clippy::cast_precision_loss,
+<span data-nosnippet>106</span>            reason = <span class="string">"the magnitude of the numbers we're working on here are too small to lose \
+<span data-nosnippet>107</span>            anything"
+<span data-nosnippet>108</span>        </span>)]
+<span data-nosnippet>109</span>        </span><span class="kw">let </span>transform = Transform::from_translation(Vec3::new(<span class="number">0.</span>, <span class="number">150. </span>- line_no <span class="kw">as </span>f32 * <span class="number">60.</span>, <span class="number">0.</span>));
+<span data-nosnippet>110</span>
+<span data-nosnippet>111</span>        <span class="kw">if </span>line.pre_rendered {
+<span data-nosnippet>112</span>            commands.spawn((
+<span data-nosnippet>113</span>                ImageFontPreRenderedText::default()
+<span data-nosnippet>114</span>                    .color(line.color)
+<span data-nosnippet>115</span>                    .outline_color(line.outline_color),
+<span data-nosnippet>116</span>                font_text,
+<span data-nosnippet>117</span>                transform,
+<span data-nosnippet>118</span>            ));
+<span data-nosnippet>119</span>        } <span class="kw">else </span>{
+<span data-nosnippet>120</span>            commands.spawn((
+<span data-nosnippet>121</span>                ImageFontSpriteText::default()
+<span data-nosnippet>122</span>                    .color(line.color)
+<span data-nosnippet>123</span>                    .<span class="highlight focus">outline_color</span>(line.outline_color),
+<span data-nosnippet>124</span>                font_text,
+<span data-nosnippet>125</span>                transform,
+<span data-nosnippet>126</span>            ));
+<span data-nosnippet>127</span>        }
+<span data-nosnippet>128</span>    }
+<span data-nosnippet>129</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.scaling_mode" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><h4 class="code-header">pub fn <a href="#method.scaling_mode" class="fn">scaling_mode</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;<a class="enum" href="../enum.ImageFontScalingMode.html" title="enum bevy_image_font::ImageFontScalingMode">ImageFontScalingMode</a>&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.scaling_mode"><code>scaling_mode</code></a> field of this struct.</p>
+</div></details><details class="toggle method-toggle" open><summary><section id="method.letter_spacing" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><h4 class="code-header">pub fn <a href="#method.letter_spacing" class="fn">letter_spacing</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;<a class="enum" href="../enum.LetterSpacing.html" title="enum bevy_image_font::LetterSpacing">LetterSpacing</a>&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.letter_spacing"><code>letter_spacing</code></a> field of this struct.</p>
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[46,46],&#34;../../src/atlased_sprite/atlased_sprite.rs.html#111&#34;,&#34;line 111&#34;],[[59,59],&#34;../../src/atlased_sprite/atlased_sprite.rs.html#124&#34;,&#34;line 124&#34;]]"><div class="scraped-example-title">examples/atlased_sprite.rs (<a href="../../src/atlased_sprite/atlased_sprite.rs.html#111">line 111</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>65</span><span class="kw">fn </span>setup(
+<span data-nosnippet>66</span>    <span class="kw-2">mut </span>commands: Commands,
+<span data-nosnippet>67</span>    assets: Res&lt;DemoAssets&gt;,
+<span data-nosnippet>68</span>    <span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)] </span>store: ResMut&lt;GizmoConfigStore&gt;,
+<span data-nosnippet>69</span>) {
+<span data-nosnippet>70</span>    <span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
+<span data-nosnippet>71</span>    </span>common::gizmos::configure_gizmo_defaults(store);
+<span data-nosnippet>72</span>
+<span data-nosnippet>73</span>    commands.spawn(Camera2d);
 <span data-nosnippet>74</span>
-<span data-nosnippet>75</span>    spawn_row_decorations(
-<span data-nosnippet>76</span>        <span class="kw-2">&amp;mut </span>commands,
-<span data-nosnippet>77</span>        <span class="kw-2">&amp;</span>assets,
-<span data-nosnippet>78</span>        <span class="string">"ImageFontSpriteText"</span>,
-<span data-nosnippet>79</span>        SPRITE_ROW_BASELINE,
-<span data-nosnippet>80</span>    );
-<span data-nosnippet>81</span>    commands.spawn((
-<span data-nosnippet>82</span>        text(LARGE_TEXT, LARGE_FONT_HEIGHT),
-<span data-nosnippet>83</span>        ImageFontSpriteText::default()
-<span data-nosnippet>84</span>            .anchor(Anchor::CENTER_RIGHT)
-<span data-nosnippet>85</span>            .<span class="highlight focus">color</span>(RAINBOW[<span class="number">0</span>]),
-<span data-nosnippet>86</span>        at_baseline(SPRITE_ROW_BASELINE),
+<span data-nosnippet>75</span>    commands.spawn((
+<span data-nosnippet>76</span>        AnimateColor(ColorCurve::new(RAINBOW).expect(<span class="string">"RAINBOW contains at least two colors"</span>)),
+<span data-nosnippet>77</span>        ImageFontSpriteText::default(),
+<span data-nosnippet>78</span>        ImageFontText::default()
+<span data-nosnippet>79</span>            .text(TEXT)
+<span data-nosnippet>80</span>            .font(assets.example.clone())
+<span data-nosnippet>81</span>            .font_height(<span class="number">36.0</span>),
+<span data-nosnippet>82</span>        <span class="comment">// Shift 0.5 pixels so our characters end up at integer pixel values. This is only
+<span data-nosnippet>83</span>        // necessary because we're using a horizontally centered anchor combined with an
+<span data-nosnippet>84</span>        // odd number of characters. If we used left or right alignment, we wouldn't need
+<span data-nosnippet>85</span>        // to do this, even with an odd number of characters.
+<span data-nosnippet>86</span>        </span>Transform::from_translation(Vec3::new(<span class="number">0.5</span>, <span class="number">0.</span>, <span class="number">0.</span>)),
 <span data-nosnippet>87</span>    ));
 <span data-nosnippet>88</span>    commands.spawn((
-<span data-nosnippet>89</span>        text(SMALL_TEXT, SMALL_FONT_HEIGHT),
-<span data-nosnippet>90</span>        ImageFontSpriteText::default()
-<span data-nosnippet>91</span>            .anchor(Anchor::CENTER_LEFT)
-<span data-nosnippet>92</span>            .<span class="highlight">color</span>(RAINBOW[<span class="number">2</span>]),
-<span data-nosnippet>93</span>        at_baseline(SPRITE_ROW_BASELINE),
-<span data-nosnippet>94</span>    ));
-<span data-nosnippet>95</span>
-<span data-nosnippet>96</span>    spawn_row_decorations(
-<span data-nosnippet>97</span>        <span class="kw-2">&amp;mut </span>commands,
-<span data-nosnippet>98</span>        <span class="kw-2">&amp;</span>assets,
-<span data-nosnippet>99</span>        <span class="string">"ImageFontPreRenderedText"</span>,
-<span data-nosnippet>100</span>        PRE_RENDERED_ROW_BASELINE,
-<span data-nosnippet>101</span>    );
-<span data-nosnippet>102</span>    commands.spawn((
-<span data-nosnippet>103</span>        text(LARGE_TEXT, LARGE_FONT_HEIGHT),
-<span data-nosnippet>104</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
-<span data-nosnippet>105</span>        Anchor::CENTER_RIGHT,
-<span data-nosnippet>106</span>        at_baseline(PRE_RENDERED_ROW_BASELINE),
-<span data-nosnippet>107</span>    ));
+<span data-nosnippet>89</span>        AnimateText(TEXT, <span class="number">0</span>),
+<span data-nosnippet>90</span>        <span class="comment">// This demonstrates using the `anchor` field on the `ImageFontSpriteText`.
+<span data-nosnippet>91</span>        // To still center it horizontally with the text above, we shift it left by half its width.
+<span data-nosnippet>92</span>        </span>ImageFontSpriteText::default()
+<span data-nosnippet>93</span>            .color(tailwind::AMBER_500)
+<span data-nosnippet>94</span>            .anchor(Anchor::CENTER_LEFT),
+<span data-nosnippet>95</span>        ImageFontText::default().font(assets.example.clone()),
+<span data-nosnippet>96</span>        <span class="attr">#[expect(
+<span data-nosnippet>97</span>            clippy::cast_precision_loss,
+<span data-nosnippet>98</span>            reason = <span class="string">"the magnitude of the numbers we're working on here are too small to lose \
+<span data-nosnippet>99</span>            anything"
+<span data-nosnippet>100</span>        </span>)]
+<span data-nosnippet>101</span>        </span>Transform::from_translation(Vec3::new(
+<span data-nosnippet>102</span>            -((TEXT.chars().count() * FONT_WIDTH / <span class="number">2</span>) <span class="kw">as </span>f32),
+<span data-nosnippet>103</span>            <span class="number">40.</span>,
+<span data-nosnippet>104</span>            <span class="number">0.</span>,
+<span data-nosnippet>105</span>        )),
+<span data-nosnippet>106</span>    ));
+<span data-nosnippet>107</span>
 <span data-nosnippet>108</span>    commands.spawn((
-<span data-nosnippet>109</span>        text(SMALL_TEXT, SMALL_FONT_HEIGHT),
-<span data-nosnippet>110</span>        ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">5</span>]),
-<span data-nosnippet>111</span>        Anchor::CENTER_LEFT,
-<span data-nosnippet>112</span>        at_baseline(PRE_RENDERED_ROW_BASELINE),
-<span data-nosnippet>113</span>    ));
-<span data-nosnippet>114</span>}
-<span data-nosnippet>115</span>
-<span data-nosnippet>116</span><span class="doccomment">/// Spawns a row's heading, `name`, and a gray line just below its baseline at
-<span data-nosnippet>117</span>/// `baseline_y`.
-<span data-nosnippet>118</span></span><span class="kw">fn </span>spawn_row_decorations(
-<span data-nosnippet>119</span>    commands: <span class="kw-2">&amp;mut </span>Commands,
-<span data-nosnippet>120</span>    assets: <span class="kw-2">&amp;</span>DemoAssets,
-<span data-nosnippet>121</span>    name: <span class="kw-2">&amp;</span>str,
-<span data-nosnippet>122</span>    baseline_y: f32,
-<span data-nosnippet>123</span>) {
-<span data-nosnippet>124</span>    commands.spawn((
-<span data-nosnippet>125</span>        ImageFontSpriteText::default()
-<span data-nosnippet>126</span>            .anchor(Anchor::BOTTOM_CENTER)
-<span data-nosnippet>127</span>            .<span class="highlight">color</span>(Color::WHITE),
-<span data-nosnippet>128</span>        ImageFontText::default()
-<span data-nosnippet>129</span>            .text(name)
-<span data-nosnippet>130</span>            .font(assets.example.clone())
-<span data-nosnippet>131</span>            .font_height(<span class="number">24.0</span>),
-<span data-nosnippet>132</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, baseline_y + <span class="number">90.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>133</span>    ));
-<span data-nosnippet>134</span>
-<span data-nosnippet>135</span>    commands.spawn((
-<span data-nosnippet>136</span>        Sprite::from_color(Color::srgb(<span class="number">0.5</span>, <span class="number">0.5</span>, <span class="number">0.5</span>), Vec2::new(<span class="number">1000.0</span>, <span class="number">1.0</span>)),
-<span data-nosnippet>137</span>        Anchor::TOP_CENTER,
-<span data-nosnippet>138</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, baseline_y, -<span class="number">1.0</span>)),
-<span data-nosnippet>139</span>    ));
-<span data-nosnippet>140</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[7,7],&#34;../../src/glyph_effects/glyph_effects.rs.html#89&#34;,&#34;line 89&#34;],[[26,26],&#34;../../src/glyph_effects/glyph_effects.rs.html#108&#34;,&#34;line 108&#34;],[[50,50],&#34;../../src/glyph_effects/glyph_effects.rs.html#132&#34;,&#34;line 132&#34;]]"><div class="scraped-example-title">examples/glyph_effects.rs (<a href="../../src/glyph_effects/glyph_effects.rs.html#89">line 89</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>82</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
-<span data-nosnippet>83</span>    commands.spawn(Camera2d);
-<span data-nosnippet>84</span>
-<span data-nosnippet>85</span>    <span class="kw">let </span><span class="kw-2">mut </span>label = |text: <span class="kw-2">&amp;</span>str, y: f32| {
-<span data-nosnippet>86</span>        commands.spawn((
-<span data-nosnippet>87</span>            ImageFontSpriteText::default()
-<span data-nosnippet>88</span>                .anchor(Anchor::TOP_CENTER)
-<span data-nosnippet>89</span>                .<span class="highlight focus">color</span>(Color::WHITE),
-<span data-nosnippet>90</span>            ImageFontText::default()
-<span data-nosnippet>91</span>                .text(text)
-<span data-nosnippet>92</span>                .font(assets.example.clone())
-<span data-nosnippet>93</span>                .font_height(<span class="number">24.0</span>),
-<span data-nosnippet>94</span>            Transform::from_translation(Vec3::new(<span class="number">0.0</span>, y, <span class="number">0.0</span>)),
-<span data-nosnippet>95</span>        ));
-<span data-nosnippet>96</span>    };
-<span data-nosnippet>97</span>    label(<span class="string">"Typewriter"</span>, <span class="number">320.0</span>);
-<span data-nosnippet>98</span>    label(<span class="string">"Wave and rainbow"</span>, <span class="number">110.0</span>);
-<span data-nosnippet>99</span>    label(<span class="string">"Flag"</span>, -<span class="number">90.0</span>);
-<span data-nosnippet>100</span>
-<span data-nosnippet>101</span>    commands.spawn((
-<span data-nosnippet>102</span>        Typewriter {
-<span data-nosnippet>103</span>            text_index: <span class="number">0</span>,
-<span data-nosnippet>104</span>            elapsed: <span class="number">0.0</span>,
-<span data-nosnippet>105</span>        },
-<span data-nosnippet>106</span>        ImageFontSpriteText::default()
-<span data-nosnippet>107</span>            .anchor(Anchor::TOP_CENTER)
-<span data-nosnippet>108</span>            .<span class="highlight">color</span>(RAINBOW[<span class="number">0</span>]),
-<span data-nosnippet>109</span>        ImageFontText::default()
-<span data-nosnippet>110</span>            .text(PANGRAMS[<span class="number">0</span>])
-<span data-nosnippet>111</span>            .font(assets.bmf_txt.clone())
-<span data-nosnippet>112</span>            .max_width(<span class="number">600.0</span>)
-<span data-nosnippet>113</span>            .justify(TextJustify::Center),
-<span data-nosnippet>114</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, <span class="number">280.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>115</span>    ));
-<span data-nosnippet>116</span>
-<span data-nosnippet>117</span>    commands.spawn((
-<span data-nosnippet>118</span>        WaveAndRainbow,
-<span data-nosnippet>119</span>        ImageFontSpriteText::default()
-<span data-nosnippet>120</span>            .anchor(Anchor::TOP_CENTER)
-<span data-nosnippet>121</span>            .outline_color(Color::from(tailwind::GRAY_900)),
-<span data-nosnippet>122</span>        ImageFontText::default()
-<span data-nosnippet>123</span>            .text(TEXT)
-<span data-nosnippet>124</span>            .font(assets.bmf_packed_outline.clone()),
-<span data-nosnippet>125</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, <span class="number">50.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>126</span>    ));
-<span data-nosnippet>127</span>
-<span data-nosnippet>128</span>    commands.spawn((
-<span data-nosnippet>129</span>        Flag,
-<span data-nosnippet>130</span>        ImageFontSpriteText::default()
-<span data-nosnippet>131</span>            .anchor(Anchor::TOP_CENTER)
-<span data-nosnippet>132</span>            .<span class="highlight">color</span>(RAINBOW[<span class="number">4</span>]),
-<span data-nosnippet>133</span>        ImageFontText::default()
-<span data-nosnippet>134</span>            .text(<span class="string">"Sphinx of\nblack quartz,\njudge my vow!"</span>)
-<span data-nosnippet>135</span>            .font(assets.bmf_txt.clone())
-<span data-nosnippet>136</span>            .justify(TextJustify::Center),
-<span data-nosnippet>137</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, -<span class="number">130.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>138</span>    ));
-<span data-nosnippet>139</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[16,16],&#34;../../src/justify/justify.rs.html#74&#34;,&#34;line 74&#34;],[[27,27],&#34;../../src/justify/justify.rs.html#85&#34;,&#34;line 85&#34;],[[50,50],&#34;../../src/justify/justify.rs.html#108&#34;,&#34;line 108&#34;]]"><div class="scraped-example-title">examples/justify.rs (<a href="../../src/justify/justify.rs.html#74">line 74</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>58</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
-<span data-nosnippet>59</span>    commands.spawn(Camera2d);
-<span data-nosnippet>60</span>
-<span data-nosnippet>61</span>    <span class="kw">let </span>justifications = [
-<span data-nosnippet>62</span>        (<span class="string">"TextJustify::Left"</span>, TextJustify::Left),
-<span data-nosnippet>63</span>        (<span class="string">"TextJustify::Center"</span>, TextJustify::Center),
-<span data-nosnippet>64</span>        (<span class="string">"TextJustify::Right"</span>, TextJustify::Right),
-<span data-nosnippet>65</span>    ];
-<span data-nosnippet>66</span>
-<span data-nosnippet>67</span>    <span class="kw">for </span>(column, (name, justify)) <span class="kw">in </span>justifications.into_iter().enumerate() {
-<span data-nosnippet>68</span>        <span class="attr">#[expect(clippy::cast_precision_loss, reason = <span class="string">"the column index is tiny"</span>)]
-<span data-nosnippet>69</span>        </span><span class="kw">let </span>x = (column <span class="kw">as </span>f32 - <span class="number">1.0</span>) * COLUMN_SPACING;
-<span data-nosnippet>70</span>
-<span data-nosnippet>71</span>        commands.spawn((
-<span data-nosnippet>72</span>            ImageFontSpriteText::default()
-<span data-nosnippet>73</span>                .anchor(Anchor::TOP_CENTER)
-<span data-nosnippet>74</span>                .<span class="highlight focus">color</span>(Color::WHITE),
-<span data-nosnippet>75</span>            ImageFontText::default()
-<span data-nosnippet>76</span>                .text(name)
-<span data-nosnippet>77</span>                .font(assets.example.clone())
-<span data-nosnippet>78</span>                .font_height(<span class="number">24.0</span>),
-<span data-nosnippet>79</span>            Transform::from_translation(Vec3::new(x, <span class="number">320.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>80</span>        ));
-<span data-nosnippet>81</span>
-<span data-nosnippet>82</span>        commands.spawn((
-<span data-nosnippet>83</span>            ImageFontSpriteText::default()
-<span data-nosnippet>84</span>                .anchor(Anchor::TOP_CENTER)
-<span data-nosnippet>85</span>                .<span class="highlight">color</span>(RAINBOW[<span class="number">0</span>]),
-<span data-nosnippet>86</span>            ImageFontText::default()
-<span data-nosnippet>87</span>                .text(LINES)
-<span data-nosnippet>88</span>                .font(assets.example.clone())
-<span data-nosnippet>89</span>                .font_height(<span class="number">24.0</span>)
-<span data-nosnippet>90</span>                .justify(justify),
-<span data-nosnippet>91</span>            Transform::from_translation(Vec3::new(x, <span class="number">250.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>92</span>        ));
-<span data-nosnippet>93</span>
-<span data-nosnippet>94</span>        commands.spawn((
-<span data-nosnippet>95</span>            ImageFontPreRenderedText::default().color(RAINBOW[<span class="number">3</span>]),
-<span data-nosnippet>96</span>            ImageFontText::default()
-<span data-nosnippet>97</span>                .text(LINES)
-<span data-nosnippet>98</span>                .font(assets.example.clone())
-<span data-nosnippet>99</span>                .font_height(<span class="number">24.0</span>)
-<span data-nosnippet>100</span>                .justify(justify),
-<span data-nosnippet>101</span>            Anchor::TOP_CENTER,
-<span data-nosnippet>102</span>            Transform::from_translation(Vec3::new(x, <span class="number">140.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>103</span>        ));
-<span data-nosnippet>104</span>
-<span data-nosnippet>105</span>        commands.spawn((
-<span data-nosnippet>106</span>            ImageFontSpriteText::default()
-<span data-nosnippet>107</span>                .anchor(Anchor::TOP_CENTER)
-<span data-nosnippet>108</span>                .<span class="highlight">color</span>(RAINBOW[<span class="number">4</span>]),
-<span data-nosnippet>109</span>            ImageFontText::default()
-<span data-nosnippet>110</span>                .text(PARAGRAPH)
-<span data-nosnippet>111</span>                .font(assets.bmf_txt.clone())
-<span data-nosnippet>112</span>                .max_width(MAX_WIDTH)
-<span data-nosnippet>113</span>                .justify(justify),
-<span data-nosnippet>114</span>            Transform::from_translation(Vec3::new(x, <span class="number">20.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>115</span>        ));
-<span data-nosnippet>116</span>    }
-<span data-nosnippet>117</span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../src/transformed_sprite/transformed_sprite.rs.html#100">examples/transformed_sprite.rs</a></li><li><a href="../../src/bmf_packed/bmf_packed.rs.html#120">examples/bmf_packed.rs</a></li><li><a href="../../src/bidi/bidi.rs.html#95">examples/bidi.rs</a></li><li><a href="../../src/atlased_sprite/atlased_sprite.rs.html#91">examples/atlased_sprite.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.outline_color" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><h4 class="code-header">pub fn <a href="#method.outline_color" class="fn">outline_color</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;<a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;Color&gt;&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.outline_color"><code>outline_color</code></a> field of this struct.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[39,39],&#34;../../src/glyph_effects/glyph_effects.rs.html#121&#34;,&#34;line 121&#34;]]"><div class="scraped-example-title">examples/glyph_effects.rs (<a href="../../src/glyph_effects/glyph_effects.rs.html#121">line 121</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>82</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
-<span data-nosnippet>83</span>    commands.spawn(Camera2d);
-<span data-nosnippet>84</span>
-<span data-nosnippet>85</span>    <span class="kw">let </span><span class="kw-2">mut </span>label = |text: <span class="kw-2">&amp;</span>str, y: f32| {
-<span data-nosnippet>86</span>        commands.spawn((
-<span data-nosnippet>87</span>            ImageFontSpriteText::default()
-<span data-nosnippet>88</span>                .anchor(Anchor::TOP_CENTER)
-<span data-nosnippet>89</span>                .color(Color::WHITE),
-<span data-nosnippet>90</span>            ImageFontText::default()
-<span data-nosnippet>91</span>                .text(text)
-<span data-nosnippet>92</span>                .font(assets.example.clone())
-<span data-nosnippet>93</span>                .font_height(<span class="number">24.0</span>),
-<span data-nosnippet>94</span>            Transform::from_translation(Vec3::new(<span class="number">0.0</span>, y, <span class="number">0.0</span>)),
-<span data-nosnippet>95</span>        ));
-<span data-nosnippet>96</span>    };
-<span data-nosnippet>97</span>    label(<span class="string">"Typewriter"</span>, <span class="number">320.0</span>);
-<span data-nosnippet>98</span>    label(<span class="string">"Wave and rainbow"</span>, <span class="number">110.0</span>);
-<span data-nosnippet>99</span>    label(<span class="string">"Flag"</span>, -<span class="number">90.0</span>);
-<span data-nosnippet>100</span>
-<span data-nosnippet>101</span>    commands.spawn((
-<span data-nosnippet>102</span>        Typewriter {
-<span data-nosnippet>103</span>            text_index: <span class="number">0</span>,
-<span data-nosnippet>104</span>            elapsed: <span class="number">0.0</span>,
-<span data-nosnippet>105</span>        },
-<span data-nosnippet>106</span>        ImageFontSpriteText::default()
-<span data-nosnippet>107</span>            .anchor(Anchor::TOP_CENTER)
-<span data-nosnippet>108</span>            .color(RAINBOW[<span class="number">0</span>]),
-<span data-nosnippet>109</span>        ImageFontText::default()
-<span data-nosnippet>110</span>            .text(PANGRAMS[<span class="number">0</span>])
-<span data-nosnippet>111</span>            .font(assets.bmf_txt.clone())
-<span data-nosnippet>112</span>            .max_width(<span class="number">600.0</span>)
-<span data-nosnippet>113</span>            .justify(TextJustify::Center),
-<span data-nosnippet>114</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, <span class="number">280.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>115</span>    ));
-<span data-nosnippet>116</span>
-<span data-nosnippet>117</span>    commands.spawn((
-<span data-nosnippet>118</span>        WaveAndRainbow,
-<span data-nosnippet>119</span>        ImageFontSpriteText::default()
-<span data-nosnippet>120</span>            .anchor(Anchor::TOP_CENTER)
-<span data-nosnippet>121</span>            .<span class="highlight focus">outline_color</span>(Color::from(tailwind::GRAY_900)),
-<span data-nosnippet>122</span>        ImageFontText::default()
-<span data-nosnippet>123</span>            .text(TEXT)
-<span data-nosnippet>124</span>            .font(assets.bmf_packed_outline.clone()),
-<span data-nosnippet>125</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, <span class="number">50.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>126</span>    ));
-<span data-nosnippet>127</span>
-<span data-nosnippet>128</span>    commands.spawn((
-<span data-nosnippet>129</span>        Flag,
-<span data-nosnippet>130</span>        ImageFontSpriteText::default()
-<span data-nosnippet>131</span>            .anchor(Anchor::TOP_CENTER)
-<span data-nosnippet>132</span>            .color(RAINBOW[<span class="number">4</span>]),
-<span data-nosnippet>133</span>        ImageFontText::default()
-<span data-nosnippet>134</span>            .text(<span class="string">"Sphinx of\nblack quartz,\njudge my vow!"</span>)
-<span data-nosnippet>135</span>            .font(assets.bmf_txt.clone())
-<span data-nosnippet>136</span>            .justify(TextJustify::Center),
-<span data-nosnippet>137</span>        Transform::from_translation(Vec3::new(<span class="number">0.0</span>, -<span class="number">130.0</span>, <span class="number">0.0</span>)),
-<span data-nosnippet>138</span>    ));
-<span data-nosnippet>139</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[65,65],&#34;../../src/bmf_packed/bmf_packed.rs.html#121&#34;,&#34;line 121&#34;]]"><div class="scraped-example-title">examples/bmf_packed.rs (<a href="../../src/bmf_packed/bmf_packed.rs.html#121">line 121</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>56</span><span class="kw">fn </span>setup(<span class="kw-2">mut </span>commands: Commands, assets: Res&lt;DemoAssets&gt;) {
-<span data-nosnippet>57</span>    commands.spawn(Camera2d);
-<span data-nosnippet>58</span>
-<span data-nosnippet>59</span>    <span class="kw">let </span>text = PANGRAMS[<span class="number">0</span>];
-<span data-nosnippet>60</span>    <span class="kw">let </span>outline_color = <span class="prelude-val">Some</span>(tailwind::RED_700.into());
-<span data-nosnippet>61</span>    <span class="kw">let </span>lines = [
-<span data-nosnippet>62</span>        Line {
-<span data-nosnippet>63</span>            font: <span class="kw-2">&amp;</span>assets.bmf_packed,
-<span data-nosnippet>64</span>            color: tailwind::YELLOW_300.into(),
-<span data-nosnippet>65</span>            outline_color: <span class="prelude-val">None</span>,
-<span data-nosnippet>66</span>            pre_rendered: <span class="bool-val">false</span>,
-<span data-nosnippet>67</span>        },
-<span data-nosnippet>68</span>        Line {
-<span data-nosnippet>69</span>            font: <span class="kw-2">&amp;</span>assets.bmf_packed,
-<span data-nosnippet>70</span>            color: tailwind::SKY_300.into(),
-<span data-nosnippet>71</span>            outline_color: <span class="prelude-val">None</span>,
-<span data-nosnippet>72</span>            pre_rendered: <span class="bool-val">true</span>,
-<span data-nosnippet>73</span>        },
-<span data-nosnippet>74</span>        Line {
-<span data-nosnippet>75</span>            font: <span class="kw-2">&amp;</span>assets.bmf_packed_outline,
-<span data-nosnippet>76</span>            color: tailwind::YELLOW_300.into(),
-<span data-nosnippet>77</span>            outline_color: <span class="prelude-val">None</span>,
-<span data-nosnippet>78</span>            pre_rendered: <span class="bool-val">false</span>,
-<span data-nosnippet>79</span>        },
-<span data-nosnippet>80</span>        Line {
-<span data-nosnippet>81</span>            font: <span class="kw-2">&amp;</span>assets.bmf_packed_outline,
-<span data-nosnippet>82</span>            color: tailwind::SKY_300.into(),
-<span data-nosnippet>83</span>            outline_color: <span class="prelude-val">None</span>,
-<span data-nosnippet>84</span>            pre_rendered: <span class="bool-val">true</span>,
-<span data-nosnippet>85</span>        },
-<span data-nosnippet>86</span>        Line {
-<span data-nosnippet>87</span>            font: <span class="kw-2">&amp;</span>assets.bmf_packed_outline,
-<span data-nosnippet>88</span>            color: tailwind::YELLOW_300.into(),
-<span data-nosnippet>89</span>            outline_color,
-<span data-nosnippet>90</span>            pre_rendered: <span class="bool-val">false</span>,
-<span data-nosnippet>91</span>        },
-<span data-nosnippet>92</span>        Line {
-<span data-nosnippet>93</span>            font: <span class="kw-2">&amp;</span>assets.bmf_packed_outline,
-<span data-nosnippet>94</span>            color: tailwind::SKY_300.into(),
-<span data-nosnippet>95</span>            outline_color,
-<span data-nosnippet>96</span>            pre_rendered: <span class="bool-val">true</span>,
-<span data-nosnippet>97</span>        },
-<span data-nosnippet>98</span>    ];
-<span data-nosnippet>99</span>
-<span data-nosnippet>100</span>    <span class="kw">for </span>(line_no, line) <span class="kw">in </span>lines.iter().enumerate() {
-<span data-nosnippet>101</span>        <span class="kw">let </span>font_text = ImageFontText::default().text(text).font(line.font.clone());
-<span data-nosnippet>102</span>        <span class="attr">#[expect(
-<span data-nosnippet>103</span>            clippy::cast_precision_loss,
-<span data-nosnippet>104</span>            reason = <span class="string">"the magnitude of the numbers we're working on here are too small to lose \
-<span data-nosnippet>105</span>            anything"
-<span data-nosnippet>106</span>        </span>)]
-<span data-nosnippet>107</span>        </span><span class="kw">let </span>transform = Transform::from_translation(Vec3::new(<span class="number">0.</span>, <span class="number">150. </span>- line_no <span class="kw">as </span>f32 * <span class="number">60.</span>, <span class="number">0.</span>));
-<span data-nosnippet>108</span>
-<span data-nosnippet>109</span>        <span class="kw">if </span>line.pre_rendered {
-<span data-nosnippet>110</span>            commands.spawn((
-<span data-nosnippet>111</span>                ImageFontPreRenderedText::default()
-<span data-nosnippet>112</span>                    .color(line.color)
-<span data-nosnippet>113</span>                    .outline_color(line.outline_color),
-<span data-nosnippet>114</span>                font_text,
-<span data-nosnippet>115</span>                transform,
-<span data-nosnippet>116</span>            ));
-<span data-nosnippet>117</span>        } <span class="kw">else </span>{
-<span data-nosnippet>118</span>            commands.spawn((
-<span data-nosnippet>119</span>                ImageFontSpriteText::default()
-<span data-nosnippet>120</span>                    .color(line.color)
-<span data-nosnippet>121</span>                    .<span class="highlight focus">outline_color</span>(line.outline_color),
-<span data-nosnippet>122</span>                font_text,
-<span data-nosnippet>123</span>                transform,
-<span data-nosnippet>124</span>            ));
-<span data-nosnippet>125</span>        }
-<span data-nosnippet>126</span>    }
-<span data-nosnippet>127</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.scaling_mode" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><h4 class="code-header">pub fn <a href="#method.scaling_mode" class="fn">scaling_mode</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;<a class="enum" href="../enum.ImageFontScalingMode.html" title="enum bevy_image_font::ImageFontScalingMode">ImageFontScalingMode</a>&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.scaling_mode"><code>scaling_mode</code></a> field of this struct.</p>
-</div></details><details class="toggle method-toggle" open><summary><section id="method.letter_spacing" class="method"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><h4 class="code-header">pub fn <a href="#method.letter_spacing" class="fn">letter_spacing</a>(self, value: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;<a class="enum" href="../enum.LetterSpacing.html" title="enum bevy_image_font::LetterSpacing">LetterSpacing</a>&gt;) -&gt; Self</h4></section></summary><div class="docblock"><p>Sets the <a href="#structfield.letter_spacing"><code>letter_spacing</code></a> field of this struct.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[46,46],&#34;../../src/atlased_sprite/atlased_sprite.rs.html#109&#34;,&#34;line 109&#34;],[[59,59],&#34;../../src/atlased_sprite/atlased_sprite.rs.html#122&#34;,&#34;line 122&#34;]]"><div class="scraped-example-title">examples/atlased_sprite.rs (<a href="../../src/atlased_sprite/atlased_sprite.rs.html#109">line 109</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>63</span><span class="kw">fn </span>setup(
-<span data-nosnippet>64</span>    <span class="kw-2">mut </span>commands: Commands,
-<span data-nosnippet>65</span>    assets: Res&lt;DemoAssets&gt;,
-<span data-nosnippet>66</span>    <span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)] </span>store: ResMut&lt;GizmoConfigStore&gt;,
-<span data-nosnippet>67</span>) {
-<span data-nosnippet>68</span>    <span class="attr">#[cfg(feature = <span class="string">"gizmos"</span>)]
-<span data-nosnippet>69</span>    </span>common::gizmos::configure_gizmo_defaults(store);
-<span data-nosnippet>70</span>
-<span data-nosnippet>71</span>    commands.spawn(Camera2d);
-<span data-nosnippet>72</span>
-<span data-nosnippet>73</span>    commands.spawn((
-<span data-nosnippet>74</span>        AnimateColor(ColorCurve::new(RAINBOW).expect(<span class="string">"RAINBOW contains at least two colors"</span>)),
-<span data-nosnippet>75</span>        ImageFontSpriteText::default(),
-<span data-nosnippet>76</span>        ImageFontText::default()
-<span data-nosnippet>77</span>            .text(TEXT)
-<span data-nosnippet>78</span>            .font(assets.example.clone())
-<span data-nosnippet>79</span>            .font_height(<span class="number">36.0</span>),
-<span data-nosnippet>80</span>        <span class="comment">// Shift 0.5 pixels so our characters end up at integer pixel values. This is only
-<span data-nosnippet>81</span>        // necessary because we're using a horizontally centered anchor combined with an
-<span data-nosnippet>82</span>        // odd number of characters. If we used left or right alignment, we wouldn't need
-<span data-nosnippet>83</span>        // to do this, even with an odd number of characters.
-<span data-nosnippet>84</span>        </span>Transform::from_translation(Vec3::new(<span class="number">0.5</span>, <span class="number">0.</span>, <span class="number">0.</span>)),
-<span data-nosnippet>85</span>    ));
-<span data-nosnippet>86</span>    commands.spawn((
-<span data-nosnippet>87</span>        AnimateText(TEXT, <span class="number">0</span>),
-<span data-nosnippet>88</span>        <span class="comment">// This demonstrates using the `anchor` field on the `ImageFontSpriteText`.
-<span data-nosnippet>89</span>        // To still center it horizontally with the text above, we shift it left by half its width.
-<span data-nosnippet>90</span>        </span>ImageFontSpriteText::default()
-<span data-nosnippet>91</span>            .color(tailwind::AMBER_500)
-<span data-nosnippet>92</span>            .anchor(Anchor::CENTER_LEFT),
-<span data-nosnippet>93</span>        ImageFontText::default().font(assets.example.clone()),
-<span data-nosnippet>94</span>        <span class="attr">#[expect(
-<span data-nosnippet>95</span>            clippy::cast_precision_loss,
-<span data-nosnippet>96</span>            reason = <span class="string">"the magnitude of the numbers we're working on here are too small to lose \
-<span data-nosnippet>97</span>            anything"
-<span data-nosnippet>98</span>        </span>)]
-<span data-nosnippet>99</span>        </span>Transform::from_translation(Vec3::new(
-<span data-nosnippet>100</span>            -((TEXT.chars().count() * FONT_WIDTH / <span class="number">2</span>) <span class="kw">as </span>f32),
-<span data-nosnippet>101</span>            <span class="number">40.</span>,
-<span data-nosnippet>102</span>            <span class="number">0.</span>,
-<span data-nosnippet>103</span>        )),
-<span data-nosnippet>104</span>    ));
-<span data-nosnippet>105</span>
-<span data-nosnippet>106</span>    commands.spawn((
-<span data-nosnippet>107</span>        ImageFontSpriteText::default()
-<span data-nosnippet>108</span>            .color(tailwind::ZINC_500)
-<span data-nosnippet>109</span>            .<span class="highlight focus">letter_spacing</span>(LetterSpacing::Pixel(<span class="number">2</span>)),
-<span data-nosnippet>110</span>        ImageFontText::default()
-<span data-nosnippet>111</span>            .text(TEXT)
-<span data-nosnippet>112</span>            .font(assets.example.clone())
-<span data-nosnippet>113</span>            .font_height(<span class="number">36.0</span>),
-<span data-nosnippet>114</span>        Transform::from_translation(Vec3::new(<span class="number">0.5</span>, -<span class="number">40.</span>, <span class="number">0.</span>)),
-<span data-nosnippet>115</span>    ));
-<span data-nosnippet>116</span>
-<span data-nosnippet>117</span>    <span class="comment">// This will currently render without spaces; I intend to add a new feature
-<span data-nosnippet>118</span>    // shortly that will allow a font to have space without needing to have a
-<span data-nosnippet>119</span>    // space in the font image itself.
-<span data-nosnippet>120</span>    </span>commands.spawn((
-<span data-nosnippet>121</span>        AnimateColor(ColorCurve::new(RAINBOW).expect(<span class="string">"RAINBOW contains at least two colors"</span>)),
-<span data-nosnippet>122</span>        ImageFontSpriteText::default().<span class="highlight">letter_spacing</span>(LetterSpacing::Pixel(<span class="number">1</span>)),
-<span data-nosnippet>123</span>        ImageFontText::default()
-<span data-nosnippet>124</span>            .text(TEXT.to_uppercase())
-<span data-nosnippet>125</span>            .font(assets.variable_width.clone())
-<span data-nosnippet>126</span>            .font_height(<span class="number">32.0</span>),
-<span data-nosnippet>127</span>        Transform::from_translation(Vec3::new(<span class="number">0.</span>, -<span class="number">120.</span>, <span class="number">0.</span>)),
-<span data-nosnippet>128</span>    ));
-<span data-nosnippet>129</span>}</code></pre></div></div></div></details></div></details></div><h2 id="trait-implementations" class="section-header">Trait Implementations<a href="#trait-implementations" class="anchor">§</a></h2><div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Clone-for-ImageFontSpriteText" class="impl"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><a href="#impl-Clone-for-ImageFontSpriteText" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.ImageFontSpriteText.html" title="struct bevy_image_font::atlas_sprites::ImageFontSpriteText">ImageFontSpriteText</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.clone" class="method trait-impl"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><a href="#method.clone" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone" class="fn">clone</a>(&amp;self) -&gt; Self</h4></section></summary><div class='docblock'>Returns a duplicate of the value. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">Read more</a></div></details><details class="toggle method-toggle" open><summary><section id="method.clone_from" class="method trait-impl"><span class="rightside"><span class="since" title="Stable since Rust version 1.0.0, const unstable">1.0.0 (const: <a href="https://github.com/rust-lang/rust/issues/142757" title="Tracking issue for const_clone">unstable</a>)</span> · <a class="src" href="https://doc.rust-lang.org/nightly/src/core/clone.rs.html#245-247">Source</a></span><a href="#method.clone_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from" class="fn">clone_from</a>(&amp;mut self, source: &amp;Self)</h4></section></summary><div class='docblock'>Performs copy-assignment from <code>source</code>. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from">Read more</a></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-Component-for-ImageFontSpriteText" class="impl"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><a href="#impl-Component-for-ImageFontSpriteText" class="anchor">§</a><h3 class="code-header">impl Component for <a class="struct" href="struct.ImageFontSpriteText.html" title="struct bevy_image_font::atlas_sprites::ImageFontSpriteText">ImageFontSpriteText</a><div class="where">where
+<span data-nosnippet>109</span>        ImageFontSpriteText::default()
+<span data-nosnippet>110</span>            .color(tailwind::ZINC_500)
+<span data-nosnippet>111</span>            .<span class="highlight focus">letter_spacing</span>(LetterSpacing::Pixel(<span class="number">2</span>)),
+<span data-nosnippet>112</span>        ImageFontText::default()
+<span data-nosnippet>113</span>            .text(TEXT)
+<span data-nosnippet>114</span>            .font(assets.example.clone())
+<span data-nosnippet>115</span>            .font_height(<span class="number">36.0</span>),
+<span data-nosnippet>116</span>        Transform::from_translation(Vec3::new(<span class="number">0.5</span>, -<span class="number">40.</span>, <span class="number">0.</span>)),
+<span data-nosnippet>117</span>    ));
+<span data-nosnippet>118</span>
+<span data-nosnippet>119</span>    <span class="comment">// This will currently render without spaces; I intend to add a new feature
+<span data-nosnippet>120</span>    // shortly that will allow a font to have space without needing to have a
+<span data-nosnippet>121</span>    // space in the font image itself.
+<span data-nosnippet>122</span>    </span>commands.spawn((
+<span data-nosnippet>123</span>        AnimateColor(ColorCurve::new(RAINBOW).expect(<span class="string">"RAINBOW contains at least two colors"</span>)),
+<span data-nosnippet>124</span>        ImageFontSpriteText::default().<span class="highlight">letter_spacing</span>(LetterSpacing::Pixel(<span class="number">1</span>)),
+<span data-nosnippet>125</span>        ImageFontText::default()
+<span data-nosnippet>126</span>            .text(TEXT.to_uppercase())
+<span data-nosnippet>127</span>            .font(assets.variable_width.clone())
+<span data-nosnippet>128</span>            .font_height(<span class="number">32.0</span>),
+<span data-nosnippet>129</span>        Transform::from_translation(Vec3::new(<span class="number">0.</span>, -<span class="number">120.</span>, <span class="number">0.</span>)),
+<span data-nosnippet>130</span>    ));
+<span data-nosnippet>131</span>}</code></pre></div></div></div></details></div></details></div><h2 id="trait-implementations" class="section-header">Trait Implementations<a href="#trait-implementations" class="anchor">§</a></h2><div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Clone-for-ImageFontSpriteText" class="impl"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><a href="#impl-Clone-for-ImageFontSpriteText" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.ImageFontSpriteText.html" title="struct bevy_image_font::atlas_sprites::ImageFontSpriteText">ImageFontSpriteText</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.clone" class="method trait-impl"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><a href="#method.clone" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone" class="fn">clone</a>(&amp;self) -&gt; Self</h4></section></summary><div class='docblock'>Returns a duplicate of the value. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">Read more</a></div></details><details class="toggle method-toggle" open><summary><section id="method.clone_from" class="method trait-impl"><span class="rightside"><span class="since" title="Stable since Rust version 1.0.0, const unstable">1.0.0 (const: <a href="https://github.com/rust-lang/rust/issues/142757" title="Tracking issue for const_clone">unstable</a>)</span> · <a class="src" href="https://doc.rust-lang.org/nightly/src/core/clone.rs.html#245-247">Source</a></span><a href="#method.clone_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from" class="fn">clone_from</a>(&amp;mut self, source: &amp;Self)</h4></section></summary><div class='docblock'>Performs copy-assignment from <code>source</code>. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from">Read more</a></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-Component-for-ImageFontSpriteText" class="impl"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><a href="#impl-Component-for-ImageFontSpriteText" class="anchor">§</a><h3 class="code-header">impl Component for <a class="struct" href="struct.ImageFontSpriteText.html" title="struct bevy_image_font::atlas_sprites::ImageFontSpriteText">ImageFontSpriteText</a><div class="where">where
     Self: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a> + <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a> + 'static,</div></h3><div class="docblock"><p><strong>Required Components</strong>: <a href="../struct.ImageFontText.html" title="struct bevy_image_font::ImageFontText"><code>ImageFontText</code></a>, [<code>Transform</code>], [<code>Visibility</code>].</p>
 </div></section></summary><div class="docblock"><p>A component’s Required Components are inserted whenever it is inserted. Note that this will also insert the required components <em>of</em> the required components, recursively, in depth-first order.</p>
 </div><div class="impl-items"><details class="toggle" open><summary><section id="associatedconstant.STORAGE_TYPE" class="associatedconstant trait-impl"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><a href="#associatedconstant.STORAGE_TYPE" class="anchor">§</a><h4 class="code-header">const <a class="constant">STORAGE_TYPE</a>: StorageType = bevy_ecs::component::StorageType::Table</h4></section></summary><div class='docblock'>A constant indicating the storage type used for this component.</div></details><details class="toggle" open><summary><section id="associatedtype.Mutability" class="associatedtype trait-impl"><a class="src rightside" href="../../src/bevy_image_font/atlas_sprites.rs.html#103">Source</a><a href="#associatedtype.Mutability" class="anchor">§</a><h4 class="code-header">type <a class="associatedtype">Mutability</a> = Mutable</h4></section></summary><div class='docblock'>A marker type to assist Bevy with determining if this component is

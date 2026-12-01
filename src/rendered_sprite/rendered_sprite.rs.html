@@ -11,13 +11,13 @@
 <a href=#11 id=11 data-nosnippet>11</a><span class="kw">use </span>bevy_image_font::rendered::ImageFontPreRenderedText;
 <a href=#12 id=12 data-nosnippet>12</a><span class="kw">use </span>bevy_image_font::{ImageFontPlugin, ImageFontText};
 <a href=#13 id=13 data-nosnippet>13</a>
-<a href=#14 id=14 data-nosnippet>14</a><span class="kw">use </span><span class="kw">crate</span>::common::{DemoAssets, TEXT};
+<a href=#14 id=14 data-nosnippet>14</a><span class="kw">use </span><span class="kw">crate</span>::common::{DemoAssets, TEXT, asset_plugin};
 <a href=#15 id=15 data-nosnippet>15</a>
 <a href=#16 id=16 data-nosnippet>16</a><span class="kw">mod </span>common;
 <a href=#17 id=17 data-nosnippet>17</a>
-<a href=#18 id=18 data-nosnippet>18</a><span class="kw">fn </span>main() {
+<a href=#18 id=18 data-nosnippet>18</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>main() {
 <a href=#19 id=19 data-nosnippet>19</a>    <span class="kw">let </span><span class="kw-2">mut </span>app = App::new();
-<a href=#20 id=20 data-nosnippet>20</a>    app.add_plugins((DefaultPlugins, ImageFontPlugin));
+<a href=#20 id=20 data-nosnippet>20</a>    app.add_plugins((DefaultPlugins.set(asset_plugin()), ImageFontPlugin));
 <a href=#21 id=21 data-nosnippet>21</a>    app.world_mut().init_collection::&lt;DemoAssets&gt;();
 <a href=#22 id=22 data-nosnippet>22</a>    app.add_systems(Startup, spawn_text)
 <a href=#23 id=23 data-nosnippet>23</a>        .insert_resource(ClearColor(Color::srgb(<span class="number">0.2</span>, <span class="number">0.2</span>, <span class="number">0.2</span>)))
