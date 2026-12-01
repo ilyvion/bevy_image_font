@@ -29,9 +29,9 @@ jobs:
                   submodules: true
 
             - name: Cache the Cargo build files
-              uses: Leafwing-Studios/cargo-cache@v2
+              uses: Swatinem/rust-cache@v2
               with:
-                  cache-group: check
+                  shared-key: check
                   save-if: ${{ github.event_name != 'pull_request' }}
 
             - name: Cargo check
@@ -98,9 +98,9 @@ jobs:
 
             - name: Cache the Cargo build files
               if: github.event_name != 'pull_request'
-              uses: Leafwing-Studios/cargo-cache@v2
+              uses: Swatinem/rust-cache@v2
               with:
-                  cache-group: test-${{ matrix.os }}-${{ matrix.toolchain }}
+                  shared-key: test-${{ matrix.os }}-${{ matrix.toolchain }}
                   save-if: ${{ github.event_name != 'pull_request' }}
 
             - name: Install cargo-hack
@@ -160,9 +160,9 @@ jobs:
                   targets: wasm32-unknown-unknown
 
             - name: Cache the Cargo build files
-              uses: Leafwing-Studios/cargo-cache@v2
+              uses: Swatinem/rust-cache@v2
               with:
-                  cache-group: check
+                  shared-key: check
                   save-if: ${{ github.event_name != 'pull_request' }}
 
             - name: Install cargo-hack
@@ -194,11 +194,10 @@ jobs:
             - name: Checkout repository
               uses: actions/checkout@v7
 
-            # XXX: container is missing 'jq' used by action
-            # - name: Cache the Cargo build files
-            #   uses: Leafwing-Studios/cargo-cache@v2
-            #   with:
-            #       cache-group: check
+            - name: Cache the Cargo build files
+              uses: Swatinem/rust-cache@v2
+              with:
+                  shared-key: coverage
 
             - name: Generate code coverage
               run: |
@@ -230,9 +229,9 @@ jobs:
                   targets: wasm32-unknown-unknown
 
             - name: Cache the Cargo build files
-              uses: Leafwing-Studios/cargo-cache@v2
+              uses: Swatinem/rust-cache@v2
               with:
-                  cache-group: documentation
+                  shared-key: documentation
 
             - name: Build documentation
               run: cargo doc -Zunstable-options -Zrustdoc-scrape-examples --no-deps --all-features
