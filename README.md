@@ -48,7 +48,7 @@ Add the following to your `Cargo.toml`:
 ```toml
 [dependencies]
 bevy = "0.20"
-bevy_image_font = "0.13"
+bevy_image_font = "0.14"
 ```
 
 ### Usage
@@ -128,7 +128,7 @@ Text renders crisp when its edges lie on whole pixels. `ImageFontSpriteText` sna
 
 | Bevy Version | Crate Version |
 | ------------ | ------------- |
-| 0.20         | 0.13          |
+| 0.20         | 0.13, 0.14    |
 | 0.19         | 0.12          |
 | 0.18         | 0.11          |
 | 0.17         | 0.10          |
