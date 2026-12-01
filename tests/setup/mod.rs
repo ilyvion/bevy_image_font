@@ -795,8 +795,12 @@ const DIFF_HIGHLIGHT: ([f32; 3], f32) = ([241., 0., 30.], 0.8);
 /// and how much of it covers the accepted pixel.
 const DIFF_LOWLIGHT: ([f32; 3], f32) = ([255., 255., 255.], 0.8);
 
-/// Compares the images as `magick compare -metric psnr` does: they match only
-/// if every pixel is the same, where two fully transparent pixels are the same
+/// How far a channel of a rendered pixel may be from the accepted one. Mesa
+/// versions round blended pixels differently, by one level.
+const CHANNEL_TOLERANCE: u8 = 1;
+
+/// Compares the images: they match if no channel of any pixel differs by more
+/// than [`CHANNEL_TOLERANCE`], where two fully transparent pixels are the same
 /// whatever their colors. The diff image is the one `magick compare` makes: the
 /// accepted image, faded to white where the pixels match and to red where they
 /// differ.
@@ -815,22 +819,21 @@ fn compare(accepted: &RgbaImage, new: &RgbaImage) -> Result<(), Mismatch> {
     }
 
     let mut differing = 0_u64;
+    let mut within_tolerance = 0_u64;
     let mut largest_difference = 0_u8;
     let diff = RgbaImage::from_fn(accepted.width(), accepted.height(), |x, y| {
         let accepted_pixel = accepted.get_pixel(x, y);
         let new_pixel = new.get_pixel(x, y);
-        let same = accepted_pixel == new_pixel || (accepted_pixel[3] == 0 && new_pixel[3] == 0);
-        let mark = if same {
-            DIFF_LOWLIGHT
-        } else {
+        let difference = pixel_difference(*accepted_pixel, *new_pixel);
+        let mark = if difference > CHANNEL_TOLERANCE {
             differing += 1;
-            largest_difference = largest_difference.max(
-                iter::zip(accepted_pixel.0, new_pixel.0)
-                    .map(|(accepted_channel, new_channel)| accepted_channel.abs_diff(new_channel))
-                    .max()
-                    .unwrap_or_default(),
-            );
+            largest_difference = largest_difference.max(difference);
             DIFF_HIGHLIGHT
+        } else {
+            if difference > 0 {
+                within_tolerance += 1;
+            }
+            DIFF_LOWLIGHT
         };
         mark_pixel(*accepted_pixel, mark)
     });
@@ -840,10 +843,23 @@ fn compare(accepted: &RgbaImage, new: &RgbaImage) -> Result<(), Mismatch> {
     }
     Err(Mismatch {
         description: format!(
-            "{differing} pixels differ, by up to {largest_difference} in a channel"
+            "{differing} pixels differ by more than {CHANNEL_TOLERANCE} in a channel, by up to \
+             {largest_difference}, and {within_tolerance} more differ by up to {CHANNEL_TOLERANCE}"
         ),
         diff: Some(diff),
     })
+}
+
+/// The largest difference between a channel of `accepted` and the same channel
+/// of `new`, or 0 if both are fully transparent.
+fn pixel_difference(accepted: Rgba<u8>, new: Rgba<u8>) -> u8 {
+    if accepted[3] == 0 && new[3] == 0 {
+        return 0;
+    }
+    iter::zip(accepted.0, new.0)
+        .map(|(accepted_channel, new_channel)| accepted_channel.abs_diff(new_channel))
+        .max()
+        .unwrap_or_default()
 }
 
 /// Blends `color` over `pixel` with the given coverage, after flattening
@@ -1130,17 +1146,27 @@ mod tests {
     }
 
     #[test]
-    fn images_differing_by_one_level_in_one_channel_mismatch() {
+    fn images_differing_by_one_level_in_every_channel_match() {
+        let accepted = image_of(&[[10, 200, 30, 254], [100, 50, 0, 1]]);
+        let new = image_of(&[[11, 199, 31, 255], [99, 51, 1, 0]]);
+
+        compare(&accepted, &new).unwrap();
+    }
+
+    #[test]
+    fn images_differing_by_two_levels_in_one_channel_mismatch() {
         for channel in 0..4 {
-            let accepted = image_of(&[[10, 200, 30, 255], [100, 50, 0, 255]]);
+            let accepted = image_of(&[[10, 200, 30, 255], [100, 50, 0, 255], [9, 9, 9, 255]]);
             let mut new = accepted.clone();
-            new.get_pixel_mut(1, 0)[channel] ^= 1;
+            new.get_pixel_mut(1, 0)[channel] ^= 2;
+            new.get_pixel_mut(2, 0)[channel] ^= 1;
 
             let mismatch = compare(&accepted, &new).unwrap_err();
 
             assert_eq!(
                 mismatch.description,
-                "1 pixels differ, by up to 1 in a channel"
+                "1 pixels differ by more than 1 in a channel, by up to 2, \
+                 and 1 more differ by up to 1"
             );
         }
     }
@@ -1156,7 +1182,7 @@ mod tests {
     #[test]
     fn partly_transparent_pixels_with_different_colors_mismatch() {
         let accepted = image_of(&[[10, 200, 30, 1]]);
-        let new = image_of(&[[10, 200, 31, 1]]);
+        let new = image_of(&[[10, 200, 32, 1]]);
 
         compare(&accepted, &new).unwrap_err();
     }
@@ -1176,7 +1202,8 @@ mod tests {
     }
 
     /// The expected pixels are what `magick compare -metric psnr` writes to its
-    /// diff image for the same images.
+    /// diff image for the same images, except that the last pixel, which
+    /// differs within the tolerance, is marked as matching.
     #[test]
     fn the_diff_image_fades_the_accepted_image_like_imagemagick() {
         let accepted = image_of(&[
@@ -1184,12 +1211,14 @@ mod tests {
             [0, 0, 0, 255],
             [255, 255, 255, 255],
             [0, 0, 0, 128],
+            [10, 200, 30, 255],
         ]);
         let new = image_of(&[
             [10, 200, 30, 255],
             [255, 255, 255, 255],
             [0, 0, 0, 255],
             [0, 0, 0, 153],
+            [11, 199, 30, 255],
         ]);
 
         let diff = compare(&accepted, &new).unwrap_err().diff.unwrap();
@@ -1201,6 +1230,7 @@ mod tests {
                 Rgba([193, 0, 24, 255]),
                 Rgba([244, 51, 75, 255]),
                 Rgba([218, 25, 49, 255]),
+                Rgba([206, 244, 210, 255]),
             ]
         );
     }
