@@ -54,7 +54,7 @@ use bevy_asset_loader::loading_state::config::ConfigureLoadingState as _;
 use bevy_asset_loader::loading_state::{LoadingState, LoadingStateAppExt as _};
 use bevy_image_font::ImageFontPlugin;
 use crossbeam_channel::{Receiver, Sender};
-use image::ImageFormat;
+use image::{ImageFormat, Rgba, RgbaImage};
 use oxipng::Options;
 
 use crate::visual_acceptance_testing::{SCREENSHOT_HEIGHT, SCREENSHOT_WIDTH, TestAssets};
@@ -776,43 +776,118 @@ fn render_scene(
         );
     }
 
-    compare_images(&image_paths, app_exit_writer);
+    compare_images(&image_paths, &img, app_exit_writer);
 }
 
-#[expect(
-    clippy::expect_used,
-    reason = "we want to panic if any of these go wrong"
-)]
-fn compare_images(paths: &ImagePaths, mut app_exit_writer: MessageWriter<AppExit>) {
-    // Invoke ImageMagick Compare to check if the output has changed
-    let output = Command::new("magick")
-        .args([
-            "compare".as_ref(),
-            "-verbose".as_ref(),
-            "-metric".as_ref(),
-            "psnr".as_ref(),
-            paths.accepted.as_os_str(),
-            paths.work_new.as_os_str(),
-            paths.work_diff.as_os_str(),
-        ])
-        .output()
-        .expect("Failed to run ImageMagick Compare");
+/// Why a rendered image doesn't match the accepted one.
+#[derive(Debug)]
+struct Mismatch {
+    description: String,
+    /// The accepted image with the differing pixels marked, when the images
+    /// are the same size.
+    diff: Option<RgbaImage>,
+}
 
-    if !output.status.success() {
+/// The color that [`compare`] marks differing pixels with in the diff image,
+/// and how much of it covers the accepted pixel.
+const DIFF_HIGHLIGHT: ([f32; 3], f32) = ([241., 0., 30.], 0.8);
+/// The color that [`compare`] covers matching pixels with in the diff image,
+/// and how much of it covers the accepted pixel.
+const DIFF_LOWLIGHT: ([f32; 3], f32) = ([255., 255., 255.], 0.8);
+
+/// Compares the images as `magick compare -metric psnr` does: they match only
+/// if every pixel is the same, where two fully transparent pixels are the same
+/// whatever their colors. The diff image is the one `magick compare` makes: the
+/// accepted image, faded to white where the pixels match and to red where they
+/// differ.
+fn compare(accepted: &RgbaImage, new: &RgbaImage) -> Result<(), Mismatch> {
+    if accepted.dimensions() != new.dimensions() {
+        return Err(Mismatch {
+            description: format!(
+                "the accepted image is {}×{} pixels, but the new one is {}×{}",
+                accepted.width(),
+                accepted.height(),
+                new.width(),
+                new.height()
+            ),
+            diff: None,
+        });
+    }
+
+    let mut differing = 0_u64;
+    let mut largest_difference = 0_u8;
+    let diff = RgbaImage::from_fn(accepted.width(), accepted.height(), |x, y| {
+        let accepted_pixel = accepted.get_pixel(x, y);
+        let new_pixel = new.get_pixel(x, y);
+        let same = accepted_pixel == new_pixel || (accepted_pixel[3] == 0 && new_pixel[3] == 0);
+        let mark = if same {
+            DIFF_LOWLIGHT
+        } else {
+            differing += 1;
+            largest_difference = largest_difference.max(
+                iter::zip(accepted_pixel.0, new_pixel.0)
+                    .map(|(accepted_channel, new_channel)| accepted_channel.abs_diff(new_channel))
+                    .max()
+                    .unwrap_or_default(),
+            );
+            DIFF_HIGHLIGHT
+        };
+        mark_pixel(*accepted_pixel, mark)
+    });
+
+    if differing == 0 {
+        return Ok(());
+    }
+    Err(Mismatch {
+        description: format!(
+            "{differing} pixels differ, by up to {largest_difference} in a channel"
+        ),
+        diff: Some(diff),
+    })
+}
+
+/// Blends `color` over `pixel` with the given coverage, after flattening
+/// `pixel` onto white.
+fn mark_pixel(pixel: Rgba<u8>, (color, coverage): ([f32; 3], f32)) -> Rgba<u8> {
+    let alpha = f32::from(pixel[3]) / 255.;
+    let channel = |index: usize| {
+        let flattened = f32::from(pixel[index]).mul_add(alpha, 255. * (1. - alpha));
+        let marked = flattened.mul_add(1. - coverage, color[index] * coverage);
+        #[expect(
+            clippy::as_conversions,
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "the blend of two values in 0..=255 is in 0..=255"
+        )]
+        let marked = marked.round() as u8;
+        marked
+    };
+    Rgba([channel(0), channel(1), channel(2), u8::MAX])
+}
+
+fn compare_images(
+    paths: &ImagePaths,
+    new: &RgbaImage,
+    mut app_exit_writer: MessageWriter<AppExit>,
+) {
+    let accepted = image::open(&paths.accepted)
+        .unwrap_or_else(|error| panic!("Failed to open {}: {error}", paths.accepted.display()))
+        .to_rgba8();
+
+    if let Err(mismatch) = compare(&accepted, new) {
+        if let Some(diff) = mismatch.diff.as_ref()
+            && let Err(error) = diff.save(&paths.work_diff)
+        {
+            panic!("Failed to save the diff image: {error}");
+        }
         paths.publish_failure_images();
 
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        let stderr = String::from_utf8_lossy(&output.stderr);
-
         panic!(
-            "Visual mismatch detected.\n\
-             See {} for the diff image and {} for the newly generated output.\n\n\
-             ImageMagick standard output:\n{}\n\n\
-             ImageMagick standard error:\n{}",
+            "Visual mismatch detected: {}.\n\
+             See {} for the diff image and {} for the newly generated output.",
+            mismatch.description,
             paths.diff.display(),
             paths.new.display(),
-            stdout,
-            stderr
         );
     }
 
@@ -838,10 +913,7 @@ fn fetch_latest_image_data(receiver: &MainWorldReceiver, frames_received: &mut u
     clippy::unwrap_used,
     reason = "we want to panic if any of these go wrong"
 )]
-fn prepare_image_buffer(
-    image_data: Vec<u8>,
-    img_bytes: &mut Image,
-) -> image::ImageBuffer<image::Rgba<u8>, Vec<u8>> {
+fn prepare_image_buffer(image_data: Vec<u8>, img_bytes: &mut Image) -> RgbaImage {
     // We need to ensure that this works regardless of the image dimensions
     // If the image became wider when copying from the texture to the buffer,
     // then the data is reduced to its original size when copying from the buffer to
@@ -991,7 +1063,7 @@ fn remove_if_exists(path: &Path) {
 acceptance image before committing. As an alternative, you can also run the `oxipng` program \
 directly on the non-optimized files."
 )]
-fn write_optimized_png(img: image::ImageBuffer<image::Rgba<u8>, Vec<u8>>, new_image_path: &Path) {
+fn write_optimized_png(img: RgbaImage, new_image_path: &Path) {
     let mut new_image = Vec::new();
     if let Err(error) = img.write_to(&mut Cursor::new(&mut new_image), ImageFormat::Png) {
         panic!("Failed to write image as PNG: {error}");
@@ -1043,6 +1115,94 @@ mod tests {
                 path.display()
             );
         }
+    }
+
+    fn image_of(pixels: &[[u8; 4]]) -> RgbaImage {
+        let width = u32::try_from(pixels.len()).unwrap();
+        RgbaImage::from_fn(width, 1, |x, _| Rgba(pixels[x as usize]))
+    }
+
+    #[test]
+    fn identical_images_match() {
+        let image = image_of(&[[10, 200, 30, 255], [100, 50, 0, 128]]);
+
+        compare(&image, &image.clone()).unwrap();
+    }
+
+    #[test]
+    fn images_differing_by_one_level_in_one_channel_mismatch() {
+        for channel in 0..4 {
+            let accepted = image_of(&[[10, 200, 30, 255], [100, 50, 0, 255]]);
+            let mut new = accepted.clone();
+            new.get_pixel_mut(1, 0)[channel] ^= 1;
+
+            let mismatch = compare(&accepted, &new).unwrap_err();
+
+            assert_eq!(
+                mismatch.description,
+                "1 pixels differ, by up to 1 in a channel"
+            );
+        }
+    }
+
+    #[test]
+    fn fully_transparent_pixels_match_whatever_their_colors() {
+        let accepted = image_of(&[[10, 200, 30, 0]]);
+        let new = image_of(&[[90, 20, 130, 0]]);
+
+        compare(&accepted, &new).unwrap();
+    }
+
+    #[test]
+    fn partly_transparent_pixels_with_different_colors_mismatch() {
+        let accepted = image_of(&[[10, 200, 30, 1]]);
+        let new = image_of(&[[10, 200, 31, 1]]);
+
+        compare(&accepted, &new).unwrap_err();
+    }
+
+    #[test]
+    fn images_of_different_sizes_mismatch() {
+        let accepted = image_of(&[[10, 200, 30, 255]; 4]);
+        let new = image_of(&[[10, 200, 30, 255]; 5]);
+
+        let mismatch = compare(&accepted, &new).unwrap_err();
+
+        assert_eq!(
+            mismatch.description,
+            "the accepted image is 4×1 pixels, but the new one is 5×1"
+        );
+        assert!(mismatch.diff.is_none());
+    }
+
+    /// The expected pixels are what `magick compare -metric psnr` writes to its
+    /// diff image for the same images.
+    #[test]
+    fn the_diff_image_fades_the_accepted_image_like_imagemagick() {
+        let accepted = image_of(&[
+            [10, 200, 30, 255],
+            [0, 0, 0, 255],
+            [255, 255, 255, 255],
+            [0, 0, 0, 128],
+        ]);
+        let new = image_of(&[
+            [10, 200, 30, 255],
+            [255, 255, 255, 255],
+            [0, 0, 0, 255],
+            [0, 0, 0, 153],
+        ]);
+
+        let diff = compare(&accepted, &new).unwrap_err().diff.unwrap();
+
+        assert_eq!(
+            diff.pixels().copied().collect::<Vec<_>>(),
+            [
+                Rgba([206, 244, 210, 255]),
+                Rgba([193, 0, 24, 255]),
+                Rgba([244, 51, 75, 255]),
+                Rgba([218, 25, 49, 255]),
+            ]
+        );
     }
 
     #[test]
